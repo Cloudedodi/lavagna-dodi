@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16120f">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<title>Presenze Dodi</title>
+<style>
+:root{--bg:#16120f;--card:#221c18;--card2:#2c2420;--line:#3a302a;--tx:#f6efe8;--mu:#b3a497;--ac:#e8572a;--ok:#3fb86b;--warn:#f0b33a;--ko:#e5484d;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+input,select{font:inherit;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%}
+.wrap{max-width:1100px;margin:0 auto;padding:16px 16px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.logo{font-weight:800;font-size:26px;letter-spacing:.5px}.logo b{color:var(--ac)}
+.clock{font-variant-numeric:tabular-nums;font-size:34px;font-weight:700}
+.sub{color:var(--mu);font-size:14px}
+.btn{background:var(--ac);color:#fff;border-radius:12px;padding:12px 18px;font-weight:700}
+.btn.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+.btn.ok{background:var(--ok)}.btn.ko{background:var(--ko)}.btn.sm{padding:8px 12px;font-size:14px}
+.btn:disabled{opacity:.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.pers{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:18px 14px;text-align:left;min-height:96px;display:flex;flex-direction:column;justify-content:space-between}
+.pers .n{font-size:19px;font-weight:700}
+.pers.in{border-color:var(--ok)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#665a52;margin-right:6px}
+.in .dot,.dot.on{background:var(--ok)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;width:100%;max-width:420px;text-align:center}
+.big{font-size:26px;font-weight:800;margin:4px 0 10px}
+.dots{display:flex;gap:14px;justify-content:center;margin:14px 0 18px}
+.dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--mu)}
+.dots i.f{background:var(--tx);border-color:var(--tx)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{background:var(--card2);border-radius:16px;font-size:28px;font-weight:700;padding:16px 0}
+.azioni{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.azioni button{padding:26px 10px;border-radius:18px;font-size:22px;font-weight:800;color:#fff}
+.az-in{background:var(--ok)}.az-out{background:var(--ac)}
+.azioni .spento{opacity:.35}
+.esito{font-size:56px;line-height:1}
+.err{color:var(--ko);min-height:22px;font-weight:600}
+.shake{animation:sh .35s}@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:4px}
+.tabs button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 14px;white-space:nowrap;font-weight:600}
+.tabs button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.badge{background:var(--ko);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px;margin-left:4px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--mu);white-space:nowrap}
+.tag.w{background:#4a3a14;color:var(--warn)}.tag.g{background:#173a25;color:var(--ok)}.tag.r{background:#4a1a1c;color:#ff8a8d}
+.f{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mu);font-weight:600}
+.r{text-align:right}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:12px 18px;border-radius:12px;z-index:40}
+.codice{font-size:34px;font-weight:800;letter-spacing:4px;margin:10px 0}
+.center{text-align:center}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const URL_API='https://mwebwmxmtxsgeoktmhkc.supabase.co/rest/v1/rpc/';
+const CHIAVE='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13ZWJ3bXhtdHhzZ2Vva3RtaGtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMjcxNjIsImV4cCI6MjEwNjYwMzE2Mn0.dpHkU74-N-_tFRhBT4PT54IAaiedBtCoCyfX_tGPQm8';
+const FUSO='Europe/Rome';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mem={get(k){try{return localStorage.getItem(k)}catch(e){return S['_'+k]||null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){S['_'+k]=v}}};
+const S={ses:null,view:'carica'};
+
+async function api(nome,args={}){
+  let res;
+  try{res=await fetch(URL_API+nome,{method:'POST',headers:{'Content-Type':'application/json',apikey:CHIAVE,Authorization:'Bearer '+CHIAVE},body:JSON.stringify(args)})}
+  catch(e){throw new Error('Connessione assente: controlla internet e riprova.')}
+  const t=await res.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!res.ok){
+    if(j&&j.hint==='NON_AUTORIZZATO'){mem.set('timbro_segreto',null);S.ses=null;S.view='attiva';render()}
+    throw new Error((j&&j.message)||'Errore del server ('+res.status+')');
+  }
+  return j;
+}
+const seg=()=>mem.get('timbro_segreto');
+const ora=ts=>ts?new Intl.DateTimeFormat('it-IT',{timeZone:FUSO,hour:'2-digit',minute:'2-digit'}).format(new Date(ts)):'…';
+const giorno=d=>{const x=new Date(d+'T12:00:00');return x.toLocaleDateString('it-IT',{weekday:'short',day:'2-digit',month:'2-digit'})};
+const hm=min=>{min=Math.round(min||0);return Math.floor(min/60)+'h '+String(min%60).padStart(2,'0')};
+const oreDec=min=>(Math.round((min||0)/60*100)/100).toFixed(2).replace('.',',');
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
+function oggiISO(){return new Intl.DateTimeFormat('en-CA',{timeZone:FUSO}).format(new Date())}
+
+/* ---------------- avvio ---------------- */
+async function avvio(){
+  if(!seg()){S.view='attiva';return render()}
+  try{S.ses=await api('sessione',{p_segreto:seg()});S.view=S.ses.ruolo==='timbratrice'?'kiosk':S.ses.ruolo==='admin'?'admin':'nodip';render();
+    if(S.view==='kiosk')kioskAvvia();if(S.view==='admin')admAvvia();}
+  catch(e){if(S.view!=='attiva'){S.view='errore';S.err=e.message;render()}}
+}
+
+function render(){
+  const a=$('#app');
+  if(S.view==='carica')a.innerHTML='<div class="wrap center"><p class="sub">Carico…</p></div>';
+  else if(S.view==='attiva')a.innerHTML=vAttiva();
+  else if(S.view==='errore')a.innerHTML=`<div class="wrap center"><div class="logo">Presenze <b>Dodi</b></div><p>${esc(S.err)}</p><button class="btn" onclick="location.reload()">Riprova</button></div>`;
+  else if(S.view==='nodip')a.innerHTML=`<div class="wrap center"><p>Questo codice è per l'app sul telefono del dipendente. Qui si usano solo i codici della cassa o del titolare.</p><button class="btn sec" onclick="esci()">Scollega</button></div>`;
+  else if(S.view==='kiosk')kRender();
+  else if(S.view==='admin')aRender();
+}
+
+/* ---------------- attivazione ---------------- */
+function vAttiva(){return `<div class="wrap" style="max-width:440px;padding-top:12vh">
+  <div class="logo center">Presenze <b>Dodi</b></div>
+  <div class="card" style="margin-top:20px">
+    <p style="margin-top:0">Scrivi il codice che ti ha dato il titolare. Decide se questo schermo è la <b>cassa</b> (timbrature) o il <b>pannello del titolare</b>.</p>
+    <label>Codice</label><input id="cod" placeholder="ABCD-EFGH" autocapitalize="characters" autocomplete="off">
+    <label>Nome di questo dispositivo</label><input id="nomedisp" placeholder="es. Cassa, iPhone Dorjan">
+    <p class="err" id="aerr"></p>
+    <button class="btn" style="width:100%" id="abtn" onclick="attiva()">Attiva</button>
+  </div></div>`}
+async function attiva(){
+  const b=$('#abtn');b.disabled=true;$('#aerr').textContent='';
+  try{const r=await api('attiva',{p_codice:$('#cod').value,p_nome:$('#nomedisp').value||null,p_piattaforma:'web'});
+    if(!r.ok)throw new Error(r.errore);mem.set('timbro_segreto',r.segreto);S.view='carica';render();avvio();}
+  catch(e){$('#aerr').textContent=e.message;b.disabled=false}
+}
+async function esci(){if(!confirm('Scollegare questo dispositivo? Per riusarlo servirà un nuovo codice.'))return;
+  try{await api('esci',{p_segreto:seg()})}catch(e){toast(e.message);return}
+  mem.set('timbro_segreto',null);location.reload()}
+
+/* ---------------- CASSA (timbratrice) ---------------- */
+const K={pers:[],sel:null,azione:null,pin:'',fase:null,esito:null,busy:false,t:null,inatt:null};
+function kioskAvvia(){kCarica();setInterval(kCarica,30000);setInterval(()=>{const c=$('#clock');if(c)c.textContent=ora(Date.now())},1000)}
+async function kCarica(){try{const r=await api('kiosk_dipendenti',{p_segreto:seg()});K.pers=r.persone;K.annulla=r.annulla_sec||10;K.off=false}catch(e){K.off=true}if(!K.sel)kRender()}
+function kRender(){
+  const inn=K.pers.filter(p=>p.dentro).length;
+  $('#app').innerHTML=`<div class="wrap">
+   <div class="top"><div><div class="logo">Presenze <b>Dodi</b></div><div class="sub">${K.off?'<span style="color:var(--ko)">⚠ senza connessione</span>':'Tocca il tuo nome per timbrare'} · in servizio: ${inn}</div></div>
+   <div class="clock" id="clock" ondblclick="kMenu()">${ora(Date.now())}</div></div>
+   <div class="grid">${K.pers.map(p=>`<button class="pers ${p.dentro?'in':''}" onclick="kApri('${p.id}')"><span class="n">${esc(p.nome)}</span>
+     <span class="sub"><span class="dot"></span>${p.dentro?'dentro dalle '+ora(p.dal):'fuori'}</span></button>`).join('')||'<p class="sub">Nessun dipendente attivo.</p>'}</div>
+  </div>${K.sel?kModal():''}`;
+}
+function kMenu(){if(confirm('Scollegare la cassa da Presenze Dodi?'))esci()}
+function kApri(id){K.sel=K.pers.find(p=>p.id===id);K.azione=null;K.pin='';K.fase='azione';K.err='';kInatt();kRender()}
+function kChiudi(){K.sel=null;K.fase=null;clearTimeout(K.t);clearTimeout(K.inatt);kCarica()}
+function kInatt(){clearTimeout(K.inatt);K.inatt=setTimeout(()=>{if(K.fase&&K.fase!=='esito')kChiudi()},25000)}
+function kModal(){
+  const p=K.sel;let h='';
+  if(K.fase==='azione'){
+    h=`<div class="sub">${p.dentro?'Dentro dalle '+ora(p.dal):'Ora sei fuori'}</div><div class="big">${esc(p.nome)}</div>
+    <div class="azioni"><button class="az-in ${p.dentro?'spento':''}" onclick="kAz('entrata')">▶ Entrata</button>
+    <button class="az-out ${p.dentro?'':'spento'}" onclick="kAz('uscita')">■ Uscita</button></div>
+    <button class="btn sec" style="margin-top:16px;width:100%" onclick="kChiudi()">Annulla</button>`;
+  }else if(K.fase==='pin'){
+    h=`<div class="sub">${K.azione==='entrata'?'Entrata':'Uscita'}</div><div class="big">${esc(p.nome)}</div>
+    <div class="sub">Scrivi il tuo PIN</div>
+    <div class="dots ${K.shake?'shake':''}">${[0,1,2,3].map(i=>`<i class="${i<K.pin.length?'f':''}"></i>`).join('')}</div>
+    <div class="err">${esc(K.err||'')}</div>
+    <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button onclick="kNum('${n}')">${n}</button>`).join('')}
+    <button onclick="kChiudi()" style="font-size:16px">Esci</button><button onclick="kNum('0')">0</button><button onclick="kCanc()" style="font-size:22px">⌫</button></div>`;
+  }else if(K.fase==='esito'){
+    const e=K.esito;
+    h=`<div class="esito">${e.ok?(e.tipo==='entrata'?'👋':'✅'):'⚠️'}</div>
+    <div class="big">${esc(e.nome||p.nome)}</div>
+    ${e.ok?`<div style="font-size:20px;font-weight:700">${e.tipo==='entrata'?'Entrata':'Uscita'} alle ${ora(e.ora)}</div>`:''}
+    <p class="sub" style="font-size:17px">${esc(e.messaggio||'')}</p>
+    ${e.ok&&e.turno_id?`<button class="btn sec" id="kann" onclick="kAnnulla()">Ho sbagliato, annulla</button>`:''}
+    <button class="btn" style="margin-left:6px" onclick="kChiudi()">OK</button>`;
+  }
+  return `<div class="ov" onclick="if(event.target===this)kChiudi()"><div class="modal">${h}</div></div>`;
+}
+function kAz(a){K.azione=a;K.fase='pin';K.pin='';K.err='';kInatt();kRender()}
+function kCanc(){K.pin=K.pin.slice(0,-1);kRender()}
+async function kNum(n){if(K.busy||K.pin.length>=4)return;K.pin+=n;K.err='';K.shake=false;kInatt();kRender();
+  if(K.pin.length===4){K.busy=true;
+    try{const r=await api('kiosk_pin',{p_segreto:seg(),p_dipendente_id:K.sel.id,p_pin:K.pin,p_tipo:K.azione});
+      if(r.pin_errato){K.pin='';K.err='PIN sbagliato, riprova';K.shake=true;K.busy=false;kRender();return}
+      K.esito=r;K.fase='esito';clearTimeout(K.inatt);
+      K.t=setTimeout(kChiudi,r.ok?Math.max(5000,(r.annulla_sec||10)*1000):7000);
+    }catch(e){K.pin='';K.err=e.message}
+    K.busy=false;kRender();}
+}
+async function kAnnulla(){const e=K.esito;try{await api('kiosk_annulla',{p_segreto:seg(),p_turno_id:e.turno_id,p_tipo:e.tipo});toast('Timbratura annullata');kChiudi()}
+  catch(x){toast(x.message);const b=$('#kann');if(b)b.remove()}}
+
+/* ---------------- TITOLARE (admin) ---------------- */
+const A={tab:'oggi',oggi:null,pend:[],dip:[],mese:null,rep:[],disp:null,reg:[],sel:null,modal:null};
+function admAvvia(){A.mese=oggiISO().slice(0,7);aCarica();setInterval(()=>{if(A.tab==='oggi'&&!A.modal)aCarica()},30000)}
+async function aCarica(){
+  try{
+    if(A.tab==='oggi'){A.oggi=await api('adm_oggi',{p_segreto:seg()})}
+    else if(A.tab==='conferme'){A.pend=await api('adm_pendenti',{p_segreto:seg()})}
+    else if(A.tab==='ore'){const [y,m]=A.mese.split('-').map(Number);const fine=new Date(y,m,0).getDate();
+      A.rep=await api('adm_report',{p_segreto:seg(),p_dal:A.mese+'-01',p_al:A.mese+'-'+String(fine).padStart(2,'0')});
+      if(!A.dip.length)A.dip=await api('adm_dipendenti',{p_segreto:seg()})}
+    else if(A.tab==='persone'){A.dip=await api('adm_dipendenti',{p_segreto:seg()})}
+    else if(A.tab==='altro'){A.disp=await api('adm_dispositivi',{p_segreto:seg()});A.reg=await api('adm_registro',{p_segreto:seg()});A.imp=await api('adm_impostazioni',{p_segreto:seg()})}
+    if(A.tab!=='oggi'&&!A.oggi)A.oggi=await api('adm_oggi',{p_segreto:seg()});
+  }catch(e){toast(e.message)}
+  aRender();
+}
+function aTab(t){A.tab=t;aCarica()}
+function aRender(){
+  const n=A.oggi?A.oggi.da_confermare:0;
+  const T=[['oggi','Oggi'],['conferme','Da sistemare'+(n?`<span class="badge">${n}</span>`:'')],['ore','Ore del mese'],['persone','Dipendenti'],['altro','Altro']];
+  let body='';
+  if(A.tab==='oggi')body=aOggi();else if(A.tab==='conferme')body=aConf();else if(A.tab==='ore')body=aOre();else if(A.tab==='persone')body=aPers();else body=aAltro();
+  $('#app').innerHTML=`<div class="wrap"><div class="top"><div class="logo">Presenze <b>Dodi</b></div><span class="sub">Titolare</span></div>
+  <div class="tabs">${T.map(([k,l])=>`<button class="${A.tab===k?'on':''}" onclick="aTab('${k}')">${l}</button>`).join('')}</div>${body}</div>${A.modal||''}`;
+}
+function statoTag(s){return s==='dentro'?'<span class="tag g">dentro</span>':s==='uscito'?'<span class="tag">uscito</span>':'<span class="tag">assente</span>'}
+function aOggi(){const o=A.oggi;if(!o)return '<p class="sub">Carico…</p>';
+  const den=o.persone.filter(p=>p.stato==='dentro');
+  return `<div class="card"><div class="f" style="justify-content:space-between"><b>${giorno(o.oggi)}</b><span class="sub">In servizio adesso: <b style="color:var(--tx)">${den.length}</b></span></div></div>
+  <div class="card">${o.persone.map(p=>{const min=p.turni.filter(t=>t.entrata_stato!=='rifiutata').reduce((s,t)=>s+(t.minuti||((t.uscita?0:(Date.now()-new Date(t.entrata))/60000))),0);
+    return `<div class="row"><div><div><span class="dot ${p.stato==='dentro'?'on':''}"></span><b>${esc(p.nome)}</b></div>
+    <div class="sub">${p.turni.map(t=>ora(t.entrata)+'–'+(t.uscita?ora(t.uscita):'…')).join(' · ')||'nessuna timbratura'}</div></div>
+    <div class="r">${statoTag(p.stato)}<div class="sub">${p.turni.length?hm(min):''}</div></div></div>`}).join('')}</div>`}
+function aConf(){if(!A.pend.length)return '<div class="card center sub">Niente da sistemare 👍</div>';
+  return A.pend.map(x=>{const t=x.turno;const lab=x.tipo==='mancante'?'<span class="tag r">uscita mancante</span>':x.tipo==='entrata'?'<span class="tag w">entrata da confermare</span>':'<span class="tag w">uscita da confermare</span>';
+    return `<div class="card"><div class="f" style="justify-content:space-between"><b>${esc(x.nome)}</b>${lab}</div>
+    <div class="sub" style="margin:6px 0 10px">${giorno(t.giorno)} · entrata ${ora(t.entrata)}${t.uscita?' · uscita '+ora(t.uscita):''}${t.nota?' · «'+esc(t.nota)+'»':''}</div>
+    ${x.tipo==='mancante'?`<div class="f"><input type="time" id="u_${t.id}" style="max-width:150px"><button class="btn ok sm" onclick="aSalvaUscita('${t.id}')">Metti uscita</button><button class="btn sec sm" onclick="aModTurno('${t.id}')">Modifica</button></div>`
+     :`<div class="f"><input type="time" id="c_${t.id}_${x.tipo}" value="${ora(x.ora)}" style="max-width:150px"><button class="btn ok sm" onclick="aDecidi('${t.id}','${x.tipo}',true)">Conferma</button><button class="btn ko sm" onclick="aDecidi('${t.id}','${x.tipo}',false)">Rifiuta</button></div>`}
+    </div>`}).join('')}
+async function aDecidi(id,tipo,ok){const v=$(`#c_${id}_${tipo}`);try{await api('adm_decidi',{p_segreto:seg(),p_turno_id:id,p_tipo:tipo,p_conferma:ok,p_ora:ok&&v?v.value:null});toast(ok?'Confermata':'Rifiutata');A.oggi=null;aCarica()}catch(e){toast(e.message)}}
+async function aSalvaUscita(id){const v=$('#u_'+id).value;if(!v)return toast('Scrivi l\'ora di uscita');
+  try{await api('adm_salva_turno',{p_segreto:seg(),p_turno_id:id,p_uscita:v});toast('Uscita salvata');A.oggi=null;aCarica()}catch(e){toast(e.message)}}
+
+function aOre(){
+  const per={};A.rep.forEach(t=>{(per[t.dipendente_id]=per[t.dipendente_id]||{nome:t.nome,min:0,gg:new Set(),turni:[],aperti:0});const P=per[t.dipendente_id];
+    P.turni.push(t);if(t.minuti&&t.uscita_stato==='ok'&&t.entrata_stato==='ok'){P.min+=t.minuti;P.gg.add(t.giorno)}else P.aperti++});
+  const L=Object.entries(per).sort((a,b)=>a[1].nome.localeCompare(b[1].nome));
+  let h=`<div class="card f" style="justify-content:space-between"><div class="f"><input type="month" value="${A.mese}" style="max-width:190px" onchange="A.mese=this.value;aCarica()"></div>
+   <div class="f"><button class="btn sec sm" onclick="aNuovoTurno()">+ Aggiungi turno</button><button class="btn sm" onclick="aCSV()">⬇ File per il consulente</button></div></div>`;
+  if(!L.length)return h+'<div class="card center sub">Nessuna timbratura in questo mese.</div>';
+  h+=`<div class="card"><table><tr><th>Dipendente</th><th class="r">Giorni</th><th class="r">Ore</th><th class="r">Da sistemare</th></tr>
+   ${L.map(([id,P])=>`<tr onclick="A.sel=A.sel==='${id}'?null:'${id}';aRender()" style="cursor:pointer"><td><b>${esc(P.nome)}</b></td><td class="r">${P.gg.size}</td><td class="r">${hm(P.min)}</td><td class="r">${P.aperti?'<span class="tag w">'+P.aperti+'</span>':''}</td></tr>
+   ${A.sel===id?`<tr><td colspan="4" style="background:var(--card2)">${P.turni.map(t=>`<div class="row"><span>${giorno(t.giorno)} · ${ora(t.entrata)}–${t.uscita?ora(t.uscita):'…'} ${t.minuti?'<span class="sub">('+hm(t.minuti)+')</span>':''}
+     ${t.entrata_stato==='attesa'||t.uscita_stato==='attesa'?'<span class="tag w">da confermare</span>':''}${t.nota?'<div class="sub">«'+esc(t.nota)+'»</div>':''}</span>
+     <button class="btn sec sm" onclick="event.stopPropagation();aModTurno('${t.id}')">Modifica</button></div>`).join('')}</td></tr>`:''}`).join('')}</table>
+   <p class="sub">Contano solo i turni completi e confermati. Tocca un nome per vedere e correggere i turni.</p></div>`;
+  return h;
+}
+function trovaTurno(id){return A.rep.find(t=>t.id===id)||(A.pend.find(x=>x.turno.id===id)||{}).turno||(A.oggi?A.oggi.persone.flatMap(p=>p.turni).find(t=>t.id===id):null)}
+function aModTurno(id){const t=trovaTurno(id);if(!t)return;
+  A.modal=`<div class="ov"><div class="modal" style="text-align:left"><div class="big" style="font-size:20px">Correggi turno · ${giorno(t.giorno)}</div>
+   <label>Entrata</label><input type="time" id="me" value="${ora(t.entrata)}"><label>Uscita</label><input type="time" id="mu" value="${t.uscita?ora(t.uscita):''}">
+   <label>Nota (motivo della correzione)</label><input id="mn" value="${esc(t.nota||'')}">
+   <div class="f" style="margin-top:16px;justify-content:space-between"><button class="btn ko sm" onclick="aElimina('${id}')">Elimina</button>
+   <div class="f"><button class="btn sec" onclick="A.modal=null;aRender()">Chiudi</button><button class="btn" onclick="aSalvaTurno('${id}')">Salva</button></div></div></div></div>`;aRender()}
+async function aSalvaTurno(id){try{await api('adm_salva_turno',{p_segreto:seg(),p_turno_id:id,p_entrata:$('#me').value,p_uscita:$('#mu').value||null,p_nota:$('#mn').value||null});A.modal=null;toast('Turno salvato');A.oggi=null;aCarica()}catch(e){toast(e.message)}}
+async function aElimina(id){if(!confirm('Eliminare questo turno? Resta scritto nel registro.'))return;try{await api('adm_elimina_turno',{p_segreto:seg(),p_turno_id:id});A.modal=null;toast('Turno eliminato');aCarica()}catch(e){toast(e.message)}}
+function aNuovoTurno(){const att=A.dip.filter(d=>d.attivo);
+  A.modal=`<div class="ov"><div class="modal" style="text-align:left"><div class="big" style="font-size:20px">Aggiungi un turno</div>
+  <label>Dipendente</label><select id="nd">${att.map(d=>`<option value="${d.id}">${esc(d.nome)}</option>`).join('')}</select>
+  <label>Giorno</label><input type="date" id="ng" value="${oggiISO()}" max="${oggiISO()}">
+  <div class="f"><div style="flex:1"><label>Entrata</label><input type="time" id="ne"></div><div style="flex:1"><label>Uscita</label><input type="time" id="nu"></div></div>
+  <label>Nota</label><input id="nn" placeholder="es. dimenticato di timbrare">
+  <div class="f" style="margin-top:16px;justify-content:flex-end"><button class="btn sec" onclick="A.modal=null;aRender()">Chiudi</button><button class="btn" onclick="aCreaTurno()">Salva</button></div></div></div>`;aRender()}
+async function aCreaTurno(){try{await api('adm_salva_turno',{p_segreto:seg(),p_turno_id:null,p_dipendente_id:$('#nd').value,p_giorno:$('#ng').value,p_entrata:$('#ne').value,p_uscita:$('#nu').value||null,p_nota:$('#nn').value||null});A.modal=null;toast('Turno aggiunto');aCarica()}catch(e){toast(e.message)}}
+function aCSV(){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const righe=[['Dipendente','Data','Entrata','Uscita','Ore','Ore (h:mm)','Stato','Note']];
+  const tot={};
+  A.rep.slice().sort((a,b)=>a.nome.localeCompare(b.nome)||a.giorno.localeCompare(b.giorno)||a.entrata.localeCompare(b.entrata)).forEach(t=>{
+    const ok=t.minuti&&t.entrata_stato==='ok'&&t.uscita_stato==='ok';
+    if(ok)tot[t.nome]=(tot[t.nome]||0)+t.minuti;
+    righe.push([t.nome,new Date(t.giorno+'T12:00:00').toLocaleDateString('it-IT'),ora(t.entrata),t.uscita?ora(t.uscita):'',ok?oreDec(t.minuti):'',ok?hm(t.minuti):'',ok?'ok':(t.uscita?'da confermare':'uscita mancante'),t.nota||''])});
+  righe.push([]);righe.push(['TOTALE DEL MESE','','','','Ore','Ore (h:mm)']);
+  Object.keys(tot).sort().forEach(n=>righe.push([n,'','','',oreDec(tot[n]),hm(tot[n])]));
+  const csv='﻿'+righe.map(r=>r.map(q).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='Presenze Dodi '+A.mese+'.csv';document.body.appendChild(a);a.click();a.remove();
+}
+
+function aPers(){
+  return `<div class="card f" style="justify-content:space-between"><b>Dipendenti</b><button class="btn sm" onclick="aDip(null)">+ Nuovo</button></div>
+  <div class="card">${A.dip.map(d=>`<div class="row"><div><b style="${d.attivo?'':'opacity:.5'}">${esc(d.nome)}</b>
+   <div class="sub">${d.attivo?'':'disattivato · '}${d.pin?'PIN impostato':'<span style="color:var(--warn)">manca il PIN</span>'}${d.fine_turno?' · fine turno '+d.fine_turno:''}</div></div>
+   <div class="f">${d.attivo?`<button class="btn ${d.pin?'sec':''} sm" onclick="aPin('${d.id}')">${d.pin?'Nuovo PIN':'Crea PIN'}</button>`:''}<button class="btn sec sm" onclick="aDip('${d.id}')">Modifica</button></div></div>`).join('')}</div>`}
+function aDip(id){const d=id?A.dip.find(x=>x.id===id):{nome:'',fine_turno:'',attivo:true};
+  A.modal=`<div class="ov"><div class="modal" style="text-align:left"><div class="big" style="font-size:20px">${id?'Modifica':'Nuovo dipendente'}</div>
+  <label>Nome e cognome</label><input id="dn" value="${esc(d.nome)}">
+  <label>Fine turno di solito (facoltativo)</label><input type="time" id="df" value="${d.fine_turno||''}">
+  ${id?`<label><input type="checkbox" id="da" style="width:auto" ${d.attivo?'checked':''}> Attivo (se lo togli non compare più alla cassa)</label>`:''}
+  <div class="f" style="margin-top:16px;justify-content:flex-end"><button class="btn sec" onclick="A.modal=null;aRender()">Chiudi</button><button class="btn" onclick="aSalvaDip(${id?`'${id}'`:'null'})">Salva</button></div></div></div>`;aRender()}
+async function aSalvaDip(id){try{const r=await api('adm_salva_dipendente',{p_segreto:seg(),p_id:id,p_nome:$('#dn').value,p_fine_turno:$('#df').value||null,p_attivo:id?$('#da').checked:true});
+  A.modal=null;toast('Salvato');await aCarica();if(!id&&r.id)aPin(r.id)}catch(e){toast(e.message)}}
+async function aPin(id){const d=A.dip.find(x=>x.id===id);
+  if(d&&d.pin&&!confirm('Creare un nuovo PIN per '+d.nome+'? Quello vecchio smette di funzionare.'))return;
+  try{const r=await api('adm_pin',{p_segreto:seg(),p_dipendente_id:id,p_pin:null});
+    A.modal=`<div class="ov"><div class="modal"><div class="sub">PIN di</div><div class="big">${esc(r.nome)}</div><div class="codice">${r.pin}</div>
+    <p class="sub">Comunicalo al dipendente. Per sicurezza non si potrà più rivedere: se lo dimentica, creane uno nuovo.</p>
+    <button class="btn" onclick="A.modal=null;aCarica()">Fatto</button></div></div>`;aRender()}catch(e){toast(e.message)}}
+
+function aAltro(){const D=A.disp||{dispositivi:[],codici:[]};const i=A.imp||{};
+  return `<div class="card"><b>Dispositivi collegati</b>
+   ${D.dispositivi.filter(x=>x.ruolo!=='dipendente').map(x=>`<div class="row"><div>${x.ruolo==='admin'?'👤 Titolare':'🖥 Cassa'} · ${esc(x.nome||'senza nome')}${x.questo?' <span class="tag g">questo</span>':''}
+    <div class="sub">visto ${x.visto?new Date(x.visto).toLocaleString('it-IT'):'mai'}</div></div>${x.questo?`<button class="btn sec sm" onclick="esci()">Scollega</button>`:`<button class="btn sec sm" onclick="aRevoca('${x.id}')">Scollega</button>`}</div>`).join('')}
+   <div class="f" style="margin-top:12px"><button class="btn sm" onclick="aCodice('timbratrice')">Codice per una cassa</button><button class="btn sec sm" onclick="aCodice('admin')">Codice per un altro titolare</button></div>
+   ${D.codici.length?`<p class="sub">Codici ancora da usare: ${D.codici.map(c=>`<b>${c.codice}</b> (${c.ruolo==='admin'?'titolare':'cassa'})`).join(', ')}</p>`:''}</div>
+  <div class="card"><b>Orari</b><label>Ora di chiusura turni (dopo quest'ora chi non ha timbrato l'uscita risulta "uscita mancante")</label>
+   <div class="f"><input type="time" id="ich" value="${i.chiusura||''}" style="max-width:150px"><button class="btn sec sm" onclick="aImp()">Salva</button></div></div>
+  <div class="card"><b>Registro modifiche</b><div style="max-height:360px;overflow:auto;margin-top:6px">${A.reg.map(r=>`<div class="row"><div><div>${esc(r.testo)}</div><div class="sub">${new Date(r.quando).toLocaleString('it-IT')} · ${esc(r.chi)}</div></div></div>`).join('')}</div></div>`}
+async function aCodice(ruolo){try{const r=await api('adm_codice',{p_segreto:seg(),p_ruolo:ruolo});
+  A.modal=`<div class="ov"><div class="modal"><div class="sub">Codice per ${ruolo==='admin'?'un altro titolare':'una cassa'}</div><div class="codice">${r.codice}</div>
+  <p class="sub">Apri Presenze Dodi sul nuovo dispositivo e scrivi questo codice. Vale 48 ore e si usa una volta.</p><button class="btn" onclick="A.modal=null;aCarica()">Fatto</button></div></div>`;aRender()}catch(e){toast(e.message)}}
+async function aRevoca(id){if(!confirm('Scollegare questo dispositivo?'))return;try{await api('adm_revoca',{p_segreto:seg(),p_dispositivo_id:id});aCarica()}catch(e){toast(e.message)}}
+async function aImp(){try{await api('adm_impostazioni',{p_segreto:seg(),p_dati:{chiusura:$('#ich').value}});toast('Salvato');aCarica()}catch(e){toast(e.message)}}
+
+avvio();
+</script>
+</body>
+</html>
