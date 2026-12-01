@@ -170,10 +170,11 @@ function vMain(){
   const st=S.st,c=st.controllo,np=c.problemi.length;
   const tabs=[['temp','🌡 Temperature'],['etic','🏷 Etichette'],['pul','🧽 Pulizie'],['merci','📦 Merci'],['all','⚠ Allergeni']];
   if(isAdm()){tabs.unshift(['ctrl','✅ Controllo'+(np?`<span class="badge">${np}</span>`:'')]);tabs.push(['rep','📄 Report'],['imp','⚙ Impostazioni'])}
+  if(S.tab==='asl')return vAsl();
   const body={temp:vTemp,etic:vEtic,pul:vPul,merci:vMerci,all:vAll,ctrl:vCtrl,rep:vRep,imp:vImp}[S.tab]();
   return `<div class="wrap">
     <div class="top"><div><div class="logo">HACCP <b>Dodi</b></div><div class="sub">${esc(fmtG(st.giorno))} · turno ${esc(st.fascia)}</div></div>
-    <button class="btn sec sm" onclick="aggiorna()">Aggiorna</button></div>
+    <div class="f"><button class="btn ko sm" onclick="apriAsl()">🚨 Controllo ASL</button><button class="btn sec sm" onclick="aggiorna()">Aggiorna</button></div></div>
     ${vPromemoria()}
     ${['ctrl','rep','imp'].includes(S.tab)?'':vBarraChi()}
     <div class="tabs">${tabs.map(([k,t])=>`<button class="${S.tab===k?'on':''}" onclick="vai('${k}')">${t}</button>`).join('')}</div>
@@ -194,7 +195,7 @@ function vPromemoria(){
 }
 /* ---------- FOTO ---------- */
 let FOTO=[];
-function vFoto(){return `<label>Foto (facoltativa, max 4)</label><input type="file" accept="image/*" capture="environment" multiple onchange="prendiFoto(this)"><div class="sub" id="nfoto">${FOTO.length?FOTO.length+' foto pronte':''}</div>`}
+function vFoto(t){return `<label>${t||'Foto (facoltativa, max 4)'}</label><input type="file" accept="image/*" capture="environment" multiple onchange="prendiFoto(this)"><div class="sub" id="nfoto">${FOTO.length?FOTO.length+' foto pronte':''}</div>`}
 async function prendiFoto(inp){
   for(const f of [...inp.files].slice(0,4-FOTO.length)){
     const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(f)});
@@ -328,7 +329,7 @@ async function salvaPul(){
 /* ---------- MERCI ---------- */
 let M={imballo:true,etichetta:true,accettata:true};
 function vMerci(){
-  const l=S.st.merci.map(m=>`<div class="row"><div><b>${esc(m.fornitore)}</b> · ${esc(m.prodotti)}<div class="sub">${m.ora} · ${esc(m.chi||'Titolare')}${m.temperatura!=null?' · '+num(m.temperatura)+' °C':''}${m.lotto?' · lotto '+esc(m.lotto):''}${m.nota?' · '+esc(m.nota):''}</div></div>
+  const l=S.st.merci.map(m=>`<div class="row"><div><b>${esc(m.fornitore)}</b>${m.fornitore==='Da leggere dalla bolla'?' <span class="tag w">la legge l\'AI stasera</span>':' · '+esc(m.prodotti)}<div class="sub">${m.ora} · ${esc(m.chi||'Titolare')}${m.temperatura!=null?' · '+num(m.temperatura)+' °C':''}${m.lotto?' · lotto '+esc(m.lotto):''}${m.nota?' · '+esc(m.nota):''}</div></div>
     <div class="f"><span class="tag ${m.accettata?'g':'r'}">${m.accettata?'accettata':'rifiutata'}</span>${isAdm()?`<button class="btn sec sm" onclick="vediFoto('merce',${m.id})">📷</button>`:''}</div></div>`).join('');
   const at=(S.attese||[]).map(a=>`<div class="row"><div><b>${esc(a.fornitore)}</b> <span class="sub">fattura ${esc(a.numero||'')} del ${a.data?a.data.split('-').reverse().join('/'):''}</span><div class="sub">${esc(a.prodotti)}</div></div>
     <div class="f"><button class="btn ok sm" onclick="daAttesa(${a.id})">Controlla</button><button class="btn sec sm" onclick="scartaAttesa(${a.id})">Non serve</button></div></div>`).join('');
@@ -341,23 +342,25 @@ function daAttesa(id){const a=S.attese.find(x=>x.id===id);M={imballo:true,etiche
 async function scartaAttesa(id){if(!confirm('Togliere questa consegna dalla lista?'))return;try{await api('haccp_attesa_chiudi',{p_segreto:seg(),p_attesa:id,p_motivo:'non serve'});await carica();render()}catch(e){toast(e.message)}}
 function sw(k,t){return `<label>${t}</label><div class="sw"><button class="${M[k]?'si':''}" onclick="M[k]=true;tieniMerce()">Sì</button><button class="${M[k]?'':'no'}" onclick="M[k]=false;tieniMerce()">No</button></div>`.replace(/M\[k\]/g,'M.'+k)}
 function mMerce(){return `<div class="ov"><div class="modal"><div class="big">Merce arrivata</div>
+  <div class="card" style="border-color:var(--ac);margin:10px 0">📷 <b>Hai la bolla?</b> Fotografala qui sotto e lascia vuoti fornitore e prodotti: li legge l'AI stasera.${vFoto('Foto della bolla o della merce (max 4)')}</div>
   ${chiValido()?`<div class="sub">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="tieniMerce(()=>{S.chi=undefined});return false" style="color:var(--ac)">cambia</a></div>`:vChi()}
   <label>Fornitore</label><input id="mfor" list="lfor" value="${esc(M.fornitore||'')}"><datalist id="lfor">${S.st.fornitori.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
   <label>Prodotti</label><input id="mpro" value="${esc(M.prodotti||'')}" placeholder="es. mozzarella, prosciutto cotto">
   <label>Temperatura dei freschi/surgelati (°C, se ci sono)</label><input id="mtem" inputmode="decimal" value="${esc(M.temperatura||'')}" placeholder="es. 3 oppure -18">
   ${sw('imballo','Imballi integri e puliti?')}${sw('etichetta','Etichette e scadenze a posto?')}
   <label>Lotto (facoltativo)</label><input id="mlot" value="${esc(M.lotto||'')}">
-  ${sw('accettata','Merce accettata?')}${vFoto()}
+  ${sw('accettata','Merce accettata?')}
   <label>Nota ${M.imballo&&M.etichetta&&M.accettata?'(facoltativa)':'(obbligatoria: cosa non andava?)'}</label><input id="mnot" value="${esc(M.nota||'')}">
   <p class="err" id="merr"></p><div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" id="mbtn" onclick="salvaMerce()">Salva</button></div></div></div>`}
 function tieniMerce(fn){M.fornitore=$('#mfor').value;M.prodotti=$('#mpro').value;M.temperatura=$('#mtem').value;M.lotto=$('#mlot').value;M.nota=$('#mnot').value;if(fn)fn();render()}
 async function salvaMerce(){
   tieniMerce();if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
+  if((!M.fornitore.trim()||!M.prodotti.trim())&&!FOTO.length){$('#merr').textContent='Scrivi fornitore e prodotti, oppure fai la foto della bolla.';return}
   const t=M.temperatura.trim()===''?null:parseFloat(M.temperatura.replace(',','.'));
   if(t!==null&&isNaN(t)){$('#merr').textContent='Temperatura non valida.';return}
   try{const r=await api('haccp_merce',{p_segreto:seg(),p_dipendente:S.chi,p_fornitore:M.fornitore,p_prodotti:M.prodotti,p_temperatura:t,p_imballo:M.imballo,p_etichetta:M.etichetta,p_lotto:M.lotto,p_accettata:M.accettata,p_nota:M.nota});
     if(FOTO.length)await caricaFoto('merce',r.id);if(M.attesa)await api('haccp_attesa_chiudi',{p_segreto:seg(),p_attesa:M.attesa,p_merce:r.id}).catch(()=>{});
-    S.chiT=Date.now();S.modal=null;await carica();render();toast('Consegna registrata ✓')}
+    S.chiT=Date.now();S.modal=null;await carica();render();toast(r.bolla?'Registrata ✓ La bolla la legge l\'AI stasera':'Consegna registrata ✓')}
   catch(e){$('#merr').textContent=e.message}
 }
 
@@ -424,7 +427,9 @@ function vRep(){
 }
 function mesePrima(){const d=new Date(S.st.giorno+'T12:00:00');d.setDate(0);const al=d.toISOString().slice(0,10);$('#ral').value=al;$('#rdal').value=al.slice(0,8)+'01'}
 async function report(){
-  try{const r=await api('haccp_adm_report',{p_segreto:seg(),p_dal:$('#rdal').value,p_al:$('#ral').value});
+  try{stampaReport(await api('haccp_adm_report',{p_segreto:seg(),p_dal:$('#rdal').value,p_al:$('#ral').value}))}catch(e){toast(e.message)}
+}
+function stampaReport(r){
     const at=Object.fromEntries(r.attrezzature.map(a=>[a.id,a]));const gg=d=>d.split('-').reverse().slice(0,2).join('/');
     const T=r.temperature.map(t=>`<tr class="${t.conforme?'':'fuori'}"><td>${gg(t.giorno)}</td><td>${t.fascia}</td><td>${t.ora}</td><td>${esc(at[t.attrezzatura_id]?.nome)}</td><td>${num(t.valore)}</td><td>${t.conforme?'OK':'FUORI'}</td><td>${esc(t.azione||'')}</td><td>${esc(t.chi||'Titolare')}</td><td>${t.annullato?'annullata: '+esc(t.motivo):''}</td></tr>`).join('');
     const P=r.pulizie.map(p=>`<tr><td>${gg(p.giorno)}</td><td>${p.ora}</td><td>${esc(p.compito)}</td><td>${esc(p.chi||'Titolare')}</td><td>${esc(p.nota||'')}${p.annullato?' (annullata)':''}</td></tr>`).join('');
@@ -441,8 +446,65 @@ async function report(){
       <h2>Mancanze e non conformità rilevate</h2><table><tr><th>Giorno</th><th>Dettaglio</th></tr>${NC||'<tr><td colspan=2>Nessuna</td></tr>'}</table>
       <p style="margin-top:8mm">Firma del responsabile HACCP: ______________________________</p></div>`;
     setTimeout(()=>window.print(),150);
-  }catch(e){toast(e.message)}
 }
+
+/* ---------- CONTROLLO ASL (modalità ispezione) ---------- */
+const CAT_DOC=['Manuale HACCP','Disinfestazione','Formazione e attestati','Detersivi','Manutenzione','Acqua','Altro'];
+async function apriAsl(){S.modal=null;S.tab='asl';S.asl=null;render();window.scrollTo(0,0);
+  try{S.asl=await api('haccp_ispezione',{p_segreto:seg(),p_giorni:30});render()}catch(e){toast(e.message)}}
+function vAsl(){
+  const st=S.st,a=S.asl;
+  const fatte=st.attrezzature.filter(x=>x.letture.some(l=>l.fascia===st.fascia)).length;
+  let rias='<p class="sub">Carico…</p>',docs='';
+  if(a){const r=a.report,nc=r.giorni.filter(g=>g.problemi.length).length,fuori=r.temperature.filter(t=>!t.conforme&&!t.annullato).length;
+    rias=`<div class="row"><span>Temperature registrate</span><b>${r.temperature.filter(t=>!t.annullato).length}</b></div>
+      <div class="row"><span>di cui fuori limite (con azione correttiva)</span><b>${fuori}</b></div>
+      <div class="row"><span>Pulizie registrate</span><b>${r.pulizie.filter(p=>!p.annullato).length}</b></div>
+      <div class="row"><span>Preparazioni etichettate</span><b>${r.lotti.length}</b></div>
+      <div class="row"><span>Consegne controllate</span><b>${r.merci.length}</b></div>
+      <div class="row"><span>Giorni con qualcosa da sistemare</span><b>${nc}</b></div>`;
+    const g={};a.documenti.forEach(d=>(g[d.categoria]=g[d.categoria]||[]).push(d));
+    docs=Object.keys(g).length?Object.entries(g).map(([c,l])=>`<div class="sub" style="margin-top:10px"><b>${esc(c)}</b></div>${l.map(d=>`<div class="row"><span>${d.mime==='application/pdf'?'📄':'🖼'} ${esc(d.titolo)}</span><div class="f"><button class="btn sm" onclick="apriDoc(${d.id})">Apri</button>${isAdm()?`<button class="btn sec sm" onclick="togliDoc(${d.id})">✕</button>`:''}</div></div>`).join('')}`).join(''):'<div class="sub">Nessun documento caricato.</div>';}
+  return `<div class="wrap">
+    <div class="semaforo ko" style="font-size:20px">🚨 Controllo in corso</div>
+    <div class="card"><div class="h2">Cosa fare adesso</div>
+      <div class="row"><span>1. Chiama il titolare</span><a class="btn ok sm" href="tel:+393887730805">📞 Dorjan 388 7730805</a></div>
+      <div class="row"><span>2. Fai vedere questa pagina: qui c'è tutto</span></div>
+      <div class="row"><span>3. Non buttare e non spostare niente finché il controllo non è finito</span></div></div>
+    <div class="card"><div class="h2">Impresa</div>
+      <div class="sub" style="line-height:1.6">La Boutique della Pizza SRLS · insegna Dodi<br>Via Radici 16/b, Cerredolo di Toano (RE) · P.IVA 02873970350<br>Responsabile HACCP (OSA): Dorjan Ndoja, amministratore unico<br>Pizzeria e burger d'asporto · pranzo mar–sab, cena tutti i giorni</div></div>
+    <div class="card"><div class="h2">Oggi</div><div class="row"><span>Temperature del turno di ${esc(st.fascia)}</span><b>${fatte} su ${st.attrezzature.length}</b></div>
+      <div class="row"><span>Preparazioni in frigo con etichetta</span><b>${st.lotti.length}</b></div>
+      <div class="row"><span>Consegne registrate oggi</span><b>${st.merci.length}</b></div></div>
+    <div class="card"><div class="h2">Ultimi 30 giorni</div>${rias}
+      <button class="btn" style="width:100%;margin-top:10px" ${a?'':'disabled'} onclick="stampaReport(S.asl.report)">📄 Mostra il registro completo (30 giorni)</button></div>
+    <div class="card"><div class="h2">Documenti</div>${docs}
+      ${isAdm()?`<button class="btn sec" style="width:100%;margin-top:10px" onclick="nuovoDoc()">+ Aggiungi documento (PDF o foto)</button>`:''}</div>
+    <div class="card"><button class="btn sec" style="width:100%" onclick="vai('all')">⚠ Allergeni dei prodotti</button></div>
+    <button class="btn sec" style="width:100%;margin-bottom:30px" onclick="S.tab=isAdm()?'ctrl':'temp';render()">Esci dalla modalità controllo</button></div>`;
+}
+async function apriDoc(id){const w=window.open('','_blank');
+  try{const d=await api('haccp_documento',{p_segreto:seg(),p_id:id});const bin=atob(d.base64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([u],{type:d.mime}));if(w)w.location.href=url;else location.href=url}
+  catch(e){if(w)w.close();toast(e.message)}}
+async function togliDoc(id){if(!confirm('Togliere questo documento?'))return;try{await api('haccp_adm_documento_togli',{p_segreto:seg(),p_id:id});apriAsl()}catch(e){toast(e.message)}}
+let DOC={};
+function nuovoDoc(){DOC={};S.modal=()=>`<div class="ov"><div class="modal"><div class="big">Nuovo documento</div>
+  <label>Titolo</label><input id="dtit" placeholder="es. Attestato HACCP Gabriel Pucci">
+  <label>Tipo</label><select id="dcat">${CAT_DOC.map(c=>`<option>${c}</option>`).join('')}</select>
+  <label>File (PDF o foto)</label><input type="file" id="dfile" accept="application/pdf,image/*">
+  <p class="err" id="merr"></p><div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" id="mbtn" onclick="salvaDoc()">Carica</button></div></div></div>`;render()}
+async function salvaDoc(){const f=$('#dfile').files[0],tit=$('#dtit').value.trim();
+  if(!tit||!f){$('#merr').textContent='Scrivi il titolo e scegli il file.';return}
+  const b=$('#mbtn');b.disabled=true;b.textContent='Carico…';
+  try{let mime=f.type,b64;
+    if(mime==='application/pdf'){b64=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=ko;r.readAsDataURL(f)})}
+    else{const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(f)});
+      const k=Math.min(1,1800/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);b64=c.toDataURL('image/jpeg',0.8).split(',')[1];mime='image/jpeg'}
+    await api('haccp_adm_documento_aggiungi',{p_segreto:seg(),p_titolo:tit,p_categoria:$('#dcat').value,p_mime:mime,p_base64:b64});
+    toast('Documento caricato ✓');apriAsl()}
+  catch(e){$('#merr').textContent=e.message;b.disabled=false;b.textContent='Carica'}}
 
 /* ---------- IMPOSTAZIONI (titolare) ---------- */
 function vImp(){
