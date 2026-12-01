@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16120f">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>HACCP Dodi</title>
+<style>
+:root{--bg:#16120f;--card:#221c18;--card2:#2c2420;--line:#3a302a;--tx:#f6efe8;--mu:#b3a497;--ac:#e8572a;--ok:#3fb86b;--warn:#f0b33a;--ko:#e5484d;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%}
+textarea{min-height:70px;resize:vertical}
+.wrap{max-width:1100px;margin:0 auto;padding:14px 14px 60px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:24px;letter-spacing:.5px}.logo b{color:var(--ac)}
+.sub{color:var(--mu);font-size:14px}
+.btn{background:var(--ac);color:#fff;border-radius:12px;padding:12px 18px;font-weight:700}
+.btn.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+.btn.ok{background:var(--ok)}.btn.ko{background:var(--ko)}.btn.sm{padding:8px 12px;font-size:14px}
+.btn:disabled{opacity:.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tile{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:110px}
+.tile.ok{border-color:var(--ok)}.tile.ko{border-color:var(--ko)}.tile.da{border-color:var(--warn)}
+.tile .n{font-size:18px;font-weight:700}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:4px}
+.tabs button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 15px;white-space:nowrap;font-weight:600}
+.tabs button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.badge{background:var(--ko);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px;margin-left:4px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--mu);white-space:nowrap;display:inline-block;margin:2px 2px 0 0}
+.tag.w{background:#4a3a14;color:var(--warn)}.tag.g{background:#173a25;color:var(--ok)}.tag.r{background:#4a1a1c;color:#ff8a8d}
+.f{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;width:100%;max-width:460px;max-height:92vh;overflow:auto}
+.big{font-size:22px;font-weight:800;margin:0 0 6px}
+.val{font-size:54px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{background:var(--card2);border-radius:14px;font-size:26px;font-weight:700;padding:13px 0}
+.pers{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.pers button{background:var(--card2);border:2px solid var(--line);border-radius:14px;padding:14px 8px;font-weight:700}
+.pers button.on{border-color:var(--ac);background:#3a2418}
+.err{color:var(--ko);min-height:20px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:12px 18px;border-radius:12px;z-index:40;max-width:90vw}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+.sw{display:flex;gap:6px}.sw button{flex:1;padding:11px;border-radius:12px;background:var(--card2);border:2px solid var(--line);font-weight:700}
+.sw button.si{border-color:var(--ok);background:#173a25}.sw button.no{border-color:var(--ko);background:#4a1a1c}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chips button{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:14px}
+.chips button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.h2{font-size:17px;font-weight:800;margin:4px 0 10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mu);font-weight:600}
+.hide{display:none!important}
+.semaforo{border-radius:14px;padding:12px 14px;font-weight:700;margin-bottom:12px}
+.semaforo.ok{background:#173a25;color:#8ee0aa}.semaforo.ko{background:#4a1a1c;color:#ffb3b5}
+#stampa{display:none}
+@media print{
+  body{background:#fff;color:#000}
+  #app,.ov,.toast{display:none!important}
+  #stampa{display:block}
+  .etichetta{width:60mm;padding:2mm;font:9pt/1.25 Arial,sans-serif;color:#000;border:1px solid #000;page-break-after:always}
+  .etichetta b{font-size:11pt}
+  .rep{font:9pt/1.3 Arial,sans-serif;color:#000}
+  .rep h1{font-size:15pt;margin:0 0 4mm}.rep h2{font-size:12pt;margin:6mm 0 2mm;page-break-after:avoid}
+  .rep table{border-collapse:collapse;width:100%;font-size:8pt}
+  .rep th,.rep td{border:1px solid #888;padding:1mm 1.5mm;color:#000}
+  .rep .fuori{font-weight:bold}
+  @page{margin:10mm}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="stampa"></div>
+<script>
+const URL_API='https://mwebwmxmtxsgeoktmhkc.supabase.co/rest/v1/rpc/';
+const CHIAVE='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13ZWJ3bXhtdHhzZ2Vva3RtaGtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMjcxNjIsImV4cCI6MjEwNjYwMzE2Mn0.dpHkU74-N-_tFRhBT4PT54IAaiedBtCoCyfX_tGPQm8';
+const FUSO='Europe/Rome';
+const ALL={glutine:'Glutine',crostacei:'Crostacei',uova:'Uova',pesce:'Pesce',arachidi:'Arachidi',soia:'Soia',latte:'Latte',frutta_guscio:'Frutta a guscio',sedano:'Sedano',senape:'Senape',sesamo:'Sesamo',solfiti:'Solfiti',lupini:'Lupini',molluschi:'Molluschi'};
+const AZIONI=['Spostati i prodotti in un altro frigo','Regolato il termostato','Porta rimasta aperta: richiusa, ricontrollo tra 30 min','Chiamato il tecnico','Prodotti buttati'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mem={get(k){try{return localStorage.getItem(k)}catch(e){return S['_'+k]||null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){S['_'+k]=v}}};
+const S={view:'carica',tab:'temp',st:null,al:null,imp:null,chi:undefined,chiT:0,cat:'Tutti',q:'',modal:null,ctrlGiorno:null,ctrl:null};
+const seg=()=>mem.get('timbro_segreto');
+const isAdm=()=>S.st&&S.st.ruolo==='admin';
+
+async function api(nome,args={}){
+  let res;
+  try{res=await fetch(URL_API+nome,{method:'POST',headers:{'Content-Type':'application/json',apikey:CHIAVE,Authorization:'Bearer '+CHIAVE},body:JSON.stringify(args)})}
+  catch(e){throw new Error('Connessione assente: controlla internet e riprova.')}
+  const t=await res.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!res.ok){
+    if(j&&j.hint==='NON_AUTORIZZATO'){mem.set('timbro_segreto',null);S.view='attiva';render()}
+    throw new Error((j&&j.message)||'Errore del server ('+res.status+')');
+  }
+  return j;
+}
+const fmtOra=ts=>new Intl.DateTimeFormat('it-IT',{timeZone:FUSO,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(ts));
+const fmtG=d=>new Date(d+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
+const num=v=>String(v).replace('.',',');
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+function oggiISO(){return new Intl.DateTimeFormat('en-CA',{timeZone:FUSO}).format(new Date())}
+const allChips=a=>(a&&a.length)?a.map(x=>`<span class="tag w">${esc(ALL[x]||x)}</span>`).join(''):'<span class="tag">nessuno</span>';
+
+/* ---------- avvio ---------- */
+async function avvio(){
+  if(!seg()){S.view='attiva';return render()}
+  try{await carica();S.view='main';render();setInterval(()=>{if(!S.modal)carica().then(render).catch(()=>{})},60000)}
+  catch(e){if(S.view!=='attiva'){S.view='errore';S.err=e.message;render()}}
+}
+async function carica(){S.st=await api('haccp_stato',{p_segreto:seg()})}
+async function caricaAll(){if(!S.al)S.al=await api('haccp_allergeni',{p_segreto:seg()})}
+
+function render(){
+  const a=$('#app');
+  if(S.view==='carica')a.innerHTML='<div class="wrap"><p class="sub">Carico…</p></div>';
+  else if(S.view==='attiva')a.innerHTML=vAttiva();
+  else if(S.view==='errore')a.innerHTML=`<div class="wrap"><div class="logo">HACCP <b>Dodi</b></div><p>${esc(S.err)}</p><button class="btn" onclick="location.reload()">Riprova</button></div>`;
+  else a.innerHTML=vMain();
+  if(S.modal)a.insertAdjacentHTML('beforeend',S.modal());
+}
+
+/* ---------- attivazione (stesso codice di Presenze) ---------- */
+function vAttiva(){return `<div class="wrap" style="max-width:440px;padding-top:10vh">
+  <div class="logo">HACCP <b>Dodi</b></div>
+  <div class="card" style="margin-top:18px">
+    <p style="margin-top:0">Questo dispositivo non è ancora collegato. Se sulla stessa cassa o telefono hai già aperto <b>Presenze Dodi</b>, aprila da lì con lo stesso indirizzo. Altrimenti scrivi un codice nuovo creato dal pannello del titolare.</p>
+    <label>Codice</label><input id="cod" placeholder="ABCD-EFGH" autocapitalize="characters" autocomplete="off">
+    <label>Nome di questo dispositivo</label><input id="nomedisp" placeholder="es. Cassa, Pixel Dorjan">
+    <p class="err" id="aerr"></p>
+    <button class="btn" style="width:100%" id="abtn" onclick="attiva()">Attiva</button>
+  </div></div>`}
+async function attiva(){
+  const b=$('#abtn');b.disabled=true;$('#aerr').textContent='';
+  try{const r=await api('attiva',{p_codice:$('#cod').value,p_nome:$('#nomedisp').value||null,p_piattaforma:'web'});
+    if(!r.ok)throw new Error(r.errore);mem.set('timbro_segreto',r.segreto);S.view='carica';render();avvio();}
+  catch(e){$('#aerr').textContent=e.message;b.disabled=false}
+}
+
+/* ---------- chi sta registrando ---------- */
+function chiValido(){return S.chi!==undefined&&Date.now()-S.chiT<180000}
+function vChi(){
+  const pers=S.st.persone.map(p=>`<button class="${S.chi===p.id?'on':''}" onclick="scegliChi('${p.id}')">${esc(p.nome.split(' ')[0])}<div class="sub" style="font-weight:400">${esc(p.nome.split(' ').slice(1).join(' '))}</div></button>`).join('');
+  const tit=isAdm()?`<button class="${S.chi===null?'on':''}" onclick="scegliChi(null)">Titolare</button>`:'';
+  return `<label style="margin-top:0">Chi sta registrando?</label><div class="pers">${tit}${pers}</div>`;
+}
+function scegliChi(id){S.chi=id;S.chiT=Date.now();render()}
+function nomeChi(){if(S.chi===null)return 'Titolare';const p=S.st.persone.find(x=>x.id===S.chi);return p?p.nome:''}
+function chiudi(){S.modal=null;render()}
+
+/* ---------- pagina principale ---------- */
+function vMain(){
+  const st=S.st,c=st.controllo,np=c.problemi.length;
+  const tabs=[['temp','🌡 Temperature'],['etic','🏷 Etichette'],['pul','🧽 Pulizie'],['merci','📦 Merci'],['all','⚠ Allergeni']];
+  if(isAdm())tabs.push(['ctrl','✅ Controllo'+(np?`<span class="badge">${np}</span>`:'')],['rep','📄 Report'],['imp','⚙ Impostazioni']);
+  const body={temp:vTemp,etic:vEtic,pul:vPul,merci:vMerci,all:vAll,ctrl:vCtrl,rep:vRep,imp:vImp}[S.tab]();
+  return `<div class="wrap">
+    <div class="top"><div><div class="logo">HACCP <b>Dodi</b></div><div class="sub">${esc(fmtG(st.giorno))} · turno ${esc(st.fascia)}</div></div>
+    <button class="btn sec sm" onclick="aggiorna()">Aggiorna</button></div>
+    <div class="tabs">${tabs.map(([k,t])=>`<button class="${S.tab===k?'on':''}" onclick="vai('${k}')">${t}</button>`).join('')}</div>
+    ${body}</div>`;
+}
+async function vai(t){S.tab=t;render();
+  try{if(t==='all'||t==='imp')await caricaAll();if(t==='imp')S.imp=await api('haccp_adm_impostazioni',{p_segreto:seg()});
+      if(t==='ctrl'&&!S.ctrlGiorno)S.ctrlGiorno=S.st.giorno;render()}catch(e){toast(e.message)}}
+async function aggiorna(){try{await carica();S.al=null;if(S.tab==='all'||S.tab==='imp')await caricaAll();if(S.tab==='imp')S.imp=await api('haccp_adm_impostazioni',{p_segreto:seg()});render();toast('Aggiornato')}catch(e){toast(e.message)}}
+
+/* ---------- TEMPERATURE ---------- */
+function vTemp(){
+  const st=S.st;
+  const tiles=st.attrezzature.map(a=>{
+    const lt=st.fasce.map(f=>{const l=a.letture.filter(x=>x.fascia===f).pop();
+      return l?`<div><span class="tag ${l.conforme?'g':'r'}">${f}: ${num(l.valore)} °C · ${l.ora}</span></div>`:`<div><span class="tag w">${f}: da fare</span></div>`}).join('');
+    const corr=a.letture.filter(x=>x.fascia===st.fascia).pop();
+    const cls=!corr?'da':corr.conforme?'ok':'ko';
+    return `<button class="tile ${cls}" onclick="apriTemp('${a.id}')"><div class="n">${esc(a.nome)}</div>
+      <div class="sub">${esc(a.tipo)}${a.zona?' · '+esc(a.zona):''} · ${num(a.t_min)}/${num(a.t_max)} °C</div>${lt}</button>`}).join('');
+  const fatte=st.attrezzature.filter(a=>a.letture.some(x=>x.fascia===st.fascia)).length;
+  return `<div class="card"><div class="h2">Temperature del turno di ${esc(st.fascia)}: ${fatte} su ${st.attrezzature.length}</div>
+    <div class="sub">Tocca un frigo o un freezer, leggi il termometro e scrivi il valore. Se è fuori dai limiti l'app ti chiede cosa avete fatto.</div></div>
+    <div class="grid">${tiles}</div>`;
+}
+let T={id:null,v:''};
+function apriTemp(id){T={id,v:''};S.modal=mTemp;render()}
+function mTemp(){
+  const a=S.st.attrezzature.find(x=>x.id===T.id);const v=parseFloat(T.v.replace(',','.'));
+  const ha=T.v!==''&&T.v!=='-'&&!isNaN(v);const fuori=ha&&(v<a.t_min||v>a.t_max);
+  const tasti=['1','2','3','4','5','6','7','8','9','−','0',','].map(k=>`<button onclick="tTasto('${k}')">${k}</button>`).join('');
+  return `<div class="ov"><div class="modal"><div class="big">${esc(a.nome)}</div><div class="sub">Limiti ${num(a.t_min)} / ${num(a.t_max)} °C · turno ${esc(S.st.fascia)}</div>
+    ${chiValido()?`<div class="sub" style="margin-top:8px">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="S.chi=undefined;render();return false" style="color:var(--ac)">cambia</a></div>`:vChi()}
+    <div class="val" style="color:${!ha?'var(--mu)':fuori?'var(--ko)':'var(--ok)'}">${T.v===''?'—':esc(T.v)} °C</div>
+    <div class="pad">${tasti}</div>
+    <div class="f" style="margin-top:8px"><button class="btn sec sm" onclick="T.v=T.v.slice(0,-1);render()">⌫ Cancella</button></div>
+    ${fuori?`<label>Fuori dai limiti: cosa avete fatto?</label><div class="chips">${AZIONI.map((x,i)=>`<button onclick="$('#az').value=AZIONI[${i}]">${esc(x)}</button>`).join('')}</div><textarea id="az" placeholder="Scrivi l'azione correttiva"></textarea>`:''}
+    <p class="err" id="merr"></p>
+    <div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" id="mbtn" onclick="salvaTemp()" ${ha?'':'disabled'}>Salva</button></div>
+  </div></div>`;
+}
+function tTasto(k){if(k==='−'){T.v=T.v.startsWith('-')?T.v.slice(1):'-'+T.v}else if(k===','){if(!T.v.includes(','))T.v=(T.v===''||T.v==='-'?T.v+'0':T.v)+','}else if(T.v.replace('-','').replace(',','').length<4)T.v+=k;
+  const az=$('#az')?$('#az').value:'';render();if($('#az'))$('#az').value=az}
+async function salvaTemp(){
+  if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
+  const b=$('#mbtn');b.disabled=true;
+  try{const r=await api('haccp_temperatura',{p_segreto:seg(),p_attrezzatura:T.id,p_valore:parseFloat(T.v.replace(',','.')),p_dipendente:S.chi,p_azione:$('#az')?$('#az').value:null});
+    S.chiT=Date.now();S.modal=null;await carica();render();toast(r.conforme?'Temperatura salvata ✓':'Salvata come NON conforme: il titolare viene avvisato')}
+  catch(e){$('#merr').textContent=e.message;b.disabled=false}
+}
+
+/* ---------- ETICHETTE ---------- */
+function vEtic(){
+  const st=S.st,ora=Date.now();
+  const prep=st.preparazioni.map(p=>`<button class="tile" onclick="apriEtic('${p.id}')"><div class="n">${esc(p.nome)}</div><div class="sub">dura ${p.durata_ore>=24?(p.durata_ore/24)+' giorni':p.durata_ore+' ore'} · ${esc(p.conservazione)}</div></button>`).join('');
+  const lotti=st.lotti.map(l=>{const ms=new Date(l.scade)-ora;const cls=ms<0?'r':ms<12*3600e3?'w':'g';
+    return `<div class="row"><div><b>${esc(l.nome)}</b> <span class="tag">${esc(l.codice)}</span>${l.quantita?` <span class="sub">${esc(l.quantita)}</span>`:''}
+      <div class="sub">fatto ${fmtOra(l.prodotto)} da ${esc(l.chi||'Titolare')}</div><span class="tag ${cls}">${ms<0?'SCADUTO':'scade'} ${fmtOra(l.scade)}</span></div>
+      <div class="f"><button class="btn sec sm" onclick="ristampa(${l.id})">🖨</button><button class="btn ok sm" onclick="apriChiudi(${l.id},'finito')">Finito</button><button class="btn ko sm" onclick="apriChiudi(${l.id},'buttato')">Buttato</button></div></div>`}).join('');
+  return `<div class="card"><div class="h2">In frigo adesso (${st.lotti.length})</div>${lotti||'<div class="sub">Nessuna preparazione aperta.</div>'}</div>
+    <div class="card"><div class="h2">Nuova etichetta</div><div class="sub">Tocca cosa avete preparato: l'app calcola la scadenza e stampa l'etichetta.</div></div>
+    <div class="grid">${prep}</div>`;
+}
+let E={id:null};
+function apriEtic(id){E={id};S.modal=mEtic;render()}
+function mEtic(){const p=S.st.preparazioni.find(x=>x.id===E.id);
+  return `<div class="ov"><div class="modal"><div class="big">${esc(p.nome)}</div><div class="sub">${esc(p.conservazione)} · allergeni: ${allChips(p.allergeni)}</div>
+    ${chiValido()?`<div class="sub" style="margin-top:8px">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="S.chi=undefined;render();return false" style="color:var(--ac)">cambia</a></div>`:vChi()}
+    <label>Quantità (facoltativa)</label><input id="qta" placeholder="es. 2 vaschette, 30 panetti">
+    <p class="err" id="merr"></p>
+    <div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" id="mbtn" onclick="salvaEtic()">Crea e stampa</button></div></div></div>`}
+async function salvaEtic(){
+  if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
+  const b=$('#mbtn');b.disabled=true;
+  try{const l=await api('haccp_etichetta',{p_segreto:seg(),p_preparazione:E.id,p_dipendente:S.chi,p_quantita:$('#qta').value});
+    S.chiT=Date.now();S.modal=null;await carica();render();stampaEtichetta(l)}
+  catch(e){$('#merr').textContent=e.message;b.disabled=false}
+}
+function ristampa(id){const l=S.st.lotti.find(x=>x.id===id);if(l)stampaEtichetta(l)}
+function stampaEtichetta(l){
+  $('#stampa').innerHTML=`<div class="etichetta"><b>${esc(l.nome)}</b><br>Lotto ${esc(l.codice)}${l.quantita?' · '+esc(l.quantita):''}<br>
+    Prodotto: ${fmtOra(l.prodotto)}<br><b>Scade: ${fmtOra(l.scade)}</b><br>${esc(l.conservazione)}<br>
+    Allergeni: ${(l.allergeni||[]).map(x=>ALL[x]||x).join(', ')||'nessuno'}<br>Operatore: ${esc(l.chi||'Titolare')}</div>`;
+  setTimeout(()=>window.print(),100);
+}
+let CL={};
+function apriChiudi(id,esito){CL={id,esito};S.modal=mChiudi;render()}
+function mChiudi(){const l=S.st.lotti.find(x=>x.id===CL.id);
+  return `<div class="ov"><div class="modal"><div class="big">${esc(l.nome)} · ${CL.esito==='finito'?'finito':'buttato'}</div><div class="sub">${esc(l.codice)}</div>
+    ${chiValido()?`<div class="sub" style="margin-top:8px">Registra: <b>${esc(nomeChi())}</b></div>`:vChi()}
+    <p class="err" id="merr"></p><div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn ${CL.esito==='finito'?'ok':'ko'}" style="flex:1" id="mbtn" onclick="salvaChiudi()">Conferma</button></div></div></div>`}
+async function salvaChiudi(){
+  if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
+  try{await api('haccp_lotto_chiudi',{p_segreto:seg(),p_lotto:CL.id,p_esito:CL.esito,p_dipendente:S.chi});S.chiT=Date.now();S.modal=null;await carica();render();toast('Fatto ✓')}
+  catch(e){$('#merr').textContent=e.message}
+}
+
+/* ---------- PULIZIE ---------- */
+function vPul(){
+  const sez=(fr,tit)=>{const l=S.st.compiti.filter(c=>c.frequenza===fr);const ok=l.filter(c=>c.fatto).length;
+    return `<div class="card"><div class="h2">${tit}: ${ok} su ${l.length}</div>${l.map(c=>`<div class="row"><div><b>${esc(c.nome)}</b>${c.zona?` <span class="sub">${esc(c.zona)}</span>`:''}
+      ${c.fatto?`<div><span class="tag g">✓ ${esc(c.fatto.chi||'Titolare')} · ${esc(c.fatto.ora)}</span></div>`:''}</div>
+      ${c.fatto?'':`<button class="btn ok sm" onclick="apriPul('${c.id}')">Fatto</button>`}</div>`).join('')}</div>`};
+  return sez('giorno','Oggi')+sez('settimana','Questa settimana');
+}
+let PU={};
+function apriPul(id){PU={id};S.modal=mPul;render()}
+function mPul(){const c=S.st.compiti.find(x=>x.id===PU.id);
+  return `<div class="ov"><div class="modal"><div class="big">${esc(c.nome)}</div>
+    ${chiValido()?`<div class="sub" style="margin-top:8px">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="S.chi=undefined;render();return false" style="color:var(--ac)">cambia</a></div>`:vChi()}
+    <label>Nota (facoltativa)</label><input id="pnota" placeholder="es. usato sgrassatore">
+    <p class="err" id="merr"></p><div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn ok" style="flex:1" id="mbtn" onclick="salvaPul()">Segna fatto</button></div></div></div>`}
+async function salvaPul(){
+  if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
+  const b=$('#mbtn');b.disabled=true;
+  try{await api('haccp_pulizia',{p_segreto:seg(),p_compito:PU.id,p_dipendente:S.chi,p_nota:$('#pnota').value});S.chiT=Date.now();S.modal=null;await carica();render();toast('Pulizia segnata ✓')}
+  catch(e){$('#merr').textContent=e.message;b.disabled=false}
+}
+
+/* ---------- MERCI ---------- */
+let M={imballo:true,etichetta:true,accettata:true};
+function vMerci(){
+  const l=S.st.merci.map(m=>`<div class="row"><div><b>${esc(m.fornitore)}</b> · ${esc(m.prodotti)}<div class="sub">${m.ora} · ${esc(m.chi||'Titolare')}${m.temperatura!=null?' · '+num(m.temperatura)+' °C':''}${m.lotto?' · lotto '+esc(m.lotto):''}${m.nota?' · '+esc(m.nota):''}</div></div>
+    <span class="tag ${m.accettata?'g':'r'}">${m.accettata?'accettata':'rifiutata'}</span></div>`).join('');
+  return `<div class="card"><div class="h2">Nuova consegna</div>
+    <button class="btn" style="width:100%" onclick="M={imballo:true,etichetta:true,accettata:true};S.modal=mMerce;render()">+ Registra merce arrivata</button></div>
+    <div class="card"><div class="h2">Arrivate oggi</div>${l||'<div class="sub">Nessuna consegna registrata oggi.</div>'}</div>`;
+}
+function sw(k,t){return `<label>${t}</label><div class="sw"><button class="${M[k]?'si':''}" onclick="M[k]=true;tieniMerce()">Sì</button><button class="${M[k]?'':'no'}" onclick="M[k]=false;tieniMerce()">No</button></div>`.replace(/M\[k\]/g,'M.'+k)}
+function mMerce(){return `<div class="ov"><div class="modal"><div class="big">Merce arrivata</div>
+  ${chiValido()?`<div class="sub">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="tieniMerce(()=>{S.chi=undefined});return false" style="color:var(--ac)">cambia</a></div>`:vChi()}
+  <label>Fornitore</label><input id="mfor" list="lfor" value="${esc(M.fornitore||'')}"><datalist id="lfor">${S.st.fornitori.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
+  <label>Prodotti</label><input id="mpro" value="${esc(M.prodotti||'')}" placeholder="es. mozzarella, prosciutto cotto">
+  <label>Temperatura dei freschi/surgelati (°C, se ci sono)</label><input id="mtem" inputmode="decimal" value="${esc(M.temperatura||'')}" placeholder="es. 3 oppure -18">
+  ${sw('imballo','Imballi integri e puliti?')}${sw('etichetta','Etichette e scadenze a posto?')}
+  <label>Lotto (facoltativo)</label><input id="mlot" value="${esc(M.lotto||'')}">
+  ${sw('accettata','Merce accettata?')}
+  <label>Nota ${M.imballo&&M.etichetta&&M.accettata?'(facoltativa)':'(obbligatoria: cosa non andava?)'}</label><input id="mnot" value="${esc(M.nota||'')}">
+  <p class="err" id="merr"></p><div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" id="mbtn" onclick="salvaMerce()">Salva</button></div></div></div>`}
+function tieniMerce(fn){M.fornitore=$('#mfor').value;M.prodotti=$('#mpro').value;M.temperatura=$('#mtem').value;M.lotto=$('#mlot').value;M.nota=$('#mnot').value;if(fn)fn();render()}
+async function salvaMerce(){
+  tieniMerce();if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
+  const t=M.temperatura.trim()===''?null:parseFloat(M.temperatura.replace(',','.'));
+  if(t!==null&&isNaN(t)){$('#merr').textContent='Temperatura non valida.';return}
+  try{await api('haccp_merce',{p_segreto:seg(),p_dipendente:S.chi,p_fornitore:M.fornitore,p_prodotti:M.prodotti,p_temperatura:t,p_imballo:M.imballo,p_etichetta:M.etichetta,p_lotto:M.lotto,p_accettata:M.accettata,p_nota:M.nota});
+    S.chiT=Date.now();S.modal=null;await carica();render();toast('Consegna registrata ✓')}
+  catch(e){$('#merr').textContent=e.message}
+}
+
+/* ---------- ALLERGENI ---------- */
+function allProdotto(p){const ing=p.ingredienti.map(n=>S.al.ingredienti.find(i=>i.nome===n)||{nome:n,allergeni:[],da_verificare:true});
+  const a=[...new Set(ing.flatMap(i=>i.allergeni))];return {ing,a,ver:ing.some(i=>i.da_verificare)}}
+function vAll(){
+  if(!S.al)return '<p class="sub">Carico…</p>';
+  const cats=['Tutti',...new Set(S.al.prodotti.map(p=>p.categoria))];
+  const q=S.q.toLowerCase();
+  const l=S.al.prodotti.filter(p=>(S.cat==='Tutti'||p.categoria===S.cat)&&(!q||p.nome.toLowerCase().includes(q)||p.ingredienti.join(' ').includes(q)));
+  return `<div class="card"><input id="aq" placeholder="Cerca un prodotto o un ingrediente…" value="${esc(S.q)}" oninput="S.q=this.value;cerca()">
+    <div class="chips">${cats.map(c=>`<button class="${S.cat===c?'on':''}" onclick="S.cat='${esc(c)}';render()">${esc(c)}</button>`).join('')}</div>
+    <div class="sub">Al cliente si dice sempre che in laboratorio usiamo farina, latte e frutta a guscio: possibili tracce in tutti i prodotti.</div></div>
+    <div id="alista">${listaAll(l)}</div>`;
+}
+function listaAll(l){return l.map(p=>{const r=allProdotto(p);
+  return `<div class="card" onclick="apriProd('${p.id}')" style="cursor:pointer"><div class="row" style="padding:0;border:0"><b>${esc(p.nome)}</b><span class="sub">${esc(p.categoria)}</span></div>
+    <div style="margin-top:6px">${allChips(r.a)}${r.ver?'<span class="tag r">da verificare</span>':''}</div></div>`}).join('')||'<p class="sub">Nessun prodotto trovato.</p>'}
+function cerca(){const q=S.q.toLowerCase();$('#alista').innerHTML=listaAll(S.al.prodotti.filter(p=>(S.cat==='Tutti'||p.categoria===S.cat)&&(!q||p.nome.toLowerCase().includes(q)||p.ingredienti.join(' ').includes(q))))}
+function apriProd(id){S.modal=()=>{const p=S.al.prodotti.find(x=>x.id===id),r=allProdotto(p);
+  return `<div class="ov" onclick="if(event.target===this)chiudi()"><div class="modal"><div class="big">${esc(p.nome)}</div><div class="sub">${esc(p.categoria)}</div>
+    <label>Allergeni</label>${allChips(r.a)}
+    <label>Ingredienti</label>${r.ing.map(i=>`<div class="row"><div>${esc(i.nome)}${i.nota?`<div class="sub">${esc(i.nota)}</div>`:''}</div><div>${(i.allergeni||[]).map(x=>`<span class="tag w">${esc(ALL[x]||x)}</span>`).join('')}${i.da_verificare?'<span class="tag r">verificare</span>':''}</div></div>`).join('')}
+    ${r.ver?'<p class="sub">⚠ Alcuni ingredienti vanno controllati sull\'etichetta del fornitore o sulla ricetta: nel dubbio, dillo al cliente.</p>':''}
+    <button class="btn sec" style="width:100%;margin-top:10px" onclick="chiudi()">Chiudi</button></div></div>`};render()}
+
+/* ---------- CONTROLLO (titolare) ---------- */
+function vCtrl(){
+  const c=S.ctrl&&S.ctrl.giorno===S.ctrlGiorno?S.ctrl:(S.ctrlGiorno===S.st.giorno?S.st.controllo:null);
+  if(!c){caricaCtrl();return '<p class="sub">Carico…</p>'}
+  const np=c.problemi.length;
+  return `<div class="card f"><label style="margin:0">Giorno</label><input type="date" style="max-width:200px" value="${S.ctrlGiorno}" max="${S.st.giorno}" onchange="S.ctrlGiorno=this.value;S.ctrl=null;render()"></div>
+    <div class="semaforo ${np?'ko':'ok'}">${np?`${np} cose da sistemare`:'Tutto in regola ✓'}${S.ctrlGiorno===S.st.giorno?' (oggi: il turno di cena si chiude stasera)':''}</div>
+    ${np?`<div class="card">${c.problemi.map(x=>`<div class="row"><span>${esc(x)}</span></div>`).join('')}</div>`:''}
+    ${c.info.length?`<div class="card"><div class="h2">Da sapere</div>${c.info.map(x=>`<div class="row">${esc(x)}</div>`).join('')}</div>`:''}`;
+}
+async function caricaCtrl(){try{const r=await api('haccp_adm_report',{p_segreto:seg(),p_dal:S.ctrlGiorno,p_al:S.ctrlGiorno});S.ctrl=r.giorni[0]||{giorno:S.ctrlGiorno,problemi:[],info:[]};S.ctrl.giorno=S.ctrlGiorno;render()}catch(e){toast(e.message)}}
+
+/* ---------- REPORT ---------- */
+function vRep(){
+  const og=S.st.giorno,m=og.slice(0,7);
+  return `<div class="card"><div class="h2">Registro HACCP da stampare o salvare in PDF</div>
+    <div class="sub">Per l'ASL: temperature, etichette, pulizie e merci del periodo, con chi le ha fatte. Dalla finestra di stampa scegli «Salva come PDF».</div>
+    <label>Dal</label><input type="date" id="rdal" value="${m}-01"><label>Al</label><input type="date" id="ral" value="${og}">
+    <div class="f" style="margin-top:12px"><button class="btn" onclick="report()">Prepara e stampa</button>
+    <button class="btn sec" onclick="mesePrima()">Mese scorso</button></div></div>`;
+}
+function mesePrima(){const d=new Date(S.st.giorno+'T12:00:00');d.setDate(0);const al=d.toISOString().slice(0,10);$('#ral').value=al;$('#rdal').value=al.slice(0,8)+'01'}
+async function report(){
+  try{const r=await api('haccp_adm_report',{p_segreto:seg(),p_dal:$('#rdal').value,p_al:$('#ral').value});
+    const at=Object.fromEntries(r.attrezzature.map(a=>[a.id,a]));const gg=d=>d.split('-').reverse().slice(0,2).join('/');
+    const T=r.temperature.map(t=>`<tr class="${t.conforme?'':'fuori'}"><td>${gg(t.giorno)}</td><td>${t.fascia}</td><td>${t.ora}</td><td>${esc(at[t.attrezzatura_id]?.nome)}</td><td>${num(t.valore)}</td><td>${t.conforme?'OK':'FUORI'}</td><td>${esc(t.azione||'')}</td><td>${esc(t.chi||'Titolare')}</td><td>${t.annullato?'annullata: '+esc(t.motivo):''}</td></tr>`).join('');
+    const P=r.pulizie.map(p=>`<tr><td>${gg(p.giorno)}</td><td>${p.ora}</td><td>${esc(p.compito)}</td><td>${esc(p.chi||'Titolare')}</td><td>${esc(p.nota||'')}${p.annullato?' (annullata)':''}</td></tr>`).join('');
+    const L=r.lotti.map(l=>`<tr><td>${esc(l.codice)}</td><td>${esc(l.nome)}</td><td>${esc(l.quantita||'')}</td><td>${l.prodotto}</td><td>${l.scade}</td><td>${esc(l.chi||'Titolare')}</td><td>${l.esito?esc(l.esito)+' '+l.chiuso:'aperto'}${l.annullato?' (annullato)':''}</td></tr>`).join('');
+    const M=r.merci.map(m=>`<tr><td>${gg(m.giorno)}</td><td>${m.ora}</td><td>${esc(m.fornitore)}</td><td>${esc(m.prodotti)}</td><td>${m.temperatura!=null?num(m.temperatura):''}</td><td>${m.imballo_ok?'OK':'NO'}</td><td>${m.etichetta_ok?'OK':'NO'}</td><td>${esc(m.lotto||'')}</td><td>${m.accettata?'Accettata':'Rifiutata'}</td><td>${esc(m.nota||'')}</td><td>${esc(m.chi||'Titolare')}</td></tr>`).join('');
+    const NC=r.giorni.filter(g=>g.problemi.length).map(g=>`<tr><td>${gg(g.giorno)}</td><td>${g.problemi.map(esc).join('<br>')}</td></tr>`).join('');
+    $('#stampa').innerHTML=`<div class="rep"><h1>Registro HACCP — La Boutique della Pizza SRLS (Dodi), Via Radici 16/b, Cerredolo di Toano (RE)</h1>
+      <div>Periodo: ${gg(r.dal)}/${r.dal.slice(0,4)} – ${gg(r.al)}/${r.al.slice(0,4)} · stampato il ${fmtOra(Date.now())}</div>
+      <h2>Limiti delle attrezzature</h2><table><tr><th>Attrezzatura</th><th>Min °C</th><th>Max °C</th></tr>${r.attrezzature.map(a=>`<tr><td>${esc(a.nome)}</td><td>${num(a.t_min)}</td><td>${num(a.t_max)}</td></tr>`).join('')}</table>
+      <h2>Temperature</h2><table><tr><th>Giorno</th><th>Turno</th><th>Ora</th><th>Attrezzatura</th><th>°C</th><th>Esito</th><th>Azione correttiva</th><th>Operatore</th><th></th></tr>${T||'<tr><td colspan=9>Nessuna</td></tr>'}</table>
+      <h2>Pulizie e sanificazione</h2><table><tr><th>Giorno</th><th>Ora</th><th>Cosa</th><th>Operatore</th><th>Nota</th></tr>${P||'<tr><td colspan=5>Nessuna</td></tr>'}</table>
+      <h2>Preparazioni ed etichette (rintracciabilità interna)</h2><table><tr><th>Lotto</th><th>Preparazione</th><th>Q.tà</th><th>Prodotto</th><th>Scadenza</th><th>Operatore</th><th>Esito</th></tr>${L||'<tr><td colspan=7>Nessuna</td></tr>'}</table>
+      <h2>Controllo merci in arrivo</h2><table><tr><th>Giorno</th><th>Ora</th><th>Fornitore</th><th>Prodotti</th><th>°C</th><th>Imballo</th><th>Etichetta</th><th>Lotto</th><th>Esito</th><th>Nota</th><th>Operatore</th></tr>${M||'<tr><td colspan=11>Nessuna</td></tr>'}</table>
+      <h2>Mancanze e non conformità rilevate</h2><table><tr><th>Giorno</th><th>Dettaglio</th></tr>${NC||'<tr><td colspan=2>Nessuna</td></tr>'}</table>
+      <p style="margin-top:8mm">Firma del responsabile HACCP: ______________________________</p></div>`;
+    setTimeout(()=>window.print(),150);
+  }catch(e){toast(e.message)}
+}
+
+/* ---------- IMPOSTAZIONI (titolare) ---------- */
+function vImp(){
+  if(!S.imp||!S.al)return '<p class="sub">Carico…</p>';
+  const I=S.imp;
+  const att=I.attrezzature.map(a=>`<div class="row"><div><b>${esc(a.nome)}</b> <span class="sub">${esc(a.tipo)} · ${num(a.t_min)}/${num(a.t_max)} °C${a.attivo?'':' · spenta'}</span></div><button class="btn sec sm" onclick="edit('attrezzatura','${a.id}')">Modifica</button></div>`).join('');
+  const com=I.compiti.map(c=>`<div class="row"><div><b>${esc(c.nome)}</b> <span class="sub">${c.frequenza==='giorno'?'ogni giorno':'ogni settimana'}${c.attivo?'':' · tolta'}</span></div><button class="btn sec sm" onclick="edit('compito','${c.id}')">Modifica</button></div>`).join('');
+  const pre=I.preparazioni.map(p=>`<div class="row"><div><b>${esc(p.nome)}</b> <span class="sub">${p.durata_ore} ore${p.da_verificare?' · <span class="tag r">da confermare</span>':''}${p.attivo?'':' · tolta'}</span></div><button class="btn sec sm" onclick="edit('preparazione','${p.id}')">Modifica</button></div>`).join('');
+  const ver=S.al.ingredienti.filter(i=>i.da_verificare).length;
+  const ing=S.al.ingredienti.map(i=>`<div class="row"><div><b>${esc(i.nome)}</b> ${(i.allergeni||[]).map(x=>`<span class="tag w">${esc(ALL[x]||x)}</span>`).join('')}${i.da_verificare?'<span class="tag r">verificare</span>':''}${i.nota?`<div class="sub">${esc(i.nota)}</div>`:''}</div><button class="btn sec sm" onclick="edit('ingrediente','${i.id}')">Modifica</button></div>`).join('');
+  const avv=I.avvisi.filter(a=>!a.letto);
+  return `${avv.length?`<div class="card"><div class="h2">Avvisi non letti (${avv.length})</div>${avv.map(a=>`<div class="row">${esc(a.testo)} <span class="sub">${fmtOra(a.creato)}</span></div>`).join('')}<button class="btn sec sm" onclick="salva('avvisi_letti',{})">Segna letti</button></div>`:''}
+    <div class="card"><div class="h2">Frigoriferi e freezer</div>${att}<button class="btn sm" style="margin-top:8px" onclick="edit('attrezzatura',null)">+ Aggiungi</button></div>
+    <div class="card"><div class="h2">Pulizie</div>${com}<button class="btn sm" style="margin-top:8px" onclick="edit('compito',null)">+ Aggiungi</button></div>
+    <div class="card"><div class="h2">Preparazioni e durata</div><div class="sub">Durate di partenza: confermale con il consulente HACCP.</div>${pre}<button class="btn sm" style="margin-top:8px" onclick="edit('preparazione',null)">+ Aggiungi</button></div>
+    <div class="card"><div class="h2">Ingredienti e allergeni</div><div class="sub">${ver} ingredienti da verificare sull'etichetta del fornitore o sulla ricetta. Quando li controlli, togli «da verificare».</div>${ing}<button class="btn sm" style="margin-top:8px" onclick="edit('ingrediente',null)">+ Aggiungi</button></div>`;
+}
+let ED={};
+function edit(tipo,id){
+  const src={attrezzatura:S.imp.attrezzature,compito:S.imp.compiti,preparazione:S.imp.preparazioni,ingrediente:S.al.ingredienti}[tipo];
+  const o=id?src.find(x=>x.id===id):{};ED={tipo,o:JSON.parse(JSON.stringify(o)),all:[...(o.allergeni||[])]};S.modal=mEdit;render()}
+function mEdit(){const {tipo,o}=ED;let f='';
+  const inp=(k,t,extra='')=>`<label>${t}</label><input id="e_${k}" value="${esc(o[k]??'')}" ${extra}>`;
+  const att=k=>`<label><input type="checkbox" id="e_${k}" style="width:auto" ${o[k]===false?'':'checked'}> attiva</label>`;
+  const allSel=`<label>Allergeni</label><div class="chips">${Object.entries(ALL).map(([k,t])=>`<button class="${ED.all.includes(k)?'on':''}" onclick="togAll('${k}')">${t}</button>`).join('')}</div>`;
+  const ver=`<label><input type="checkbox" id="e_ver" style="width:auto" ${o.da_verificare?'checked':''}> da verificare</label>`;
+  if(tipo==='attrezzatura')f=inp('nome','Nome')+`<label>Tipo</label><select id="e_tipo">${['frigo','freezer','abbattitore','vetrina'].map(t=>`<option ${o.tipo===t?'selected':''}>${t}</option>`).join('')}</select>`+inp('zona','Dove sta')+inp('t_min','Minimo °C','inputmode="decimal"')+inp('t_max','Massimo °C','inputmode="decimal"')+(o.id?att('attivo'):'');
+  if(tipo==='compito')f=inp('nome','Cosa pulire')+inp('zona','Zona')+`<label>Ogni</label><select id="e_frequenza"><option value="giorno" ${o.frequenza!=='settimana'?'selected':''}>giorno</option><option value="settimana" ${o.frequenza==='settimana'?'selected':''}>settimana</option></select>`+(o.id?att('attivo'):'');
+  if(tipo==='preparazione')f=inp('nome','Nome')+inp('durata_ore','Dura (ore)','inputmode="numeric"')+inp('conservazione','Conservazione')+allSel+ver+(o.id?att('attivo'):'');
+  if(tipo==='ingrediente')f=(o.id?`<div class="big">${esc(o.nome)}</div>`:inp('nome','Nome ingrediente'))+allSel+ver+inp('nota','Nota');
+  return `<div class="ov"><div class="modal"><div class="h2">${o.id?'Modifica':'Aggiungi'}</div>${f}<p class="err" id="merr"></p>
+    <div class="f" style="margin-top:10px"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" onclick="salvaEdit()">Salva</button></div></div></div>`}
+function togAll(k){const v=['nome','zona','t_min','t_max','durata_ore','conservazione','nota'];v.forEach(x=>{const e=$('#e_'+x);if(e)ED.o[x]=e.value});
+  const ve=$('#e_ver');if(ve)ED.o.da_verificare=ve.checked;
+  ED.all=ED.all.includes(k)?ED.all.filter(x=>x!==k):[...ED.all,k];render()}
+async function salvaEdit(){
+  const g=k=>{const e=$('#e_'+k);return e?(e.type==='checkbox'?e.checked:e.value):undefined};
+  const d={id:ED.o.id||null};
+  ['nome','tipo','zona','t_min','t_max','frequenza','durata_ore','conservazione','nota'].forEach(k=>{const v=g(k);if(v!==undefined)d[k]=typeof v==='string'&&/^(t_min|t_max)$/.test(k)?v.replace(',','.'):v});
+  if(ED.tipo==='ingrediente'&&ED.o.id)d.nome=ED.o.nome;
+  if(g('attivo')!==undefined)d.attivo=g('attivo');
+  if(ED.tipo==='preparazione'||ED.tipo==='ingrediente'){d.allergeni=ED.all;d.da_verificare=g('ver')}
+  if(!d.nome){$('#merr').textContent='Scrivi il nome.';return}
+  try{await salva(ED.tipo,d);S.modal=null;render()}catch(e){$('#merr').textContent=e.message}
+}
+async function salva(tipo,d){
+  try{await api('haccp_adm_salva',{p_segreto:seg(),p_tipo:tipo,p_dati:d});S.al=null;await Promise.all([carica(),caricaAll()]);S.imp=await api('haccp_adm_impostazioni',{p_segreto:seg()});render();toast('Salvato ✓')}
+  catch(e){if(tipo==='avvisi_letti')toast(e.message);else throw e}
+}
+
+avvio();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
+</script>
+</body>
+</html>
