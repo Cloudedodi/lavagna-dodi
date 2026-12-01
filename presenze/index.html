@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#16120f">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Presenze Dodi</title>
 <style>
 :root{--bg:#16120f;--card:#221c18;--card2:#2c2420;--line:#3a302a;--tx:#f6efe8;--mu:#b3a497;--ac:#e8572a;--ok:#3fb86b;--warn:#f0b33a;--ko:#e5484d;--r:16px}
@@ -318,6 +320,7 @@ async function aCodice(ruolo){try{const r=await api('adm_codice',{p_segreto:seg(
 async function aRevoca(id){if(!confirm('Scollegare questo dispositivo?'))return;try{await api('adm_revoca',{p_segreto:seg(),p_dispositivo_id:id});aCarica()}catch(e){toast(e.message)}}
 async function aImp(){try{await api('adm_impostazioni',{p_segreto:seg(),p_dati:{chiusura:$('#ich').value}});toast('Salvato');aCarica()}catch(e){toast(e.message)}}
 
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
 avvio();
 </script>
 </body>
