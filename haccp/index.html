@@ -40,10 +40,12 @@ textarea{min-height:70px;resize:vertical}
 .f{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
 .modal{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;width:100%;max-width:460px;max-height:92vh;overflow:auto}
+.modal.wide{max-width:860px}
+@media(min-width:760px){.duo{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}}
 .big{font-size:22px;font-weight:800;margin:0 0 6px}
 .val{font-size:54px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pad button{background:var(--card2);border-radius:14px;font-size:26px;font-weight:700;padding:13px 0}
+.pad button{background:var(--card2);border-radius:14px;font-size:26px;font-weight:700;padding:11px 0}
 .pers{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .pers button{background:var(--card2);border:2px solid var(--line);border-radius:14px;padding:14px 8px;font-weight:700}
 .pers button.on{border-color:var(--ac);background:#3a2418}
@@ -116,7 +118,7 @@ const allChips=a=>(a&&a.length)?a.map(x=>`<span class="tag w">${esc(ALL[x]||x)}<
 /* ---------- avvio ---------- */
 async function avvio(){
   if(!seg()){S.view='attiva';return render()}
-  try{await carica();S.view='main';render();setInterval(()=>{if(!S.modal)carica().then(render).catch(()=>{})},60000)}
+  try{await carica();S.view='main';if(isAdm()){S.tab='ctrl';S.ctrlGiorno=S.st.giorno}render();setInterval(()=>{if(!S.modal)carica().then(render).catch(()=>{})},60000)}
   catch(e){if(S.view!=='attiva'){S.view='errore';S.err=e.message;render()}}
 }
 async function carica(){const [st,at]=await Promise.all([api('haccp_stato',{p_segreto:seg()}),api('haccp_attese',{p_segreto:seg()}).catch(()=>[])]);S.st=st;S.attese=at||[]}
@@ -163,7 +165,7 @@ function chiudi(){S.modal=null;render()}
 function vMain(){
   const st=S.st,c=st.controllo,np=c.problemi.length;
   const tabs=[['temp','🌡 Temperature'],['etic','🏷 Etichette'],['pul','🧽 Pulizie'],['merci','📦 Merci'],['all','⚠ Allergeni']];
-  if(isAdm())tabs.push(['ctrl','✅ Controllo'+(np?`<span class="badge">${np}</span>`:'')],['rep','📄 Report'],['imp','⚙ Impostazioni']);
+  if(isAdm()){tabs.unshift(['ctrl','✅ Controllo'+(np?`<span class="badge">${np}</span>`:'')]);tabs.push(['rep','📄 Report'],['imp','⚙ Impostazioni'])}
   const body={temp:vTemp,etic:vEtic,pul:vPul,merci:vMerci,all:vAll,ctrl:vCtrl,rep:vRep,imp:vImp}[S.tab]();
   return `<div class="wrap">
     <div class="top"><div><div class="logo">HACCP <b>Dodi</b></div><div class="sub">${esc(fmtG(st.giorno))} · turno ${esc(st.fascia)}</div></div>
@@ -221,15 +223,15 @@ function mTemp(){
   const a=S.st.attrezzature.find(x=>x.id===T.id);const v=parseFloat(T.v.replace(',','.'));
   const ha=T.v!==''&&T.v!=='-'&&!isNaN(v);const fuori=ha&&(v<a.t_min||v>a.t_max);
   const tasti=['1','2','3','4','5','6','7','8','9','−','0',','].map(k=>`<button onclick="tTasto('${k}')">${k}</button>`).join('');
-  return `<div class="ov"><div class="modal"><div class="big">${esc(a.nome)}</div><div class="sub">Limiti ${num(a.t_min)} / ${num(a.t_max)} °C · turno ${esc(S.st.fascia)}</div>
-    ${chiValido()?`<div class="sub" style="margin-top:8px">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="S.chi=undefined;render();return false" style="color:var(--ac)">cambia</a></div>`:vChi()}
+  return `<div class="ov"><div class="modal ${chiValido()?'':'wide'}"><div class="big">${esc(a.nome)}</div><div class="sub">Limiti ${num(a.t_min)} / ${num(a.t_max)} °C · turno ${esc(S.st.fascia)}</div>
+    <div class="${chiValido()?'':'duo'}"><div>${chiValido()?`<div class="sub" style="margin-top:8px">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="S.chi=undefined;render();return false" style="color:var(--ac)">cambia</a></div>`:vChi()}</div><div>
     <div class="val" style="color:${!ha?'var(--mu)':fuori?'var(--ko)':'var(--ok)'}">${T.v===''?'—':esc(T.v)} °C</div>
     <div class="pad">${tasti}</div>
     <div class="f" style="margin-top:8px"><button class="btn sec sm" onclick="T.v=T.v.slice(0,-1);render()">⌫ Cancella</button></div>
     ${fuori?`<label>Fuori dai limiti: cosa avete fatto?</label><div class="chips">${AZIONI.map((x,i)=>`<button onclick="$('#az').value=AZIONI[${i}]">${esc(x)}</button>`).join('')}</div><textarea id="az" placeholder="Scrivi l'azione correttiva"></textarea>${vFoto()}`:''}
     <p class="err" id="merr"></p>
     <div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" id="mbtn" onclick="salvaTemp()" ${ha?'':'disabled'}>Salva</button></div>
-  </div></div>`;
+  </div></div></div></div>`;
 }
 function tTasto(k){if(k==='−'){T.v=T.v.startsWith('-')?T.v.slice(1):'-'+T.v}else if(k===','){if(!T.v.includes(','))T.v=(T.v===''||T.v==='-'?T.v+'0':T.v)+','}else if(T.v.replace('-','').replace(',','').length<4)T.v+=k;
   const az=$('#az')?$('#az').value:'';render();if($('#az'))$('#az').value=az}
@@ -250,7 +252,7 @@ function vEtic(){
       <div class="sub">fatto ${fmtOra(l.prodotto)} da ${esc(l.chi||'Titolare')}</div><span class="tag ${cls}">${ms<0?'SCADUTO':'scade'} ${fmtOra(l.scade)}</span></div>
       <div class="f"><button class="btn sec sm" onclick="ristampa(${l.id})">Vedi</button><button class="btn ok sm" onclick="apriChiudi(${l.id},'finito')">Finito</button><button class="btn ko sm" onclick="apriChiudi(${l.id},'buttato')">Buttato</button></div></div>`}).join('');
   return `<div class="card"><div class="h2">In frigo adesso (${st.lotti.length})</div>${lotti||'<div class="sub">Nessuna preparazione aperta.</div>'}</div>
-    <div class="card"><div class="h2">Nuova etichetta</div><div class="sub">Tocca cosa avete preparato: l'app calcola la scadenza e stampa l'etichetta.</div></div>
+    <div class="card"><div class="h2">Nuova etichetta</div><div class="sub">Tocca cosa avete preparato: l'app calcola la scadenza e ti dice cosa scrivere sul contenitore.</div></div>
     <div class="grid">${prep}</div>`;
 }
 let E={id:null};
