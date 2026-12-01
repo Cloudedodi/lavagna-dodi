@@ -174,7 +174,12 @@ function kModal(){
   }
   return `<div class="ov" onclick="if(event.target===this)kChiudi()"><div class="modal">${h}</div></div>`;
 }
-function kAz(a){K.azione=a;K.fase='pin';K.pin='';K.err='';kInatt();kRender()}
+async function kAz(a){if(K.busy)return;K.azione=a;K.busy=true;kInatt();
+  try{const r=await api('kiosk_timbra',{p_segreto:seg(),p_dipendente_id:K.sel.id,p_tipo:a});
+    K.esito=r;K.fase='esito';clearTimeout(K.inatt);
+    K.t=setTimeout(kChiudi,r.ok?Math.max(5000,(r.annulla_sec||10)*1000):7000);
+  }catch(e){K.esito={ok:false,messaggio:e.message};K.fase='esito';K.t=setTimeout(kChiudi,7000)}
+  K.busy=false;kRender()}
 function kCanc(){K.pin=K.pin.slice(0,-1);kRender()}
 async function kNum(n){if(K.busy||K.pin.length>=4)return;K.pin+=n;K.err='';K.shake=false;kInatt();kRender();
   if(K.pin.length===4){K.busy=true;
@@ -281,8 +286,8 @@ function aCSV(){
 function aPers(){
   return `<div class="card f" style="justify-content:space-between"><b>Dipendenti</b><button class="btn sm" onclick="aDip(null)">+ Nuovo</button></div>
   <div class="card">${A.dip.map(d=>`<div class="row"><div><b style="${d.attivo?'':'opacity:.5'}">${esc(d.nome)}</b>
-   <div class="sub">${d.attivo?'':'disattivato · '}${d.pin?'PIN impostato':'<span style="color:var(--warn)">manca il PIN</span>'}${d.fine_turno?' · fine turno '+d.fine_turno:''}</div></div>
-   <div class="f">${d.attivo?`<button class="btn ${d.pin?'sec':''} sm" onclick="aPin('${d.id}')">${d.pin?'Nuovo PIN':'Crea PIN'}</button>`:''}<button class="btn sec sm" onclick="aDip('${d.id}')">Modifica</button></div></div>`).join('')}</div>`}
+   <div class="sub">${d.attivo?'':'disattivato · '}${d.attivo?'compare alla cassa':''}${d.fine_turno?' · fine turno '+d.fine_turno:''}</div></div>
+   <div class="f">${d.attivo?``:''}<button class="btn sec sm" onclick="aDip('${d.id}')">Modifica</button></div></div>`).join('')}</div>`}
 function aDip(id){const d=id?A.dip.find(x=>x.id===id):{nome:'',fine_turno:'',attivo:true};
   A.modal=`<div class="ov"><div class="modal" style="text-align:left"><div class="big" style="font-size:20px">${id?'Modifica':'Nuovo dipendente'}</div>
   <label>Nome e cognome</label><input id="dn" value="${esc(d.nome)}">
@@ -290,7 +295,7 @@ function aDip(id){const d=id?A.dip.find(x=>x.id===id):{nome:'',fine_turno:'',att
   ${id?`<label><input type="checkbox" id="da" style="width:auto" ${d.attivo?'checked':''}> Attivo (se lo togli non compare più alla cassa)</label>`:''}
   <div class="f" style="margin-top:16px;justify-content:flex-end"><button class="btn sec" onclick="A.modal=null;aRender()">Chiudi</button><button class="btn" onclick="aSalvaDip(${id?`'${id}'`:'null'})">Salva</button></div></div></div>`;aRender()}
 async function aSalvaDip(id){try{const r=await api('adm_salva_dipendente',{p_segreto:seg(),p_id:id,p_nome:$('#dn').value,p_fine_turno:$('#df').value||null,p_attivo:id?$('#da').checked:true});
-  A.modal=null;toast('Salvato');await aCarica();if(!id&&r.id)aPin(r.id)}catch(e){toast(e.message)}}
+  A.modal=null;toast('Salvato');await aCarica()}catch(e){toast(e.message)}}
 async function aPin(id){const d=A.dip.find(x=>x.id===id);
   if(d&&d.pin&&!confirm('Creare un nuovo PIN per '+d.nome+'? Quello vecchio smette di funzionare.'))return;
   try{const r=await api('adm_pin',{p_segreto:seg(),p_dipendente_id:id,p_pin:null});
