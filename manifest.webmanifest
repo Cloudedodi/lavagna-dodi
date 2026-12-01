@@ -1,10 +1,11 @@
 {
+ "id": "/lavagna-dodi/",
  "name": "Lavagna ordini Dodi",
  "short_name": "Lavagna Dodi",
  "lang": "it",
  "description": "Quante pizze, mezzi metri, burger, fritti e piadine per ogni fascia di ritiro.",
- "start_url": "./",
- "scope": "./",
+ "start_url": "./index.html",
+ "scope": "./index.html",
  "display": "standalone",
  "orientation": "portrait",
  "background_color": "#151817",
