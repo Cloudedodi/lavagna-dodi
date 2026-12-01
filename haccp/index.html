@@ -199,7 +199,7 @@ function vFoto(t){return `<label>${t||'Foto (facoltativa, max 4)'}</label><input
 async function prendiFoto(inp){
   for(const f of [...inp.files].slice(0,4-FOTO.length)){
     const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(f)});
-    const k=Math.min(1,1000/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    const k=Math.min(1,1400/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);FOTO.push(c.toDataURL('image/jpeg',0.7).split(',')[1]);
   }
   const n=$('#nfoto');if(n)n.textContent=FOTO.length+' foto pronte';
@@ -359,10 +359,20 @@ async function salvaMerce(){
   const t=M.temperatura.trim()===''?null:parseFloat(M.temperatura.replace(',','.'));
   if(t!==null&&isNaN(t)){$('#merr').textContent='Temperatura non valida.';return}
   try{const r=await api('haccp_merce',{p_segreto:seg(),p_dipendente:S.chi,p_fornitore:M.fornitore,p_prodotti:M.prodotti,p_temperatura:t,p_imballo:M.imballo,p_etichetta:M.etichetta,p_lotto:M.lotto,p_accettata:M.accettata,p_nota:M.nota});
-    if(FOTO.length)await caricaFoto('merce',r.id);if(M.attesa)await api('haccp_attesa_chiudi',{p_segreto:seg(),p_attesa:M.attesa,p_merce:r.id}).catch(()=>{});
+    const fotoBolla=r.bolla?[...FOTO]:[];
+    if(FOTO.length)await caricaFoto('merce',r.id);if(fotoBolla.length)leggiBolla(r.id,fotoBolla);if(M.attesa)await api('haccp_attesa_chiudi',{p_segreto:seg(),p_attesa:M.attesa,p_merce:r.id}).catch(()=>{});
     S.chiT=Date.now();S.modal=null;await carica();render();toast(r.bolla?'Registrata ✓ La bolla la legge l\'AI stasera':'Consegna registrata ✓')}
   catch(e){$('#merr').textContent=e.message}
 }
+
+async function leggiBolla(id,foto){
+  try{toast('Leggo la bolla… lascia l\'app aperta qualche secondo');
+    if(!window.Tesseract)await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
+    const w=await Tesseract.createWorker('ita');const t=[];
+    for(const b of foto){const r=await w.recognize('data:image/jpeg;base64,'+b);t.push(r.data.text||'')}
+    await w.terminate();
+    await api('haccp_bolla_testo',{p_segreto:seg(),p_merce:id,p_testo:t.join('\n---\n').trim()||'(testo non leggibile)'});toast('Bolla letta ✓')}
+  catch(e){toast('Bolla non letta: la foto resta salvata')}}
 
 /* ---------- ALLERGENI ---------- */
 function allProdotto(p){const ing=p.ingredienti.map(n=>S.al.ingredienti.find(i=>i.nome===n)||{nome:n,allergeni:[],da_verificare:true});
