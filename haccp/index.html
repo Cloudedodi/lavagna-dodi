@@ -195,7 +195,7 @@ function vPromemoria(){
 }
 /* ---------- FOTO ---------- */
 let FOTO=[];
-function vFoto(t){return `<label>${t||'Foto (facoltativa, max 4)'}</label><input type="file" accept="image/*" capture="environment" multiple onchange="prendiFoto(this)"><div class="sub" id="nfoto">${FOTO.length?FOTO.length+' foto pronte':''}</div>`}
+function vFoto(t){return `<label class="btn sec" style="display:block;text-align:center;margin-top:10px;font-size:17px;padding:14px;cursor:pointer">📷 ${t||'Fai una foto (facoltativa)'}<input type="file" accept="image/*" capture="environment" multiple onchange="prendiFoto(this)" style="display:none"></label><div class="sub" id="nfoto" style="text-align:center">${FOTO.length?FOTO.length+' foto pronte ✓':''}</div>`}
 async function prendiFoto(inp){
   for(const f of [...inp.files].slice(0,4-FOTO.length)){
     const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(f)});
@@ -335,14 +335,14 @@ function vMerci(){
     <div class="f"><button class="btn ok sm" onclick="daAttesa(${a.id})">Controlla</button><button class="btn sec sm" onclick="scartaAttesa(${a.id})">Non serve</button></div></div>`).join('');
   return `${at?`<div class="card"><div class="h2">Dalle fatture: da controllare (${S.attese.length})</div><div class="sub">Merce già fatturata: conferma temperatura e imballo, oppure «Non serve» se l'avete già registrata o non è roba da frigo.</div>${at}</div>`:''}
     <div class="card"><div class="h2">Nuova consegna</div>
-    <button class="btn" style="width:100%" onclick="M={imballo:true,etichetta:true,accettata:true};FOTO=[];S.modal=mMerce;render()">+ Registra merce arrivata</button></div>
+    <button class="btn" style="width:100%;font-size:18px;padding:16px" onclick="M={imballo:true,etichetta:true,accettata:true};FOTO=[];S.modal=mMerce;render()">📷 Registra merce arrivata (foto bolla ed etichette)</button></div>
     <div class="card"><div class="h2">Arrivate oggi</div>${l||'<div class="sub">Nessuna consegna registrata oggi.</div>'}</div>`;
 }
 function daAttesa(id){const a=S.attese.find(x=>x.id===id);M={imballo:true,etichetta:true,accettata:true,attesa:id,fornitore:a.fornitore,prodotti:a.prodotti};FOTO=[];S.modal=mMerce;render()}
 async function scartaAttesa(id){if(!confirm('Togliere questa consegna dalla lista?'))return;try{await api('haccp_attesa_chiudi',{p_segreto:seg(),p_attesa:id,p_motivo:'non serve'});await carica();render()}catch(e){toast(e.message)}}
 function sw(k,t){return `<label>${t}</label><div class="sw"><button class="${M[k]?'si':''}" onclick="M[k]=true;tieniMerce()">Sì</button><button class="${M[k]?'':'no'}" onclick="M[k]=false;tieniMerce()">No</button></div>`.replace(/M\[k\]/g,'M.'+k)}
 function mMerce(){return `<div class="ov"><div class="modal"><div class="big">Merce arrivata</div>
-  <div class="card" style="border-color:var(--ac);margin:10px 0">📷 <b>Hai la bolla?</b> Fotografala qui sotto e lascia vuoti fornitore e prodotti: li legge l'AI stasera.${vFoto('Foto della bolla o della merce (max 4)')}</div>
+  <div class="card" style="border-color:var(--ac);margin:10px 0"><b>Hai la bolla?</b> Fotografala e lascia vuoti fornitore e prodotti: li legge l'AI stasera. Puoi fotografare anche le etichette dei prodotti (massimo 4 foto).${vFoto('Fotografa bolla o etichette')}</div>
   ${chiValido()?`<div class="sub">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="tieniMerce(()=>{S.chi=undefined});return false" style="color:var(--ac)">cambia</a></div>`:vChi()}
   <label>Fornitore</label><input id="mfor" list="lfor" value="${esc(M.fornitore||'')}"><datalist id="lfor">${S.st.fornitori.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
   <label>Prodotti</label><input id="mpro" value="${esc(M.prodotti||'')}" placeholder="es. mozzarella, prosciutto cotto">
