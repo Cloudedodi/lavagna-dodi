@@ -223,7 +223,7 @@ function vEtic(){
   const lotti=st.lotti.map(l=>{const ms=new Date(l.scade)-ora;const cls=ms<0?'r':ms<12*3600e3?'w':'g';
     return `<div class="row"><div><b>${esc(l.nome)}</b> <span class="tag">${esc(l.codice)}</span>${l.quantita?` <span class="sub">${esc(l.quantita)}</span>`:''}
       <div class="sub">fatto ${fmtOra(l.prodotto)} da ${esc(l.chi||'Titolare')}</div><span class="tag ${cls}">${ms<0?'SCADUTO':'scade'} ${fmtOra(l.scade)}</span></div>
-      <div class="f"><button class="btn sec sm" onclick="ristampa(${l.id})">🖨</button><button class="btn ok sm" onclick="apriChiudi(${l.id},'finito')">Finito</button><button class="btn ko sm" onclick="apriChiudi(${l.id},'buttato')">Buttato</button></div></div>`}).join('');
+      <div class="f"><button class="btn sec sm" onclick="ristampa(${l.id})">Vedi</button><button class="btn ok sm" onclick="apriChiudi(${l.id},'finito')">Finito</button><button class="btn ko sm" onclick="apriChiudi(${l.id},'buttato')">Buttato</button></div></div>`}).join('');
   return `<div class="card"><div class="h2">In frigo adesso (${st.lotti.length})</div>${lotti||'<div class="sub">Nessuna preparazione aperta.</div>'}</div>
     <div class="card"><div class="h2">Nuova etichetta</div><div class="sub">Tocca cosa avete preparato: l'app calcola la scadenza e stampa l'etichetta.</div></div>
     <div class="grid">${prep}</div>`;
@@ -235,15 +235,21 @@ function mEtic(){const p=S.st.preparazioni.find(x=>x.id===E.id);
     ${chiValido()?`<div class="sub" style="margin-top:8px">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="S.chi=undefined;render();return false" style="color:var(--ac)">cambia</a></div>`:vChi()}
     <label>Quantità (facoltativa)</label><input id="qta" placeholder="es. 2 vaschette, 30 panetti">
     <p class="err" id="merr"></p>
-    <div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" id="mbtn" onclick="salvaEtic()">Crea e stampa</button></div></div></div>`}
+    <div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" id="mbtn" onclick="salvaEtic()">Crea etichetta</button></div></div></div>`}
 async function salvaEtic(){
   if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
   const b=$('#mbtn');b.disabled=true;
   try{const l=await api('haccp_etichetta',{p_segreto:seg(),p_preparazione:E.id,p_dipendente:S.chi,p_quantita:$('#qta').value});
-    S.chiT=Date.now();S.modal=null;await carica();render();stampaEtichetta(l)}
+    S.chiT=Date.now();await carica();mostraEtichetta(l)}
   catch(e){$('#merr').textContent=e.message;b.disabled=false}
 }
-function ristampa(id){const l=S.st.lotti.find(x=>x.id===id);if(l)stampaEtichetta(l)}
+function ristampa(id){const l=S.st.lotti.find(x=>x.id===id);if(l)mostraEtichetta(l)}
+function mostraEtichetta(l){S.modal=()=>`<div class="ov"><div class="modal"><div class="sub">Scrivi sul contenitore:</div>
+  <div class="big" style="margin-top:6px">${esc(l.nome)}</div>
+  <div class="val" style="font-size:44px">${esc(l.codice)}</div>
+  <div class="card" style="font-size:20px;line-height:1.5">Fatto: <b>${fmtOra(l.prodotto)}</b><br>Scade: <b style="color:var(--warn)">${fmtOra(l.scade)}</b><br><span class="sub">${esc(l.conservazione)} · ${esc(l.chi||'Titolare')}</span></div>
+  <div class="sub">Allergeni: ${(l.allergeni||[]).map(x=>ALL[x]||x).join(', ')||'nessuno'}</div>
+  <div class="f" style="margin-top:12px"><button class="btn sec" onclick="stampaEtichetta(S._l)">Stampa</button><button class="btn" style="flex:1" onclick="chiudi()">Fatto</button></div></div></div>`;S._l=l;render()}
 function stampaEtichetta(l){
   $('#stampa').innerHTML=`<div class="etichetta"><b>${esc(l.nome)}</b><br>Lotto ${esc(l.codice)}${l.quantita?' · '+esc(l.quantita):''}<br>
     Prodotto: ${fmtOra(l.prodotto)}<br><b>Scade: ${fmtOra(l.scade)}</b><br>${esc(l.conservazione)}<br>
