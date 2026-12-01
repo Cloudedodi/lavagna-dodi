@@ -63,6 +63,7 @@ th{color:var(--mu);font-weight:600}
 .semaforo{border-radius:14px;padding:12px 14px;font-weight:700;margin-bottom:12px}
 .semaforo.ok{background:#173a25;color:#8ee0aa}.semaforo.ko{background:#4a1a1c;color:#ffb3b5}
 #stampa{display:none}
+@keyframes pulse{50%{opacity:.75}}
 @media print{
   body{background:#fff;color:#000}
   #app,.ov,.toast{display:none!important}
@@ -118,7 +119,7 @@ async function avvio(){
   try{await carica();S.view='main';render();setInterval(()=>{if(!S.modal)carica().then(render).catch(()=>{})},60000)}
   catch(e){if(S.view!=='attiva'){S.view='errore';S.err=e.message;render()}}
 }
-async function carica(){S.st=await api('haccp_stato',{p_segreto:seg()})}
+async function carica(){const [st,at]=await Promise.all([api('haccp_stato',{p_segreto:seg()}),api('haccp_attese',{p_segreto:seg()}).catch(()=>[])]);S.st=st;S.attese=at||[]}
 async function caricaAll(){if(!S.al)S.al=await api('haccp_allergeni',{p_segreto:seg()})}
 
 function render(){
@@ -167,6 +168,7 @@ function vMain(){
   return `<div class="wrap">
     <div class="top"><div><div class="logo">HACCP <b>Dodi</b></div><div class="sub">${esc(fmtG(st.giorno))} · turno ${esc(st.fascia)}</div></div>
     <button class="btn sec sm" onclick="aggiorna()">Aggiorna</button></div>
+    ${vPromemoria()}
     <div class="tabs">${tabs.map(([k,t])=>`<button class="${S.tab===k?'on':''}" onclick="vai('${k}')">${t}</button>`).join('')}</div>
     ${body}</div>`;
 }
@@ -174,6 +176,29 @@ async function vai(t){S.tab=t;render();
   try{if(t==='all'||t==='imp')await caricaAll();if(t==='imp')S.imp=await api('haccp_adm_impostazioni',{p_segreto:seg()});
       if(t==='ctrl'&&!S.ctrlGiorno)S.ctrlGiorno=S.st.giorno;render()}catch(e){toast(e.message)}}
 async function aggiorna(){try{await carica();S.al=null;if(S.tab==='all'||S.tab==='imp')await caricaAll();if(S.tab==='imp')S.imp=await api('haccp_adm_impostazioni',{p_segreto:seg()});render();toast('Aggiornato')}catch(e){toast(e.message)}}
+
+function vPromemoria(){
+  const st=S.st,h=+new Intl.DateTimeFormat('en-GB',{timeZone:FUSO,hour:'2-digit',hour12:false}).format(new Date());
+  const f=st.fascia;if(!st.fasce.includes(f))return '';
+  if((f==='pranzo'&&h<12)||(f==='cena'&&h<19))return '';
+  const manca=st.attrezzature.filter(a=>!a.letture.some(x=>x.fascia===f));
+  if(!manca.length)return '';
+  return `<button class="semaforo ko" style="width:100%;text-align:left;animation:pulse 1.6s infinite" onclick="vai('temp')">⚠ ${manca.length===1?'Manca 1 temperatura':'Mancano '+manca.length+' temperature'} del turno di ${f}: ${esc(manca.map(a=>a.nome).join(', '))}. Tocca qui.</button>`;
+}
+/* ---------- FOTO ---------- */
+let FOTO=[];
+function vFoto(){return `<label>Foto (facoltativa, max 4)</label><input type="file" accept="image/*" capture="environment" multiple onchange="prendiFoto(this)"><div class="sub" id="nfoto">${FOTO.length?FOTO.length+' foto pronte':''}</div>`}
+async function prendiFoto(inp){
+  for(const f of [...inp.files].slice(0,4-FOTO.length)){
+    const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(f)});
+    const k=Math.min(1,1000/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);FOTO.push(c.toDataURL('image/jpeg',0.7).split(',')[1]);
+  }
+  const n=$('#nfoto');if(n)n.textContent=FOTO.length+' foto pronte';
+}
+async function caricaFoto(tipo,id){let ko=0;for(const b of FOTO){try{await api('haccp_foto_aggiungi',{p_segreto:seg(),p_tipo:tipo,p_rif:id,p_base64:b})}catch(e){ko++}}FOTO=[];if(ko)toast(ko+' foto non salvate: riprova')}
+async function vediFoto(tipo,id){try{const l=await api('haccp_foto_vedi',{p_segreto:seg(),p_tipo:tipo,p_rif:id});
+  S.modal=()=>`<div class="ov" onclick="if(event.target===this)chiudi()"><div class="modal">${l.map(f=>`<img src="data:image/jpeg;base64,${f.jpeg}" style="width:100%;border-radius:12px;margin-bottom:8px">`).join('')||'<p>Nessuna foto</p>'}<button class="btn sec" style="width:100%" onclick="chiudi()">Chiudi</button></div></div>`;render()}catch(e){toast(e.message)}}
 
 /* ---------- TEMPERATURE ---------- */
 function vTemp(){
@@ -191,7 +216,7 @@ function vTemp(){
     <div class="grid">${tiles}</div>`;
 }
 let T={id:null,v:''};
-function apriTemp(id){T={id,v:''};S.modal=mTemp;render()}
+function apriTemp(id){T={id,v:''};FOTO=[];S.modal=mTemp;render()}
 function mTemp(){
   const a=S.st.attrezzature.find(x=>x.id===T.id);const v=parseFloat(T.v.replace(',','.'));
   const ha=T.v!==''&&T.v!=='-'&&!isNaN(v);const fuori=ha&&(v<a.t_min||v>a.t_max);
@@ -201,7 +226,7 @@ function mTemp(){
     <div class="val" style="color:${!ha?'var(--mu)':fuori?'var(--ko)':'var(--ok)'}">${T.v===''?'—':esc(T.v)} °C</div>
     <div class="pad">${tasti}</div>
     <div class="f" style="margin-top:8px"><button class="btn sec sm" onclick="T.v=T.v.slice(0,-1);render()">⌫ Cancella</button></div>
-    ${fuori?`<label>Fuori dai limiti: cosa avete fatto?</label><div class="chips">${AZIONI.map((x,i)=>`<button onclick="$('#az').value=AZIONI[${i}]">${esc(x)}</button>`).join('')}</div><textarea id="az" placeholder="Scrivi l'azione correttiva"></textarea>`:''}
+    ${fuori?`<label>Fuori dai limiti: cosa avete fatto?</label><div class="chips">${AZIONI.map((x,i)=>`<button onclick="$('#az').value=AZIONI[${i}]">${esc(x)}</button>`).join('')}</div><textarea id="az" placeholder="Scrivi l'azione correttiva"></textarea>${vFoto()}`:''}
     <p class="err" id="merr"></p>
     <div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" id="mbtn" onclick="salvaTemp()" ${ha?'':'disabled'}>Salva</button></div>
   </div></div>`;
@@ -212,7 +237,7 @@ async function salvaTemp(){
   if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
   const b=$('#mbtn');b.disabled=true;
   try{const r=await api('haccp_temperatura',{p_segreto:seg(),p_attrezzatura:T.id,p_valore:parseFloat(T.v.replace(',','.')),p_dipendente:S.chi,p_azione:$('#az')?$('#az').value:null});
-    S.chiT=Date.now();S.modal=null;await carica();render();toast(r.conforme?'Temperatura salvata ✓':'Salvata come NON conforme: il titolare viene avvisato')}
+    if(FOTO.length)await caricaFoto('temperatura',r.id);S.chiT=Date.now();S.modal=null;await carica();render();toast(r.conforme?'Temperatura salvata ✓':'Salvata come NON conforme: il titolare viene avvisato')}
   catch(e){$('#merr').textContent=e.message;b.disabled=false}
 }
 
@@ -294,11 +319,16 @@ async function salvaPul(){
 let M={imballo:true,etichetta:true,accettata:true};
 function vMerci(){
   const l=S.st.merci.map(m=>`<div class="row"><div><b>${esc(m.fornitore)}</b> · ${esc(m.prodotti)}<div class="sub">${m.ora} · ${esc(m.chi||'Titolare')}${m.temperatura!=null?' · '+num(m.temperatura)+' °C':''}${m.lotto?' · lotto '+esc(m.lotto):''}${m.nota?' · '+esc(m.nota):''}</div></div>
-    <span class="tag ${m.accettata?'g':'r'}">${m.accettata?'accettata':'rifiutata'}</span></div>`).join('');
-  return `<div class="card"><div class="h2">Nuova consegna</div>
-    <button class="btn" style="width:100%" onclick="M={imballo:true,etichetta:true,accettata:true};S.modal=mMerce;render()">+ Registra merce arrivata</button></div>
+    <div class="f"><span class="tag ${m.accettata?'g':'r'}">${m.accettata?'accettata':'rifiutata'}</span>${isAdm()?`<button class="btn sec sm" onclick="vediFoto('merce',${m.id})">📷</button>`:''}</div></div>`).join('');
+  const at=(S.attese||[]).map(a=>`<div class="row"><div><b>${esc(a.fornitore)}</b> <span class="sub">fattura ${esc(a.numero||'')} del ${a.data?a.data.split('-').reverse().join('/'):''}</span><div class="sub">${esc(a.prodotti)}</div></div>
+    <div class="f"><button class="btn ok sm" onclick="daAttesa(${a.id})">Controlla</button><button class="btn sec sm" onclick="scartaAttesa(${a.id})">Non serve</button></div></div>`).join('');
+  return `${at?`<div class="card"><div class="h2">Dalle fatture: da controllare (${S.attese.length})</div><div class="sub">Merce già fatturata: conferma temperatura e imballo, oppure «Non serve» se l'avete già registrata o non è roba da frigo.</div>${at}</div>`:''}
+    <div class="card"><div class="h2">Nuova consegna</div>
+    <button class="btn" style="width:100%" onclick="M={imballo:true,etichetta:true,accettata:true};FOTO=[];S.modal=mMerce;render()">+ Registra merce arrivata</button></div>
     <div class="card"><div class="h2">Arrivate oggi</div>${l||'<div class="sub">Nessuna consegna registrata oggi.</div>'}</div>`;
 }
+function daAttesa(id){const a=S.attese.find(x=>x.id===id);M={imballo:true,etichetta:true,accettata:true,attesa:id,fornitore:a.fornitore,prodotti:a.prodotti};FOTO=[];S.modal=mMerce;render()}
+async function scartaAttesa(id){if(!confirm('Togliere questa consegna dalla lista?'))return;try{await api('haccp_attesa_chiudi',{p_segreto:seg(),p_attesa:id,p_motivo:'non serve'});await carica();render()}catch(e){toast(e.message)}}
 function sw(k,t){return `<label>${t}</label><div class="sw"><button class="${M[k]?'si':''}" onclick="M[k]=true;tieniMerce()">Sì</button><button class="${M[k]?'':'no'}" onclick="M[k]=false;tieniMerce()">No</button></div>`.replace(/M\[k\]/g,'M.'+k)}
 function mMerce(){return `<div class="ov"><div class="modal"><div class="big">Merce arrivata</div>
   ${chiValido()?`<div class="sub">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="tieniMerce(()=>{S.chi=undefined});return false" style="color:var(--ac)">cambia</a></div>`:vChi()}
@@ -307,7 +337,7 @@ function mMerce(){return `<div class="ov"><div class="modal"><div class="big">Me
   <label>Temperatura dei freschi/surgelati (°C, se ci sono)</label><input id="mtem" inputmode="decimal" value="${esc(M.temperatura||'')}" placeholder="es. 3 oppure -18">
   ${sw('imballo','Imballi integri e puliti?')}${sw('etichetta','Etichette e scadenze a posto?')}
   <label>Lotto (facoltativo)</label><input id="mlot" value="${esc(M.lotto||'')}">
-  ${sw('accettata','Merce accettata?')}
+  ${sw('accettata','Merce accettata?')}${vFoto()}
   <label>Nota ${M.imballo&&M.etichetta&&M.accettata?'(facoltativa)':'(obbligatoria: cosa non andava?)'}</label><input id="mnot" value="${esc(M.nota||'')}">
   <p class="err" id="merr"></p><div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" id="mbtn" onclick="salvaMerce()">Salva</button></div></div></div>`}
 function tieniMerce(fn){M.fornitore=$('#mfor').value;M.prodotti=$('#mpro').value;M.temperatura=$('#mtem').value;M.lotto=$('#mlot').value;M.nota=$('#mnot').value;if(fn)fn();render()}
@@ -315,7 +345,8 @@ async function salvaMerce(){
   tieniMerce();if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
   const t=M.temperatura.trim()===''?null:parseFloat(M.temperatura.replace(',','.'));
   if(t!==null&&isNaN(t)){$('#merr').textContent='Temperatura non valida.';return}
-  try{await api('haccp_merce',{p_segreto:seg(),p_dipendente:S.chi,p_fornitore:M.fornitore,p_prodotti:M.prodotti,p_temperatura:t,p_imballo:M.imballo,p_etichetta:M.etichetta,p_lotto:M.lotto,p_accettata:M.accettata,p_nota:M.nota});
+  try{const r=await api('haccp_merce',{p_segreto:seg(),p_dipendente:S.chi,p_fornitore:M.fornitore,p_prodotti:M.prodotti,p_temperatura:t,p_imballo:M.imballo,p_etichetta:M.etichetta,p_lotto:M.lotto,p_accettata:M.accettata,p_nota:M.nota});
+    if(FOTO.length)await caricaFoto('merce',r.id);if(M.attesa)await api('haccp_attesa_chiudi',{p_segreto:seg(),p_attesa:M.attesa,p_merce:r.id}).catch(()=>{});
     S.chiT=Date.now();S.modal=null;await carica();render();toast('Consegna registrata ✓')}
   catch(e){$('#merr').textContent=e.message}
 }
@@ -352,8 +383,12 @@ function vCtrl(){
   return `<div class="card f"><label style="margin:0">Giorno</label><input type="date" style="max-width:200px" value="${S.ctrlGiorno}" max="${S.st.giorno}" onchange="S.ctrlGiorno=this.value;S.ctrl=null;render()"></div>
     <div class="semaforo ${np?'ko':'ok'}">${np?`${np} cose da sistemare`:'Tutto in regola ✓'}${S.ctrlGiorno===S.st.giorno?' (oggi: il turno di cena si chiude stasera)':''}</div>
     ${np?`<div class="card">${c.problemi.map(x=>`<div class="row"><span>${esc(x)}</span></div>`).join('')}</div>`:''}
+    ${vFotoGiorno()}
     ${c.info.length?`<div class="card"><div class="h2">Da sapere</div>${c.info.map(x=>`<div class="row">${esc(x)}</div>`).join('')}</div>`:''}`;
 }
+function vFotoGiorno(){if(!S.fotoG||S.fotoG.g!==S.ctrlGiorno){if(!S.fotoCar){S.fotoCar=1;api('haccp_foto_conta',{p_segreto:seg(),p_dal:S.ctrlGiorno,p_al:S.ctrlGiorno}).then(r=>{S.fotoG={g:S.ctrlGiorno,r};S.fotoCar=0;render()}).catch(()=>{S.fotoCar=0})}return ''}
+  const k=Object.entries(S.fotoG.r);if(!k.length)return '';
+  return `<div class="card"><div class="h2">Foto</div>${k.map(([x,n])=>{const [t,id]=x.split(':');return `<div class="row"><span>${t==='merce'?'Consegna':'Temperatura fuori range'} #${id} · ${n} foto</span><button class="btn sec sm" onclick="vediFoto('${t}',${id})">Vedi</button></div>`}).join('')}</div>`}
 async function caricaCtrl(){try{const r=await api('haccp_adm_report',{p_segreto:seg(),p_dal:S.ctrlGiorno,p_al:S.ctrlGiorno});S.ctrl=r.giorni[0]||{giorno:S.ctrlGiorno,problemi:[],info:[]};S.ctrl.giorno=S.ctrlGiorno;render()}catch(e){toast(e.message)}}
 
 /* ---------- REPORT ---------- */
