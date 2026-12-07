@@ -173,7 +173,7 @@ function vMain(){
   if(S.tab==='asl')return vAsl();
   const body={temp:vTemp,etic:vEtic,pul:vPul,merci:vMerci,all:vAll,ctrl:vCtrl,rep:vRep,imp:vImp}[S.tab]();
   return `<div class="wrap">
-    <div class="top"><div><div class="logo">HACCP <b>Dodi</b></div><div class="sub">${esc(fmtG(st.giorno))} · turno ${esc(st.fascia)}</div></div>
+    <div class="top"><div><div class="logo">HACCP <b>Dodi</b></div><div class="sub">${esc(fmtG(st.giorno))} · ${st.fasce.length>1?'turno '+esc(st.fascia):'controllo giornaliero'}</div></div>
     <div class="f"><button class="btn ko sm" onclick="apriAsl()">🚨 Controllo ASL</button><button class="btn sec sm" onclick="aggiorna()">Aggiorna</button></div></div>
     ${vPromemoria()}
     ${['ctrl','rep','imp'].includes(S.tab)?'':vBarraChi()}
@@ -219,9 +219,9 @@ function vTemp(){
     return `<button class="tile ${cls}" onclick="apriTemp('${a.id}')"><div class="n">${esc(a.nome)}</div>
       <div class="sub">${esc(a.tipo)}${a.zona?' · '+esc(a.zona):''} · ${num(a.t_min)}/${num(a.t_max)} °C</div>${lt}</button>`}).join('');
   const fatte=st.attrezzature.filter(a=>a.letture.some(x=>x.fascia===st.fascia)).length;
-  return `<div class="card"><div class="h2">Temperature del turno di ${esc(st.fascia)}: ${fatte} su ${st.attrezzature.length}</div>
+  return `<div class="card"><div class="h2">Temperature ${st.fasce.length>1?'del turno di '+esc(st.fascia):'di oggi'}: ${fatte} su ${st.attrezzature.length}</div>
     <div class="sub">Premi «Inizia il giro»: l'app ti porta da un frigo all'altro. Leggi il termometro, scrivi i gradi, Salva.</div>
-    ${fatte<st.attrezzature.length?`<button class="btn" style="width:100%;margin-top:10px;font-size:18px;padding:16px" onclick="apriTemp('${st.attrezzature.find(a=>!a.letture.some(x=>x.fascia===st.fascia)).id}')">▶ Inizia il giro (${st.attrezzature.length-fatte} da fare)</button>`:'<div class="tag g" style="margin-top:8px">Giro del turno completato ✓</div>'}</div>
+    ${fatte<st.attrezzature.length?`<button class="btn" style="width:100%;margin-top:10px;font-size:18px;padding:16px" onclick="apriTemp('${st.attrezzature.find(a=>!a.letture.some(x=>x.fascia===st.fascia)).id}')">▶ Inizia il giro (${st.attrezzature.length-fatte} da fare)</button>`:'<div class="tag g" style="margin-top:8px">Giro completato ✓</div>'}</div>
     <div class="grid">${tiles}</div>`;
 }
 let T={id:null,v:''};
@@ -230,7 +230,7 @@ function mTemp(){
   const a=S.st.attrezzature.find(x=>x.id===T.id);const v=parseFloat(T.v.replace(',','.'));
   const ha=T.v!==''&&T.v!=='-'&&!isNaN(v);const fuori=ha&&(v<a.t_min||v>a.t_max);
   const tasti=['1','2','3','4','5','6','7','8','9','−','0',','].map(k=>`<button onclick="tTasto('${k}')">${k}</button>`).join('');
-  return `<div class="ov"><div class="modal ${chiValido()?'':'wide'}"><div class="big">${esc(a.nome)}</div><div class="sub">Limiti ${num(a.t_min)} / ${num(a.t_max)} °C · turno ${esc(S.st.fascia)} · ${S.st.attrezzature.filter(x=>x.letture.some(l=>l.fascia===S.st.fascia)).length+1} di ${S.st.attrezzature.length}</div>
+  return `<div class="ov"><div class="modal ${chiValido()?'':'wide'}"><div class="big">${esc(a.nome)}</div><div class="sub">Limiti ${num(a.t_min)} / ${num(a.t_max)} °C · ${S.st.attrezzature.filter(x=>x.letture.some(l=>l.fascia===S.st.fascia)).length+1} di ${S.st.attrezzature.length}</div>
     <div class="${chiValido()?'':'duo'}"><div>${chiValido()?`<div class="sub" style="margin-top:8px">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="S.chi=undefined;render();return false" style="color:var(--ac)">cambia</a></div>`:vChi()}</div><div>
     <div class="val" style="color:${!ha?'var(--mu)':fuori?'var(--ko)':'var(--ok)'}">${T.v===''?'—':esc(T.v)} °C</div>
     <div class="pad">${tasti}</div>
@@ -483,7 +483,7 @@ function vAsl(){
       <div class="row"><span>3. Non buttare e non spostare niente finché il controllo non è finito</span></div></div>
     <div class="card"><div class="h2">Impresa</div>
       <div class="sub" style="line-height:1.6">La Boutique della Pizza SRLS · insegna Dodi<br>Via Radici 16/b, Cerredolo di Toano (RE) · P.IVA 02873970350<br>Responsabile HACCP (OSA): Dorjan Ndoja, amministratore unico<br>Pizzeria e burger d'asporto · pranzo mar–sab, cena tutti i giorni</div></div>
-    <div class="card"><div class="h2">Oggi</div><div class="row"><span>Temperature del turno di ${esc(st.fascia)}</span><b>${fatte} su ${st.attrezzature.length}</b></div>
+    <div class="card"><div class="h2">Oggi</div><div class="row"><span>Temperature ${st.fasce.length>1?'del turno di '+esc(st.fascia):'di oggi'}</span><b>${fatte} su ${st.attrezzature.length}</b></div>
       <div class="row"><span>Preparazioni in frigo con etichetta</span><b>${st.lotti.length}</b></div>
       <div class="row"><span>Consegne registrate oggi</span><b>${st.merci.length}</b></div></div>
     <div class="card"><div class="h2">Ultimi 30 giorni</div>${rias}
