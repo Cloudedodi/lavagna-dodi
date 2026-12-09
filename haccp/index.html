@@ -253,27 +253,38 @@ async function salvaTemp(){
 /* ---------- ETICHETTE ---------- */
 function vEtic(){
   const st=S.st,ora=Date.now();
-  const prep=st.preparazioni.map(p=>`<button class="tile" onclick="apriEtic('${p.id}')"><div class="n">${esc(p.nome)}</div><div class="sub">dura ${p.durata_ore>=24?(p.durata_ore/24)+' giorni':p.durata_ore+' ore'} · ${esc(p.conservazione)}</div></button>`).join('');
+  const prep=st.preparazioni.map(p=>`<button class="tile" data-n="${esc(p.nome.toLowerCase())}" onclick="apriEtic('${p.id}')"><div class="n">${esc(p.nome)}</div><div class="sub">dura ${p.durata_ore>=24?(p.durata_ore/24)+' giorni':p.durata_ore+' ore'} · ${esc(p.conservazione)}</div></button>`).join('');
   const lotti=st.lotti.map(l=>{const ms=new Date(l.scade)-ora;const cls=ms<0?'r':ms<12*3600e3?'w':'g';
     return `<div class="row"><div><b>${esc(l.nome)}</b> <span class="tag">${esc(l.codice)}</span>${l.quantita?` <span class="sub">${esc(l.quantita)}</span>`:''}
       <div class="sub">fatto ${fmtOra(l.prodotto)} da ${esc(l.chi||'Titolare')}</div><span class="tag ${cls}">${ms<0?'SCADUTO':'scade'} ${fmtOra(l.scade)}</span></div>
       <div class="f"><button class="btn sec sm" onclick="ristampa(${l.id})">Vedi</button><button class="btn ok sm" onclick="apriChiudi(${l.id},'finito')">Finito</button><button class="btn ko sm" onclick="apriChiudi(${l.id},'buttato')">Buttato</button></div></div>`}).join('');
   return `<div class="card"><div class="h2">In frigo adesso (${st.lotti.length})</div>${lotti||'<div class="sub">Nessuna preparazione aperta.</div>'}</div>
-    <div class="card"><div class="h2">Nuova etichetta</div><div class="sub">Tocca cosa avete preparato: l'app calcola la scadenza e ti dice cosa scrivere sul contenitore.</div></div>
-    <div class="grid">${prep}</div>`;
+    <div class="card"><div class="h2">Preparazione fatta · nuova etichetta</div><div class="sub">Tocca cosa avete preparato, scrivi la quantità e quando l'avete fatta: l'app calcola la scadenza e ti dice cosa scrivere sul contenitore.</div>
+      <input id="pcerca" placeholder="🔍 Cerca (es. 4 formaggi, salsiccia…)" oninput="cercaPrep(this.value)" style="margin-top:10px">
+      ${isAdm()?`<button class="btn sec sm" style="margin-top:8px" onclick="nuovaPrep()">+ Aggiungi una preparazione che manca</button>`:`<div class="sub" style="margin-top:6px">Manca qualcosa? Dillo al titolare: la aggiunge lui.</div>`}</div>
+    <div class="grid" id="pgrid">${prep}</div>`;
 }
+function cercaPrep(q){q=q.toLowerCase().trim();document.querySelectorAll('#pgrid .tile').forEach(t=>t.classList.toggle('hide',!!q&&!t.dataset.n.includes(q)))}
+async function nuovaPrep(){try{await caricaAll();S.imp=S.imp||await api('haccp_adm_impostazioni',{p_segreto:seg()});ED={tipo:'preparazione',o:{conservazione:'frigo 0/+4 °C',da_verificare:true},all:[]};S.modal=mEdit;render()}catch(e){toast(e.message)}}
+function oraLocaleInput(d){const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,16)}
 let E={id:null};
-function apriEtic(id){E={id};S.modal=mEtic;render()}
+function apriEtic(id){E={id,qta:'',quando:oraLocaleInput(new Date())};S.modal=mEtic;render()}
+function scadPrev(){const p=S.st.preparazioni.find(x=>x.id===E.id),v=$('#pquando')&&$('#pquando').value;if(!p||!v)return;E.quando=v;const s=new Date(new Date(v).getTime()+p.durata_ore*3600e3);$('#pscad').textContent=fmtOra(s.toISOString())}
 function mEtic(){const p=S.st.preparazioni.find(x=>x.id===E.id);
   return `<div class="ov"><div class="modal"><div class="big">${esc(p.nome)}</div><div class="sub">${esc(p.conservazione)} · allergeni: ${allChips(p.allergeni)}</div>
     ${chiValido()?`<div class="sub" style="margin-top:8px">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="S.chi=undefined;render();return false" style="color:var(--ac)">cambia</a></div>`:vChi()}
-    <label>Quantità (facoltativa)</label><input id="qta" placeholder="es. 2 vaschette, 30 panetti">
+    <label>Quantità (obbligatoria)</label><input id="qta" value="${esc(E.qta||'')}" oninput="E.qta=this.value" placeholder="es. 2 vaschette, 1 kg, 30 panetti">
+    <label>Data e ora di produzione</label><input id="pquando" type="datetime-local" value="${E.quando}" max="${oraLocaleInput(new Date())}" onchange="scadPrev()">
+    <div class="sub" style="margin-top:4px">Lascia così se l'hai fatta adesso. Scade: <b id="pscad" style="color:var(--warn)">${fmtOra(new Date(new Date(E.quando).getTime()+p.durata_ore*3600e3).toISOString())}</b></div>
     <p class="err" id="merr"></p>
     <div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" id="mbtn" onclick="salvaEtic()">Crea etichetta</button></div></div></div>`}
 async function salvaEtic(){
   if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
+  const q=$('#qta').value.trim(),v=$('#pquando').value;
+  if(!q){$('#merr').textContent='Scrivi la quantità.';return}
+  if(!v){$('#merr').textContent='Scegli data e ora di produzione.';return}
   const b=$('#mbtn');b.disabled=true;
-  try{const l=await api('haccp_etichetta',{p_segreto:seg(),p_preparazione:E.id,p_dipendente:S.chi,p_quantita:$('#qta').value});
+  try{const l=await api('haccp_preparazione_fatta',{p_segreto:seg(),p_preparazione:E.id,p_dipendente:S.chi,p_quantita:q,p_prodotto:new Date(v).toISOString()});
     S.chiT=Date.now();await carica();mostraEtichetta(l)}
   catch(e){$('#merr').textContent=e.message;b.disabled=false}
 }
@@ -281,7 +292,7 @@ function ristampa(id){const l=S.st.lotti.find(x=>x.id===id);if(l)mostraEtichetta
 function mostraEtichetta(l){S.modal=()=>`<div class="ov"><div class="modal"><div class="sub">Scrivi sul contenitore:</div>
   <div class="big" style="margin-top:6px">${esc(l.nome)}</div>
   <div class="val" style="font-size:44px">${esc(l.codice)}</div>
-  <div class="card" style="font-size:20px;line-height:1.5">Fatto: <b>${fmtOra(l.prodotto)}</b><br>Scade: <b style="color:var(--warn)">${fmtOra(l.scade)}</b><br><span class="sub">${esc(l.conservazione)} · ${esc(l.chi||'Titolare')}</span></div>
+  <div class="card" style="font-size:20px;line-height:1.5">${l.quantita?`Quantità: <b>${esc(l.quantita)}</b><br>`:''}Fatto: <b>${fmtOra(l.prodotto)}</b><br>Scade: <b style="color:var(--warn)">${fmtOra(l.scade)}</b><br><span class="sub">${esc(l.conservazione)} · ${esc(l.chi||'Titolare')}</span></div>
   <div class="sub">Allergeni: ${(l.allergeni||[]).map(x=>ALL[x]||x).join(', ')||'nessuno'}</div>
   <div class="f" style="margin-top:12px"><button class="btn sec" onclick="stampaEtichetta(S._l)">Stampa</button><button class="btn" style="flex:1" onclick="chiudi()">Fatto</button></div></div></div>`;S._l=l;render()}
 function stampaEtichetta(l){
