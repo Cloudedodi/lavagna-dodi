@@ -256,7 +256,7 @@ function vEtic(){
   const prep=st.preparazioni.map(p=>`<button class="tile" data-n="${esc(p.nome.toLowerCase())}" onclick="apriEtic('${p.id}')"><div class="n">${esc(p.nome)}</div><div class="sub">dura ${p.durata_ore>=24?(p.durata_ore/24)+' giorni':p.durata_ore+' ore'} · ${esc(p.conservazione)}</div></button>`).join('');
   const lotti=st.lotti.map(l=>{const ms=new Date(l.scade)-ora;const cls=ms<0?'r':ms<12*3600e3?'w':'g';
     return `<div class="row"><div><b>${esc(l.nome)}</b> <span class="tag">${esc(l.codice)}</span>${l.quantita?` <span class="sub">${esc(l.quantita)}</span>`:''}
-      <div class="sub">fatto ${fmtOra(l.prodotto)} da ${esc(l.chi||'Titolare')}</div><span class="tag ${cls}">${ms<0?'SCADUTO':'scade'} ${fmtOra(l.scade)}</span></div>
+      <div class="sub">fatto ${fmtOra(l.prodotto)} da ${esc(l.chi||'Titolare')}${l.lotto?' · lotto '+esc(l.lotto):''}</div><span class="tag ${cls}">${ms<0?'SCADUTO':'scade'} ${fmtOra(l.scade)}</span></div>
       <div class="f"><button class="btn sec sm" onclick="ristampa(${l.id})">Vedi</button><button class="btn ok sm" onclick="apriChiudi(${l.id},'finito')">Finito</button><button class="btn ko sm" onclick="apriChiudi(${l.id},'buttato')">Buttato</button></div></div>`}).join('');
   return `<div class="card"><div class="h2">In frigo adesso (${st.lotti.length})</div>${lotti||'<div class="sub">Nessuna preparazione aperta.</div>'}</div>
     <div class="card"><div class="h2">Preparazione fatta · nuova etichetta</div><div class="sub">Tocca cosa avete preparato, scrivi la quantità e quando l'avete fatta: l'app calcola la scadenza e ti dice cosa scrivere sul contenitore.</div>
@@ -268,12 +268,13 @@ function cercaPrep(q){q=q.toLowerCase().trim();document.querySelectorAll('#pgrid
 async function nuovaPrep(){try{await caricaAll();S.imp=S.imp||await api('haccp_adm_impostazioni',{p_segreto:seg()});ED={tipo:'preparazione',o:{conservazione:'frigo 0/+4 °C',da_verificare:true},all:[]};S.modal=mEdit;render()}catch(e){toast(e.message)}}
 function oraLocaleInput(d){const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,16)}
 let E={id:null};
-function apriEtic(id){E={id,qta:'',quando:oraLocaleInput(new Date())};S.modal=mEtic;render()}
+function apriEtic(id){E={id,qta:'',lotto:'',quando:oraLocaleInput(new Date())};S.modal=mEtic;render()}
 function scadPrev(){const p=S.st.preparazioni.find(x=>x.id===E.id),v=$('#pquando')&&$('#pquando').value;if(!p||!v)return;E.quando=v;const s=new Date(new Date(v).getTime()+p.durata_ore*3600e3);$('#pscad').textContent=fmtOra(s.toISOString())}
 function mEtic(){const p=S.st.preparazioni.find(x=>x.id===E.id);
   return `<div class="ov"><div class="modal"><div class="big">${esc(p.nome)}</div><div class="sub">${esc(p.conservazione)} · allergeni: ${allChips(p.allergeni)}</div>
     ${chiValido()?`<div class="sub" style="margin-top:8px">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="S.chi=undefined;render();return false" style="color:var(--ac)">cambia</a></div>`:vChi()}
     <label>Quantità (obbligatoria)</label><input id="qta" value="${esc(E.qta||'')}" oninput="E.qta=this.value" placeholder="es. 2 vaschette, 1 kg, 30 panetti">
+    <label>Lotto (facoltativo)</label><input id="plotto" value="${esc(E.lotto||'')}" oninput="E.lotto=this.value" placeholder="lotto del prodotto usato, es. dalla confezione">
     <label>Data e ora di produzione</label><input id="pquando" type="datetime-local" value="${E.quando}" max="${oraLocaleInput(new Date())}" onchange="scadPrev()">
     <div class="sub" style="margin-top:4px">Lascia così se l'hai fatta adesso. Scade: <b id="pscad" style="color:var(--warn)">${fmtOra(new Date(new Date(E.quando).getTime()+p.durata_ore*3600e3).toISOString())}</b></div>
     <p class="err" id="merr"></p>
@@ -284,7 +285,7 @@ async function salvaEtic(){
   if(!q){$('#merr').textContent='Scrivi la quantità.';return}
   if(!v){$('#merr').textContent='Scegli data e ora di produzione.';return}
   const b=$('#mbtn');b.disabled=true;
-  try{const l=await api('haccp_preparazione_fatta',{p_segreto:seg(),p_preparazione:E.id,p_dipendente:S.chi,p_quantita:q,p_prodotto:new Date(v).toISOString()});
+  try{const l=await api('haccp_preparazione_fatta',{p_segreto:seg(),p_preparazione:E.id,p_dipendente:S.chi,p_quantita:q,p_prodotto:new Date(v).toISOString(),p_lotto:$('#plotto').value.trim()||null});
     S.chiT=Date.now();await carica();mostraEtichetta(l)}
   catch(e){$('#merr').textContent=e.message;b.disabled=false}
 }
@@ -292,11 +293,11 @@ function ristampa(id){const l=S.st.lotti.find(x=>x.id===id);if(l)mostraEtichetta
 function mostraEtichetta(l){S.modal=()=>`<div class="ov"><div class="modal"><div class="sub">Scrivi sul contenitore:</div>
   <div class="big" style="margin-top:6px">${esc(l.nome)}</div>
   <div class="val" style="font-size:44px">${esc(l.codice)}</div>
-  <div class="card" style="font-size:20px;line-height:1.5">${l.quantita?`Quantità: <b>${esc(l.quantita)}</b><br>`:''}Fatto: <b>${fmtOra(l.prodotto)}</b><br>Scade: <b style="color:var(--warn)">${fmtOra(l.scade)}</b><br><span class="sub">${esc(l.conservazione)} · ${esc(l.chi||'Titolare')}</span></div>
+  <div class="card" style="font-size:20px;line-height:1.5">${l.quantita?`Quantità: <b>${esc(l.quantita)}</b><br>`:''}${l.lotto?`Lotto: <b>${esc(l.lotto)}</b><br>`:''}Fatto: <b>${fmtOra(l.prodotto)}</b><br>Scade: <b style="color:var(--warn)">${fmtOra(l.scade)}</b><br><span class="sub">${esc(l.conservazione)} · ${esc(l.chi||'Titolare')}</span></div>
   <div class="sub">Allergeni: ${(l.allergeni||[]).map(x=>ALL[x]||x).join(', ')||'nessuno'}</div>
   <div class="f" style="margin-top:12px"><button class="btn sec" onclick="stampaEtichetta(S._l)">Stampa</button><button class="btn" style="flex:1" onclick="chiudi()">Fatto</button></div></div></div>`;S._l=l;render()}
 function stampaEtichetta(l){
-  $('#stampa').innerHTML=`<div class="etichetta"><b>${esc(l.nome)}</b><br>Lotto ${esc(l.codice)}${l.quantita?' · '+esc(l.quantita):''}<br>
+  $('#stampa').innerHTML=`<div class="etichetta"><b>${esc(l.nome)}</b><br>Lotto ${esc(l.codice)}${l.quantita?' · '+esc(l.quantita):''}<br>${l.lotto?'Lotto prodotto: '+esc(l.lotto)+'<br>':''}
     Prodotto: ${fmtOra(l.prodotto)}<br><b>Scade: ${fmtOra(l.scade)}</b><br>${esc(l.conservazione)}<br>
     Allergeni: ${(l.allergeni||[]).map(x=>ALL[x]||x).join(', ')||'nessuno'}<br>Operatore: ${esc(l.chi||'Titolare')}</div>`;
   setTimeout(()=>window.print(),100);
@@ -454,7 +455,7 @@ function stampaReport(r){
     const at=Object.fromEntries(r.attrezzature.map(a=>[a.id,a]));const gg=d=>d.split('-').reverse().slice(0,2).join('/');
     const T=r.temperature.map(t=>`<tr class="${t.conforme?'':'fuori'}"><td>${gg(t.giorno)}</td><td>${t.fascia}</td><td>${t.ora}</td><td>${esc(at[t.attrezzatura_id]?.nome)}</td><td>${num(t.valore)}</td><td>${t.conforme?'OK':'FUORI'}</td><td>${esc(t.azione||'')}</td><td>${esc(t.chi||'Titolare')}</td><td>${t.annullato?'annullata: '+esc(t.motivo):''}</td></tr>`).join('');
     const P=r.pulizie.map(p=>`<tr><td>${gg(p.giorno)}</td><td>${p.ora}</td><td>${esc(p.compito)}</td><td>${esc(p.chi||'Titolare')}</td><td>${esc(p.nota||'')}${p.annullato?' (annullata)':''}</td></tr>`).join('');
-    const L=r.lotti.map(l=>`<tr><td>${esc(l.codice)}</td><td>${esc(l.nome)}</td><td>${esc(l.quantita||'')}</td><td>${l.prodotto}</td><td>${l.scade}</td><td>${esc(l.chi||'Titolare')}</td><td>${l.esito?esc(l.esito)+' '+l.chiuso:'aperto'}${l.annullato?' (annullato)':''}</td></tr>`).join('');
+    const L=r.lotti.map(l=>`<tr><td>${esc(l.codice)}</td><td>${esc(l.nome)}</td><td>${esc(l.quantita||'')}</td><td>${esc(l.lotto||'')}</td><td>${l.prodotto}</td><td>${l.scade}</td><td>${esc(l.chi||'Titolare')}</td><td>${l.esito?esc(l.esito)+' '+l.chiuso:'aperto'}${l.annullato?' (annullato)':''}</td></tr>`).join('');
     const M=r.merci.map(m=>`<tr><td>${gg(m.giorno)}</td><td>${m.ora}</td><td>${esc(m.fornitore)}</td><td>${esc(m.prodotti)}</td><td>${m.temperatura!=null?num(m.temperatura):''}</td><td>${m.imballo_ok?'OK':'NO'}</td><td>${m.etichetta_ok?'OK':'NO'}</td><td>${esc(m.lotto||'')}</td><td>${m.accettata?'Accettata':'Rifiutata'}</td><td>${esc(m.nota||'')}</td><td>${esc(m.chi||'Titolare')}</td></tr>`).join('');
     const NC=r.giorni.filter(g=>g.problemi.length).map(g=>`<tr><td>${gg(g.giorno)}</td><td>${g.problemi.map(esc).join('<br>')}</td></tr>`).join('');
     $('#stampa').innerHTML=`<div class="rep"><h1>Registro HACCP — La Boutique della Pizza SRLS (Dodi), Via Radici 16/b, Cerredolo di Toano (RE)</h1>
@@ -462,7 +463,7 @@ function stampaReport(r){
       <h2>Limiti delle attrezzature</h2><table><tr><th>Attrezzatura</th><th>Min °C</th><th>Max °C</th></tr>${r.attrezzature.map(a=>`<tr><td>${esc(a.nome)}</td><td>${num(a.t_min)}</td><td>${num(a.t_max)}</td></tr>`).join('')}</table>
       <h2>Temperature</h2><table><tr><th>Giorno</th><th>Turno</th><th>Ora</th><th>Attrezzatura</th><th>°C</th><th>Esito</th><th>Azione correttiva</th><th>Operatore</th><th></th></tr>${T||'<tr><td colspan=9>Nessuna</td></tr>'}</table>
       <h2>Pulizie e sanificazione</h2><table><tr><th>Giorno</th><th>Ora</th><th>Cosa</th><th>Operatore</th><th>Nota</th></tr>${P||'<tr><td colspan=5>Nessuna</td></tr>'}</table>
-      <h2>Preparazioni ed etichette (rintracciabilità interna)</h2><table><tr><th>Lotto</th><th>Preparazione</th><th>Q.tà</th><th>Prodotto</th><th>Scadenza</th><th>Operatore</th><th>Esito</th></tr>${L||'<tr><td colspan=7>Nessuna</td></tr>'}</table>
+      <h2>Preparazioni ed etichette (rintracciabilità interna)</h2><table><tr><th>Lotto</th><th>Preparazione</th><th>Q.tà</th><th>Lotto prodotto</th><th>Prodotto</th><th>Scadenza</th><th>Operatore</th><th>Esito</th></tr>${L||'<tr><td colspan=8>Nessuna</td></tr>'}</table>
       <h2>Controllo merci in arrivo</h2><table><tr><th>Giorno</th><th>Ora</th><th>Fornitore</th><th>Prodotti</th><th>°C</th><th>Imballo</th><th>Etichetta</th><th>Lotto</th><th>Esito</th><th>Nota</th><th>Operatore</th></tr>${M||'<tr><td colspan=11>Nessuna</td></tr>'}</table>
       <h2>Mancanze e non conformità rilevate</h2><table><tr><th>Giorno</th><th>Dettaglio</th></tr>${NC||'<tr><td colspan=2>Nessuna</td></tr>'}</table>
       <p style="margin-top:8mm">Firma del responsabile HACCP: ______________________________</p></div>`;
