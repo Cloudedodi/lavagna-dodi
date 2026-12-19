@@ -116,7 +116,7 @@ a{color:var(--mu)}
 <script>
 (function () {
   "use strict";
-  var VERSIONE = "prova-comanda-1";
+  var VERSIONE = "prova-comanda-2";
   var MODELLO = "../motore/modello-it-022a.tar.gz";
   var NOME_MODELLO = "modello-it-022a";
   var TOT = 10;
@@ -302,10 +302,11 @@ a{color:var(--mu)}
       for (var i = 0; i < w.x.length; i += BLOCCO) mandaBlocco(w.x.subarray(i, Math.min(i + BLOCCO, w.x.length)));
       chiediFinale();
       prova.guardia = setTimeout(function () { finisciProva(false, "nessuna risposta in 90 secondi"); }, 90000);
-    }).catch(function (e) { finisciProva(false, String(e && e.message || e)); });
+    }).catch(function (e) { finisciProva(false, "campione: " + String(e && e.message || e)); });
   }
   function finisciProva(ok, perche) {
-    if (!prova || prova.fatta) return;
+    if (prova && prova.fatta) return;
+    if (!prova) prova = { t0: performance.now(), sec: 1 };
     prova.fatta = true; clearTimeout(prova.guardia);
     modo = "fermo";
     var o = dati.orecchio;
@@ -317,8 +318,9 @@ a{color:var(--mu)}
       o.campione = (t.indexOf("margherite") >= 0 && t.indexOf("diavola") >= 0 && t.indexOf("burger") >= 0) ? "capito" : "NON capito («" + t + "»)";
     } else { o.velocita = null; o.campione = "prova non riuscita: " + perche; }
     finali = []; parziale = "";
-    var stato, testo;
-    if (!ok || o.campione !== "capito") { stato = "ko"; testo = "L'orecchio è partito ma la prova non è andata (" + o.campione + ")."; }
+    var stato, testo, soloCampione = !ok && /^campione:/.test(String(perche));
+    if (soloCampione) { stato = "warn"; ok = true; testo = "Orecchio acceso. Non sono riuscito a misurare la velocità (" + perche + "): prova lo stesso."; }
+    else if (!ok || o.campione !== "capito") { stato = "ko"; testo = "L'orecchio è partito ma la prova non è andata (" + o.campione + ")."; }
     else if (o.velocita <= 0.6) { stato = "ok"; testo = "Orecchio pronto. Questo palmare lo regge bene (velocità " + o.velocita + ")."; }
     else if (o.velocita <= 1.1) { stato = "ok"; testo = "Orecchio pronto. Questo palmare lo regge appena (velocità " + o.velocita + "): la comanda può arrivare con un attimo di ritardo."; }
     else { stato = "warn"; testo = "Orecchio pronto, ma questo palmare è lento (velocità " + o.velocita + "): la comanda arriverà in ritardo. Prova lo stesso e dillo a Claude."; }
@@ -578,7 +580,7 @@ a{color:var(--mu)}
 
   function disegnaEsito() {
     var o = dati.orecchio, r = [];
-    r.push("DODI VOCE · prova comanda · " + adessoTesto() + " · v1");
+    r.push("DODI VOCE · prova comanda · " + adessoTesto() + " · v2");
     r.push("PALMARE: " + (o.palmare || "?"));
     if (o.errore) r.push("ERRORE: " + o.errore);
     else r.push("ORECCHIO: " + (o.caricato || "?") + " in " + (o.secCarico != null ? o.secCarico + " s" : "?") + " · accensione " + (o.accensione != null ? o.accensione + " s" : "?") + " · velocità " + (o.velocita != null ? o.velocita : "?") + (o.taglia != null ? (o.taglia ? " · solo voce" : " · tutto") : "") + " · campione " + (o.campione || "?"));
