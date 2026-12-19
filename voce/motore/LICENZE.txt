@@ -2,8 +2,10 @@ Motore dell'orecchio di Dodi voce (cartella voce/motore).
 
 vosk.js
   vosk-browser 0.0.8 (https://github.com/ccoreilly/vosk-browser), licenza Apache 2.0.
-  MODIFICATO il 19/12/2026 per Dodi voce: il worker avvisa la pagina dell'avanzamento del caricamento del
-  modello (evento "avanzamento": scarico, memoria, apro, salvo). Nessun'altra modifica.
+  MODIFICATO il 19/12/2026 per Dodi voce, in due punti: il worker avvisa la pagina dell'avanzamento del
+  caricamento del modello (evento "avanzamento": scarico, memoria, apro, salvo); e il messaggio
+  "retrieveFinalResult" con caldo:true chiude la frase con Result() invece di FinalResult(), cioè senza far
+  ripartire l'orecchio da zero (serve ai «tre orecchi insieme» della prova comanda). Nessun'altra modifica.
   Dentro ci sono Vosk, Kaldi, OpenFst, CLAPACK, zlib, libarchive: le loro note sono riportate qui sotto.
 
 modello-it-022a.tar.gz
