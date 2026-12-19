@@ -5,12 +5,14 @@
    Regole per chi modifica:
    - "n" è il nome come esce in comanda (uguale a DISH); "d" sono i modi in cui si dice a voce.
    - Una forma con "+" davanti è un plurale ("+margherite").
+   - Una forma con "~" davanti è un modo in cui l'orecchio sbaglia spesso ("~formaggi" quando perde «quattro»):
+     il cervello la capisce lo stesso, ma all'orecchio non viene insegnata.
    - Ogni parola deve essere fra quelle che l'orecchio conosce: lo controlla la prova automatica (prove/lingua.test.js).
    - Se una parola non c'è (nomi inventati come «Redolo»), si scrive come la sente l'orecchio: «burger edolo». */
 (function (root) {
   "use strict";
 
-  var VERSIONE = "lingua-dodi-1";
+  var VERSIONE = "lingua-dodi-2";
 
   // ---------- menu ----------
   // reparto: pizzeria | cucina | conto (non stampa). peso: quanto spesso si ordina (serve all'orecchio).
@@ -24,8 +26,8 @@
     { n: "STRIA", d: ["stria", "+strie"], peso: 2 },
     { n: "DIAVOLA", d: ["diavola"], peso: 5 },
     { n: "CAPRICCIOSA", d: ["capricciosa", "+capricciose"], peso: 4 },
-    { n: "4 FORMAGGI", d: ["quattro formaggi"], peso: 4 },
-    { n: "4 STAGIONI", d: ["quattro stagioni"], peso: 3 },
+    { n: "4 FORMAGGI", d: ["quattro formaggi", "~formaggi", "~quarto formaggi"], peso: 4 },
+    { n: "4 STAGIONI", d: ["quattro stagioni", "~quarto stagioni"], peso: 3 },
     { n: "5 STAGIONI", d: ["cinque stagioni"], peso: 1 },
     { n: "AMATRICE", d: ["amatrice", "amatriciana"], peso: 1 },
     { n: "AMMUTTA MUDICA", d: ["muta modica", "a muta modica", "motta modica", "muta mollica"], peso: 1 },
@@ -259,7 +261,11 @@
   }
 
   function forme(v) {
-    return (v.d || []).map(function (f) { return f.charAt(0) === "+" ? { t: f.slice(1), plurale: true } : { t: f, plurale: false }; });
+    return (v.d || []).map(function (f) {
+      if (f.charAt(0) === "+") return { t: f.slice(1), plurale: true };
+      if (f.charAt(0) === "~") return { t: f.slice(1), plurale: false, sentita: true };
+      return { t: f, plurale: false };
+    });
   }
 
   // elenco unico di tutte le voci, con categoria e reparto
@@ -325,7 +331,7 @@
     var cotture = [];
     COTTURE.forEach(function (c) { c.d.forEach(function (f) { cotture.push(f); }); });
 
-    function sing(v) { var f = v.forme.filter(function (x) { return !x.plurale; }); return f.length ? scegli(f).t : v.forme[0].t; }
+    function sing(v) { var f = v.forme.filter(function (x) { return !x.plurale && !x.sentita; }); return f.length ? scegli(f).t : v.forme[0].t; }
     function plur(v) { var f = v.forme.filter(function (x) { return x.plurale; }); return f.length ? scegli(f).t : sing(v); }
     function ing() { return sing(pesato(ingredienti)); }
     function maschile(v) { return v.m || v.cat === "panino" || v.cat === "burger" || v.cat === "menu"; }
@@ -415,6 +421,7 @@
       var pre = davanti(v, true), pesoV = Math.min(3, v.peso);
       if (v.cat === "pizza" || (v.cat === "panino" && !v.soloDopo)) pre = null;
       v.forme.forEach(function (f) {
+        if (f.sentita) return;
         if (f.plurale) { ["due", "tre", "quattro"].forEach(function (q) { out.push(q + " " + (pre ? pre.p + " " : "") + f.t); }); return; }
         volte(pesoV, conQuantita(v, 1, f.t, pre));
         out.push(conQuantita(v, 2, f.t, pre));
@@ -434,7 +441,7 @@
     // 2. ogni ingrediente con senza / con / e
     ingredienti.forEach(function (v) {
       v.forme.forEach(function (f) {
-        if (f.plurale) return;
+        if (f.plurale || f.sentita) return;
         out.push("senza " + f.t); out.push("con " + f.t); out.push("e " + f.t); out.push("più " + f.t);
         out.push("aggiunta di " + f.t); out.push("una senza " + f.t); out.push("una con " + f.t);
         if (v.cat === "pizza") { out.push("una margherita con " + f.t); out.push("una " + f.t + " e " + ing()); }
@@ -483,6 +490,45 @@
     }
     // 5. chiusure tipiche da sole
     for (i = 0; i < 200; i++) { out.push(ora()); out.push(nome()); if (i % 3 === 0) out.push(ora() + " " + nome()); }
+
+    // 6. mezzi metri divisi in terzi o a metà, e voci richiamate dopo per cambiarle («la quattro stagioni bianca»).
+    //    Stanno in fondo apposta: così le frasi qui sopra restano uguali quando si aggiunge qualcosa qui.
+    function gusto() { return sing(pesato(pizze)); }
+    // davanti a una vocale si direbbe «l'atomica»: per i richiami si usano solo i gusti che cominciano per consonante
+    function gustoLa() { var g; do { g = gusto(); } while (/^[aeiou]/.test(g)); return g; }
+    function terzi() {
+      var a = gusto(), b = gusto(), c = gusto(), r = rnd();
+      if (r < 0.45) return "un terzo " + a + " un terzo " + b + scegli([" un terzo ", " e un terzo "]) + c;
+      if (r < 0.60) return a + " un terzo " + b + " un terzo " + c + " un terzo";
+      if (r < 0.80) return scegli(["diviso in tre ", "a tre gusti ", "tre gusti ", "con tre gusti "]) + a + " " + b + scegli([" e ", " "]) + c;
+      return scegli(["diviso in tre ", "tre gusti "]) + "un terzo " + a + " un terzo " + b + " un terzo " + c;
+    }
+    function meta() {
+      var a = gusto(), b = gusto();
+      return scegli(["metà " + a + " e metà " + b, "metà " + a + " metà " + b, "due gusti " + a + " e " + b, "metà e metà " + a + " e " + b]);
+    }
+    function cambio() {
+      var r = rnd();
+      if (r < 0.30) return scegli(["bianca", "bianca", "rossa"]);
+      if (r < 0.55) return "senza " + ing();
+      if (r < 0.75) return "con " + ing();
+      return scegli(cotture);
+    }
+    var LEGA = ["", "", "", "però ", "poi ", "la voglio ", "me la fai ", "invece "];
+    for (i = 0; i < 160; i++) out.push(scegli(["un mezzo metro ", "un mezzo metro ", "mezzo metro ", "poi un mezzo metro "]) + (rnd() < 0.7 ? terzi() : meta()));
+    for (i = 0; i < 60; i++) { var gr = gustoLa(); out.push("un mezzo metro un terzo " + gr + " un terzo " + gusto() + " un terzo " + gusto() + " la " + gr + " " + scegli(LEGA) + cambio()); }
+    for (i = 0; i < 120; i++) {
+      var pr = gustoLa(), altra = vocePiena();
+      out.push(scegli(["una " + pr + " e " + altra, altra + " e una " + pr, "due " + pr + " " + altra]) + " la " + pr + " " + scegli(LEGA) + cambio());
+    }
+    for (i = 0; i < 60; i++) out.push("la " + gustoLa() + " " + scegli(LEGA) + cambio());
+    ["un terzo", "e un terzo", "un terzo e un terzo", "diviso in tre", "a tre gusti", "tre gusti", "due gusti", "con tre gusti", "a metà",
+      "metà e metà", "un mezzo metro diviso in tre", "un mezzo metro a tre gusti", "un mezzo metro tre gusti", "un mezzo metro due gusti",
+      "però bianca", "la voglio bianca", "me la fai bianca", "la voglio ben cotta", "me la fai ben cotta", "però senza", "invece senza",
+      "a menù", "menù", "con il menù", "in menù", "a menù con patate fritte", "menù con patate fritte"
+    ].forEach(function (c) { out.push(c); });
+    pizze.forEach(function (v) { if (v.peso > 1) { out.push("un terzo " + sing(v)); out.push("metà " + sing(v)); } });
+
     out.push("[unk]");
     return out.map(function (f) { return f.replace(/\s+/g, " ").trim(); }).filter(Boolean);
   }

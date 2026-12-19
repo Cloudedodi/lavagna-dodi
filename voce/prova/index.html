@@ -61,7 +61,7 @@ a{color:var(--mu)}
 <body>
 <div class="wrap">
   <div class="logo">DODI <b>voce</b></div>
-  <div class="sub">Prova comanda. L'agente ascolta la telefonata in vivavoce e scrive la comanda. Conosce solo il menu di Dodi e gira tutto dentro questo palmare: la voce non esce da qui.</div>
+  <div class="sub">Prova comanda. L'agente ascolta la telefonata in vivavoce e scrive la comanda. Conosce solo il menu di Dodi e gira tutto dentro questo palmare: la voce non esce da qui. <span style="opacity:.55">Versione 3.</span></div>
 
   <div class="card" id="c-prep">
     <h2><span class="dot" id="d-prep"></span>L'orecchio</h2>
@@ -111,12 +111,13 @@ a{color:var(--mu)}
 </div>
 
 <script src="../motore/vosk.js"></script>
-<script src="lingua.js"></script>
-<script src="cervello.js"></script>
+<script src="lingua.js?v=3"></script>
+<script src="cervello.js?v=3"></script>
 <script>
 (function () {
   "use strict";
-  var VERSIONE = "prova-comanda-2";
+  var VERSIONE = "prova-comanda-3";
+  var NUMERO = 3;                    // il numero che si legge nel riquadro del risultato
   var MODELLO = "../motore/modello-it-022a.tar.gz";
   var NOME_MODELLO = "modello-it-022a";
   var TOT = 10;
@@ -253,16 +254,21 @@ a{color:var(--mu)}
   }
 
   var zavorra = Number((/[?&]zavorra=(\d+)/.exec(location.search) || [])[1] || 0), recZavorra = null;
+  // Quanto lavora davvero l'orecchio: per ogni messaggio segno quando parte; quando torna la risposta conto il tempo
+  // passato da quando l'orecchio ha potuto cominciarlo (cioè da quando è partito, o da quando ha finito quello prima).
+  var partenze = [], ultimoRitorno = 0, lavoro = 0;
   function mandaBlocco(x) {
-    rec.acceptWaveformFloat(x, HZ); mandati++;
+    rec.acceptWaveformFloat(x, HZ); mandati++; partenze.push(performance.now());
     if (tel && modo === "telefonata") tel.spediti++;
     // solo per le prove: lavoro a vuoto, per vedere come si comporta la pagina su un palmare lento
     if (recZavorra && modo !== "prova") for (var z = 0; z < zavorra; z++) recZavorra.acceptWaveformFloat(x, HZ);
   }
-  function chiediFinale() { rec.retrieveFinalResult(); mandati++; }
+  function chiediFinale() { rec.retrieveFinalResult(); mandati++; partenze.push(performance.now()); }
 
   function suRisposta(tipo, x) {
     tornati++;
+    var adesso = performance.now(), partito = partenze.length ? partenze.shift() : adesso;
+    lavoro += adesso - Math.max(partito, ultimoRitorno); ultimoRitorno = adesso;
     var r = (x && x.result) || {};
     if (tipo === "finale") { if (r.text) finali.push(r.text); parziale = ""; }
     else parziale = r.partial || "";
@@ -412,6 +418,8 @@ a{color:var(--mu)}
   var rumore = -60, aperto = false, coda = 0, prima = [], storia = [], ultimoCampione = 0;
   var taglia = true;                // true = all'orecchio va solo la voce, con mezzo secondo di silenzio prima e dopo
   var registro = /[?&]registra=1/.test(location.search) ? [] : null;
+  // Solo per le prove: ?finali=1 rimette il comportamento della versione 2 (l'orecchio ricominciava da capo a ogni pausa).
+  var finaliAllePause = /[?&]finali=1/.test(location.search);
 
   // decide se nel blocco c'è voce: all'orecchio si manda solo quella (con un po' di silenzio intorno), così non perde tempo
   function suAudio(x) {
@@ -445,7 +453,10 @@ a{color:var(--mu)}
       mandaBlocco(x); tel.parlato += x.length / HZ; coda = 0;
     } else if (aperto) {
       mandaBlocco(x); tel.parlato += x.length / HZ; coda++;
-      if (coda >= 2) { aperto = false; chiediFinale(); }
+      // Dopo mezzo secondo di silenzio smetto di mandare audio, ma NON chiudo la frase: l'orecchio continua da dove era.
+      // Se ricominciasse da capo a ogni pausa perderebbe la prima parola di ogni pezzo (visto nella prima telefonata vera:
+      // «un terzo» e «quattro» spariti dopo ogni pausa). Le frasi le chiude lui da solo quando sente un silenzio vero.
+      if (coda >= 2) { aperto = false; if (finaliAllePause) chiediFinale(); }
     } else {
       prima.push(new Float32Array(x));
       if (prima.length > 2) prima.shift();
@@ -464,6 +475,7 @@ a{color:var(--mu)}
     $("n-tel").textContent = "Apro il microfono…";
     apriMicrofono().then(function () {
       finali = []; parziale = ""; mandati = 0; tornati = 0;
+      partenze = []; ultimoRitorno = 0; lavoro = 0;
       rumore = -60; aperto = false; coda = 0; prima = []; storia = []; ultimoCampione = 0;
       if (registro) registro.length = 0;
       tel = { t0: performance.now(), quando: adessoTesto(), parlato: 0, ritardoMax: 0, picco: -120, livello: -120, sentitoQualcosa: false, hz: ctx.sampleRate, blocchi: 0, spediti: 0 };
@@ -501,6 +513,7 @@ a{color:var(--mu)}
     clearTimeout(tel.guardia);
     modo = "fermo";
     tel.attesaFine = (performance.now() - tel.tFine) / 1000;
+    tel.velocita = tel.parlato >= 2 ? arr(lavoro / 1000 / tel.parlato, 2) : null;
     tel.sentito = testoSentito();
     tel.c = C.capisci(tel.sentito, {});
     punto("d-tel", "");
@@ -514,7 +527,7 @@ a{color:var(--mu)}
     var c = tel.c;
     var r = {
       quando: tel.quando, esito: esito, durata: Math.round(tel.durata), parlato: Math.round(tel.parlato), ritardoMax: arr(tel.ritardoMax, 0),
-      attesaFine: arr(tel.attesaFine, 0), picco: arr(tel.picco, 0), hz: tel.hz, taglia: taglia ? 1 : 0, sentito: tel.sentito, comanda: C.riassunto(c),
+      attesaFine: arr(tel.attesaFine, 0), velocita: tel.velocita, v: NUMERO, picco: arr(tel.picco, 0), hz: tel.hz, taglia: taglia ? 1 : 0, sentito: tel.sentito, comanda: C.riassunto(c),
       nonCapito: c.nonCapito.join(" / "), avvisi: c.avvisi.length
     };
     if (extra) { r.sbagliate = extra.sbagliate; r.manca = extra.manca; r.intesta = extra.intesta; }
@@ -580,7 +593,7 @@ a{color:var(--mu)}
 
   function disegnaEsito() {
     var o = dati.orecchio, r = [];
-    r.push("DODI VOCE · prova comanda · " + adessoTesto() + " · v2");
+    r.push("DODI VOCE · prova comanda · " + adessoTesto() + " · v" + NUMERO);
     r.push("PALMARE: " + (o.palmare || "?"));
     if (o.errore) r.push("ERRORE: " + o.errore);
     else r.push("ORECCHIO: " + (o.caricato || "?") + " in " + (o.secCarico != null ? o.secCarico + " s" : "?") + " · accensione " + (o.accensione != null ? o.accensione + " s" : "?") + " · velocità " + (o.velocita != null ? o.velocita : "?") + (o.taglia != null ? (o.taglia ? " · solo voce" : " · tutto") : "") + " · campione " + (o.campione || "?"));
@@ -588,7 +601,8 @@ a{color:var(--mu)}
     var tt = dati.telefonate, giuste = tt.filter(function (x) { return x.esito === "giusta"; }).length;
     r.push("GIUSTE: " + giuste + " su " + tt.length + " fatte" + (tt.length < TOT ? " (ne servono " + TOT + ")" : ""));
     tt.forEach(function (x, i) {
-      var riga = (i + 1) + ". " + (x.esito === "giusta" ? "GIUSTA" : "DA CORREGGERE") + " · " + x.durata + " s" + (x.ritardoMax >= 3 ? " · ritardo " + x.ritardoMax + " s" : "") + (x.attesaFine >= 3 ? " · attesa fine " + x.attesaFine + " s" : "");
+      var riga = (i + 1) + ". " + (x.esito === "giusta" ? "GIUSTA" : "DA CORREGGERE") + " · " + x.durata + " s" + (x.parlato != null ? " (voce " + x.parlato + " s)" : "") + (x.velocita ? " · velocità " + x.velocita : "") +
+        (x.ritardoMax >= 3 ? " · ritardo " + x.ritardoMax + " s" : "") + (x.attesaFine >= 3 ? " · attesa fine " + x.attesaFine + " s" : "") + ((x.v || 2) !== NUMERO ? " · fatta con v" + (x.v || 2) : "");
       if (x.esito !== "giusta") {
         var cosa = [];
         if (x.sbagliate && x.sbagliate.length) cosa.push("righe " + x.sbagliate.join(","));
