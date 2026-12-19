@@ -10,5 +10,13 @@ Registro HACCP della pizzeria: temperature, etichette delle preparazioni, pulizi
 Usa lo stesso database e gli stessi dispositivi di Presenze Dodi (la cassa registra, il telefono del titolare controlla).
 
 ## Prova voce Dodi (cartella `voce/`)
-Pagina di controllo per la cassa nuova (progetto «Cassa Dodi», accanto a DISH): dice se il tablet ha il microfono, come sente la voce vicina e il telefono in vivavoce, e se può far girare un motore di ascolto locale.
-Non usa il database, non registra e non manda niente fuori dal tablet.
+Pagine di prova per la cassa nuova (progetto «Cassa Dodi», accanto a DISH). Non usano il database e non mandano niente fuori dall'apparecchio.
+
+- `voce/index.html` — passo 1, controllo dell'apparecchio: dice se ha il microfono, come sente la voce vicina e il telefono in vivavoce, e quanto è potente.
+- `voce/prova/` — passo 2, prova comanda: l'agente ascolta la telefonata in vivavoce e scrive la comanda (Pizzeria / Cucina, aggiunte con +, tolte con −, ora e nome). Serve per le 10 telefonate finte; alla fine mostra il risultato da fotografare. Sul palmare restano solo i testi delle telefonate di prova (mai l'audio), finché non si preme «Ricomincia da capo».
+  - `lingua.js` — tutto e solo quello che l'agente sa: menu, modifiche, modi di dire. **Per insegnargli una cosa nuova si aggiunge una riga qui.** Da questo file nascono le frasi d'esempio che fanno da lingua all'orecchio.
+  - `cervello.js` — trasforma le parole sentite in comanda.
+  - `prove/` — prove automatiche: `node voce/prova/prove/cervello.test.js` (frase -> comanda) e `node voce/prova/prove/lingua.test.js` (ogni parola deve essere conosciuta dall'orecchio). Vanno lanciate dopo ogni modifica a lingua o cervello.
+  - `campione.wav` — frase di prova con voce finta, usata dalla pagina per misurare la velocità dell'orecchio sull'apparecchio.
+- `voce/motore/` — l'orecchio locale: `vosk.js` (vosk-browser 0.0.8, con una piccola modifica segnata in testa al file) e `modello-it-022a.tar.gz` (modello italiano leggero di Vosk, senza la lingua generale). Licenze e provenienza in `LICENZE.txt`. Se il modello cambia, va cambiato anche il nome del file (la pagina tiene in memoria quello vecchio).
+- Parametri della pagina di prova, solo per i controlli: `?taglia=1|0` (manda all'orecchio solo la voce / tutto), `?nativo=1` (microfono alla sua frequenza), `?zavorra=N` (finge un apparecchio lento), `?registra=1` (tiene in memoria l'audio dell'ultima telefonata per le prove automatiche).

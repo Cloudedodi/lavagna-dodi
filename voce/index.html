@@ -16,14 +16,15 @@ button,select{font:inherit;color:inherit;border:0;cursor:pointer}
 .logo{font-weight:800;font-size:26px;letter-spacing:.5px}.logo b{color:var(--ac)}
 .sub{color:var(--mu);font-size:15px;margin:2px 0 16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
-.card h2{margin:0 0 8px;font-size:19px;display:flex;align-items:center;gap:10px}
-.dot{width:14px;height:14px;border-radius:50%;background:var(--line);flex:none}
+.card h2{margin:0 0 8px;font-size:19px;display:flex;align-items:center}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--line);flex:none;margin-right:10px}
 .dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.ko{background:var(--ko)}
 .btn{display:block;width:100%;background:var(--ac);color:#fff;border-radius:14px;padding:16px 18px;font-weight:800;font-size:19px;margin-top:10px}
 .btn.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
 .btn:disabled{opacity:.45}
 select{display:block;width:100%;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:8px;font-size:17px}
-.riga{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:16px}
+.riga{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:16px}
+.riga span:first-child{margin-right:12px}
 .riga:last-child{border-bottom:0}
 .riga span:first-child{color:var(--mu)}
 .riga span:last-child{text-align:right;font-weight:600;word-break:break-word}
@@ -42,6 +43,7 @@ audio{width:100%;margin-top:10px}
 <div class="wrap">
   <div class="logo">DODI <b>voce</b></div>
   <div class="sub">Controllo del tablet, passo 1. Questa pagina non registra e non manda niente fuori da questo tablet.</div>
+  <a class="btn sec" href="prova/" style="text-align:center;text-decoration:none;margin:0 0 12px">Passo 2 · Prova comanda a voce</a>
 
   <div class="card" id="c-avvio">
     <h2><span class="dot" id="d-avvio"></span>1 · Tablet e microfono</h2>
@@ -86,7 +88,7 @@ audio{width:100%;margin-top:10px}
 <script>
 (function () {
   "use strict";
-  var VERSIONE = "voce-controllo-2";
+  var VERSIONE = "voce-controllo-3";
   var $ = function (id) { return document.getElementById(id); };
   var dati = { versione: VERSIONE, quando: "", tablet: {}, mic: {}, ingressi: [], voce: null, voceAltro: null, viva: null, potenza: {} };
   var ctx = null, flusso = null, sorgente = null;
@@ -282,7 +284,7 @@ audio{width:100%;margin-top:10px}
   // ---------- esito ----------
   function scriviEsito() {
     var t = dati.tablet, p = dati.potenza, mic = dati.mic, r = [];
-    r.push("DODI VOCE · controllo tablet · " + dati.quando + " · v2");
+    r.push("DODI VOCE · controllo tablet · " + dati.quando + " · v3");
     r.push("TABLET: " + (t.modello || "?") + " · Android " + (t.android || "?") + " · " + (t.browser || "?"));
     r.push("SCHERMO: " + t.schermo + " · CORE: " + t.core + " · RAM: " + t.ram);
     r.push("POTENZA: prova " + p.ms + " ms · wasm " + (p.wasm ? "sì" : "NO") + " · simd " + (p.simd ? "sì" : "no") + " · worker " + (p.worker ? "sì" : "NO"));

@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16120f">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../icone/icona-192.png">
+<title>Prova comanda Dodi</title>
+<style>
+:root{--bg:#16120f;--card:#221c18;--card2:#2c2420;--line:#3a302a;--tx:#f6efe8;--mu:#b3a497;--ac:#e8572a;--ok:#3fb86b;--warn:#f0b33a;--ko:#e5484d;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.wrap{max-width:820px;margin:0 auto;padding:16px 14px 56px}
+.logo{font-weight:800;font-size:26px;letter-spacing:.5px}.logo b{color:var(--ac)}
+.sub{color:var(--mu);font-size:15px;margin:2px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:19px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--line);margin-right:10px;vertical-align:-1px}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.ko{background:var(--ko)}.dot.vivo{background:var(--ko);animation:batte 1s infinite}
+@keyframes batte{50%{opacity:.25}}
+.btn{display:block;width:100%;background:var(--ac);color:#fff;border-radius:14px;padding:16px 18px;font-weight:800;font-size:20px;margin-top:10px}
+.btn.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line);font-size:17px;font-weight:700}
+.btn.verde{background:var(--ok);color:#06210f}.btn.arancio{background:var(--warn);color:#2a1c00}.btn.rosso{background:var(--ko)}
+.btn:disabled{opacity:.45}
+.barra{height:14px;border-radius:7px;background:var(--card2);border:1px solid var(--line);overflow:hidden;margin:10px 0 4px}
+.barra i{display:block;height:100%;width:0;background:var(--ok);transition:width .12s linear}
+.nota{color:var(--mu);font-size:15px;margin:6px 0 0}
+.msg{font-size:16px;margin:4px 0 0}
+.msg.ko{color:var(--ko)}.msg.ok{color:var(--ok)}.msg.warn{color:var(--warn)}
+.stato{font-size:15px;color:var(--mu);min-height:22px}
+.comanda{background:#fff;color:#111;border-radius:12px;padding:12px 12px 10px;margin-top:10px;font:700 18px/1.35 ui-monospace,Menlo,Consolas,"Roboto Mono",monospace;word-break:break-word}
+.comanda .testa{font-size:20px;border-bottom:2px dashed #999;padding-bottom:6px;margin-bottom:6px}
+.comanda .rep{font-size:14px;letter-spacing:1px;color:#555;margin-top:8px;border-top:1px solid #ccc;padding-top:6px}
+.comanda .rep:first-child,.comanda .testa + .rep{border-top:0;margin-top:0;padding-top:0}
+.comanda .voce b{display:inline-block;min-width:26px}
+.comanda .mod{padding-left:34px;font-weight:600;font-size:16px}
+.comanda .ins{padding-left:34px;font-weight:600;font-size:14px;color:#777}
+.comanda .dub{display:inline-block;background:#ffe08a;color:#3b2a00;border-radius:6px;padding:0 6px;margin-left:6px;font-size:14px}
+.comanda .vuota{color:#888;font-weight:600;font-size:16px}
+.comanda .resto{margin-top:8px;border-top:1px dashed #bbb;padding-top:6px;font:600 13px/1.35 system-ui,sans-serif;color:#8a5a00}
+.avviso{background:#4a1418;border:1px solid var(--ko);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:15px}
+.sentito{color:var(--mu);font-size:14px;font-style:italic;margin-top:8px;word-break:break-word}
+.domanda{font-weight:800;font-size:19px;margin-top:14px}
+.scelta{display:block;width:100%;text-align:left;background:var(--card2);border:2px solid var(--line);border-radius:12px;padding:12px;margin-top:8px;font:700 16px/1.3 ui-monospace,Menlo,Consolas,monospace;color:var(--tx)}
+.scelta.si{border-color:var(--ko);background:#4a1418}
+#esito{background:#fff;color:#111;border-radius:var(--r);padding:14px;font:700 15px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+a{color:var(--mu)}
+.fondo{position:-webkit-sticky;position:sticky;bottom:0;background:var(--card);padding:2px 0 10px;margin-top:8px;z-index:2}
+.fondo .btn{margin-top:8px}
+.coppia{display:flex}
+.coppia .btn{flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px}
+.coppia .btn + .btn{margin-left:10px}
+.card.piccola{padding:10px 14px}
+.card.piccola h2,.card.piccola .nota{display:none}
+.card.piccola .msg{margin:0;font-size:14px}
+.nasc{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">DODI <b>voce</b></div>
+  <div class="sub">Prova comanda. L'agente ascolta la telefonata in vivavoce e scrive la comanda. Conosce solo il menu di Dodi e gira tutto dentro questo palmare: la voce non esce da qui.</div>
+
+  <div class="card" id="c-prep">
+    <h2><span class="dot" id="d-prep"></span>L'orecchio</h2>
+    <div class="msg" id="m-prep">Preparo l'orecchio…</div>
+    <div class="barra" id="bb-prep"><i id="b-prep"></i></div>
+    <div class="nota" id="n-prep">La prima volta scarica circa 32 MB: tieni la pagina aperta. Dalla volta dopo parte in pochi secondi.</div>
+  </div>
+
+  <div class="card nasc" id="c-tel">
+    <h2><span class="dot" id="d-tel"></span><span id="t-tel">Telefonata 1 di 10</span></h2>
+    <div class="nota" id="n-tel">Metti il telefono del locale in <b>vivavoce</b> accanto al palmare. Premi il tasto quando la telefonata comincia, e chi chiama detta l'ordine come un cliente.</div>
+    <button class="btn" id="b-inizia">Inizia telefonata</button>
+    <div id="vivo" class="nasc">
+      <div class="barra"><i id="liv"></i></div>
+      <div class="stato" id="s-vivo">Ascolto…</div>
+    </div>
+    <div id="comanda" class="comanda nasc"></div>
+    <div id="avvisi"></div>
+    <div class="sentito nasc" id="sentito"></div>
+    <div class="fondo nasc" id="f-fine"><button class="btn rosso" id="b-fine">Fine telefonata</button></div>
+    <div class="fondo nasc" id="giudizio">
+      <div class="domanda">La comanda è giusta così com'è?</div>
+      <div class="coppia">
+        <button class="btn verde" id="b-giusta">Giusta</button>
+        <button class="btn arancio" id="b-sbagliata">Da correggere</button>
+      </div>
+    </div>
+    <button class="btn sec nasc" id="b-scarta">Non vale, la rifaccio</button>
+    <div id="quali" class="nasc">
+      <div class="domanda">Tocca quello che è sbagliato</div>
+      <div id="q-righe"></div>
+      <button class="scelta" id="q-manca">Manca qualcosa che è stato detto</button>
+      <button class="scelta" id="q-intesta">Nome o ora sbagliati</button>
+      <button class="btn" id="b-salva">Salva e vai avanti</button>
+    </div>
+  </div>
+
+  <div class="card nasc" id="c-esito">
+    <h2><span class="dot ok"></span>Risultato</h2>
+    <div class="nota" style="margin-bottom:10px">Alla fine fai una <b>foto a questo riquadro bianco</b> (anche due, se è lungo) e mandala a Claude.</div>
+    <div id="esito"></div>
+    <button class="btn sec" id="b-copia">Copia il testo</button>
+    <button class="btn sec" id="b-azzera">Ricomincia da capo</button>
+  </div>
+
+  <div class="nota"><a href="../">Controllo del microfono</a></div>
+</div>
+
+<script src="../motore/vosk.js"></script>
+<script src="lingua.js"></script>
+<script src="cervello.js"></script>
+<script>
+(function () {
+  "use strict";
+  var VERSIONE = "prova-comanda-1";
+  var MODELLO = "../motore/modello-it-022a.tar.gz";
+  var NOME_MODELLO = "modello-it-022a";
+  var TOT = 10;
+  var CHIAVE = "dodi-voce-prova-1";
+  var HZ = 16000;
+  var BLOCCO = 4096;                 // campioni per blocco: circa un quarto di secondo
+  var SEC_BLOCCO = BLOCCO / HZ;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var L = window.DodiLingua, C = window.DodiCervello;
+
+  function mostra(id) { $(id).classList.remove("nasc"); }
+  function nascondi(id) { $(id).classList.add("nasc"); }
+  function punto(id, s) { $(id).className = "dot" + (s ? " " + s : ""); }
+  function msg(id, testo, s) { var m = $(id); m.textContent = testo; m.className = "msg" + (s ? " " + s : ""); }
+  function pulito(v) { return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function arr(n, d) { var p = Math.pow(10, d == null ? 1 : d); return Math.round(n * p) / p; }
+  function due(n) { return (n < 10 ? "0" : "") + n; }
+  function db(x) { return x > 0 ? 20 * Math.log(x) / Math.LN10 : -120; }
+  function adessoTesto() { var d = new Date(); return due(d.getDate()) + "/" + due(d.getMonth() + 1) + " " + due(d.getHours()) + ":" + due(d.getMinutes()); }
+
+  // ---------- quello che resta salvato sul palmare (solo testi, mai audio) ----------
+  var dati = { versione: VERSIONE, telefonate: [], orecchio: {} };
+  function carica() {
+    try { var s = JSON.parse(localStorage.getItem(CHIAVE) || "null"); if (s && s.telefonate) dati.telefonate = s.telefonate; } catch (e) {}
+  }
+  function salva() {
+    try { localStorage.setItem(CHIAVE, JSON.stringify({ telefonate: dati.telefonate })); } catch (e) {}
+  }
+
+  // ---------- palmare ----------
+  function leggiPalmare() {
+    var ua = navigator.userAgent || "", t = { modello: "", android: "", browser: "" };
+    var m = ua.match(/Android\s+([\d.]+);\s*([^;)]+?)(?:\s+Build|\)|;)/);
+    if (m) { t.android = m[1]; t.modello = m[2].trim(); }
+    var c = ua.match(/(Chrome|CriOS|Firefox|SamsungBrowser|EdgA)\/([\d.]+)/);
+    if (c) t.browser = c[1] + " " + c[2].split(".")[0];
+    if (/; wv\)/.test(ua)) t.browser += " (WebView)";
+    t.core = navigator.hardwareConcurrency || "?";
+    return (t.modello || "?") + (t.android ? " · Android " + t.android : "") + (t.browser ? " · " + t.browser : "") + " · " + t.core + " core";
+  }
+
+  // ---------- orecchio ----------
+  var modello = null, rec = null, frasi = "";
+  var modo = "fermo";               // fermo | prova | telefonata | chiusura
+  var mandati = 0, tornati = 0;     // messaggi mandati all'orecchio e risposte tornate
+  var finali = [], parziale = "";
+  var prova = null;                 // la prova di velocità in corso
+  var tPrep = 0;
+
+  function erroreOrecchio(testo) {
+    punto("d-prep", "ko");
+    msg("m-prep", testo, "ko");
+    $("n-prep").textContent = "Fai una foto a questa scritta e mandala a Claude.";
+    dati.orecchio.errore = testo;
+    disegnaEsito();
+    mostra("c-esito");
+  }
+
+  function preparaOrecchio() {
+    tPrep = performance.now();
+    dati.orecchio = { palmare: leggiPalmare(), lingua: L ? L.VERSIONE : "?" };
+    if (!window.Vosk || !L || !C) return erroreOrecchio("Non sono riuscito a caricare i pezzi della pagina. Controlla che ci sia internet e riapri.");
+    if (typeof WebAssembly !== "object" || typeof Worker === "undefined" || !window.indexedDB) return erroreOrecchio("Il browser di questo apparecchio è troppo vecchio per l'orecchio locale (" + dati.orecchio.palmare + ").");
+    try {
+      frasi = JSON.stringify(L.frasiPerOrecchio());
+    } catch (e) { return erroreOrecchio("Errore nella lingua: " + (e && e.message)); }
+    dati.orecchio.parole = frasi.length;
+    pulisciModelliVecchi();
+    var url;
+    try { url = new URL(MODELLO, location.href).href; } catch (e) { url = MODELLO; }
+    try { modello = new window.Vosk.Model(url, -1); } catch (e) { return erroreOrecchio("L'orecchio non parte: " + (e && e.message)); }
+    var visto = "";
+    modello.addEventListener("avanzamento", function (ev) {
+      var d = ev.detail || {};
+      if (d.fase === "scarico") {
+        visto = "scaricato";
+        var tot = d.totale || 31700000;
+        var pc = Math.min(100, Math.round(100 * d.fatto / tot));
+        $("b-prep").style.width = pc + "%";
+        msg("m-prep", "Scarico l'orecchio: " + pc + "% (" + arr(d.fatto / 1048576, 0) + " di " + arr(tot / 1048576, 0) + " MB)");
+      } else if (d.fase === "memoria") {
+        visto = "dalla memoria";
+        $("b-prep").style.width = "60%";
+        msg("m-prep", "Riprendo l'orecchio dalla memoria del palmare…");
+      } else if (d.fase === "apro") {
+        $("b-prep").style.width = "100%";
+        msg("m-prep", "Scaricato. Lo apro e lo salvo nella memoria del palmare…");
+      } else if (d.fase === "salvo") {
+        msg("m-prep", "Quasi pronto: accendo l'orecchio…");
+      }
+    });
+    modello.on("error", function (m) { if (modo === "fermo" && !rec) erroreOrecchio("Errore dell'orecchio: " + (m && m.error)); else dati.orecchio.ultimoErrore = String(m && m.error); });
+    modello.on("load", function (m) {
+      if (!m || !m.result) return erroreOrecchio("L'orecchio non si è caricato.");
+      dati.orecchio.caricato = visto || "dalla memoria";
+      dati.orecchio.secCarico = arr((performance.now() - tPrep) / 1000, 0);
+      try { localStorage.setItem("dodi-voce-modello", NOME_MODELLO); } catch (e) {}
+      try {
+        rec = new modello.KaldiRecognizer(HZ, frasi);
+        rec.on("result", function (x) { suRisposta("finale", x); });
+        rec.on("partialresult", function (x) { suRisposta("parziale", x); });
+        rec.on("error", function (x) { dati.orecchio.ultimoErrore = String(x && x.error); if (modo === "prova") finisciProva(false, String(x && x.error)); });
+      } catch (e) { return erroreOrecchio("L'orecchio non si accende: " + (e && e.message)); }
+      msg("m-prep", "Provo la velocità dell'orecchio su questo palmare…");
+      provaVelocita();
+    });
+    setTimeout(function () { if (!rec && !dati.orecchio.errore) $("n-prep").textContent = "Ci sta mettendo molto. Se resta fermo per più di 5 minuti, chiudi e riapri la pagina con una rete migliore."; }, 150000);
+  }
+
+  // Un modello di una versione vecchia occupa spazio per niente: lo tolgo dalla memoria del palmare.
+  function pulisciModelliVecchi() {
+    var vecchio = null;
+    try { vecchio = localStorage.getItem("dodi-voce-modello"); } catch (e) {}
+    if (!vecchio || vecchio === NOME_MODELLO) return;
+    try {
+      var r = indexedDB.open("/vosk");
+      r.onsuccess = function () {
+        var bd = r.result;
+        try {
+          if (!bd.objectStoreNames.contains("FILE_DATA")) { bd.close(); return; }
+          var tx = bd.transaction("FILE_DATA", "readwrite"), st = tx.objectStore("FILE_DATA");
+          var cur = st.openKeyCursor ? st.openKeyCursor() : st.openCursor();
+          cur.onsuccess = function () {
+            var c = cur.result;
+            if (!c) return;
+            if (String(c.key).indexOf(NOME_MODELLO.replace(/\W/g, "_")) < 0 && String(c.key) !== "/vosk") st["delete"](c.key);
+            c["continue"]();
+          };
+          tx.oncomplete = function () { bd.close(); };
+        } catch (e) { try { bd.close(); } catch (e2) {} }
+      };
+    } catch (e) {}
+  }
+
+  var zavorra = Number((/[?&]zavorra=(\d+)/.exec(location.search) || [])[1] || 0), recZavorra = null;
+  function mandaBlocco(x) {
+    rec.acceptWaveformFloat(x, HZ); mandati++;
+    if (tel && modo === "telefonata") tel.spediti++;
+    // solo per le prove: lavoro a vuoto, per vedere come si comporta la pagina su un palmare lento
+    if (recZavorra && modo !== "prova") for (var z = 0; z < zavorra; z++) recZavorra.acceptWaveformFloat(x, HZ);
+  }
+  function chiediFinale() { rec.retrieveFinalResult(); mandati++; }
+
+  function suRisposta(tipo, x) {
+    tornati++;
+    var r = (x && x.result) || {};
+    if (tipo === "finale") { if (r.text) finali.push(r.text); parziale = ""; }
+    else parziale = r.partial || "";
+    if (modo === "prova") { if (prova && !prova.t1) prova.t1 = performance.now(); if (tornati >= mandati) finisciProva(true); return; }
+    if (modo === "telefonata" || modo === "chiusura") {
+      disegnaVivo();
+      if (modo === "chiusura" && tornati >= mandati) chiudiTelefonata();
+    }
+  }
+  function testoSentito() {
+    var p = finali.slice();
+    if (parziale) p.push(parziale);
+    return p.join(" | ");
+  }
+
+  // ---------- prova di velocità ----------
+  function leggiWav(buf) {
+    var v = new DataView(buf), pos = 12, sr = HZ, pcm = null;
+    while (pos + 8 <= v.byteLength) {
+      var id = String.fromCharCode(v.getUint8(pos), v.getUint8(pos + 1), v.getUint8(pos + 2), v.getUint8(pos + 3));
+      var len = v.getUint32(pos + 4, true);
+      if (id === "fmt ") sr = v.getUint32(pos + 12, true);
+      if (id === "data") { pcm = new Int16Array(buf.slice(pos + 8, pos + 8 + Math.min(len, v.byteLength - pos - 8) - (len % 2))); break; }
+      pos += 8 + len + (len % 2);
+    }
+    if (!pcm) throw new Error("campione non valido");
+    var f = new Float32Array(pcm.length);
+    for (var i = 0; i < pcm.length; i++) f[i] = pcm[i] / 32768;
+    return { sr: sr, x: f };
+  }
+  function provaVelocita() {
+    fetch("campione.wav").then(function (r) { if (!r.ok) throw new Error("campione " + r.status); return r.arrayBuffer(); }).then(function (buf) {
+      var w = leggiWav(buf);
+      finali = []; parziale = ""; mandati = 0; tornati = 0;
+      prova = { t0: performance.now(), sec: w.x.length / w.sr, fatta: false };
+      modo = "prova";
+      for (var i = 0; i < w.x.length; i += BLOCCO) mandaBlocco(w.x.subarray(i, Math.min(i + BLOCCO, w.x.length)));
+      chiediFinale();
+      prova.guardia = setTimeout(function () { finisciProva(false, "nessuna risposta in 90 secondi"); }, 90000);
+    }).catch(function (e) { finisciProva(false, String(e && e.message || e)); });
+  }
+  function finisciProva(ok, perche) {
+    if (!prova || prova.fatta) return;
+    prova.fatta = true; clearTimeout(prova.guardia);
+    modo = "fermo";
+    var o = dati.orecchio;
+    if (ok) {
+      var t1 = prova.t1 || prova.t0;
+      o.accensione = arr((t1 - prova.t0) / 1000, 1);
+      o.velocita = arr(((performance.now() - t1) / 1000) / Math.max(0.5, prova.sec - SEC_BLOCCO), 2);
+      var t = finali.join(" ");
+      o.campione = (t.indexOf("margherite") >= 0 && t.indexOf("diavola") >= 0 && t.indexOf("burger") >= 0) ? "capito" : "NON capito («" + t + "»)";
+    } else { o.velocita = null; o.campione = "prova non riuscita: " + perche; }
+    finali = []; parziale = "";
+    var stato, testo;
+    if (!ok || o.campione !== "capito") { stato = "ko"; testo = "L'orecchio è partito ma la prova non è andata (" + o.campione + ")."; }
+    else if (o.velocita <= 0.6) { stato = "ok"; testo = "Orecchio pronto. Questo palmare lo regge bene (velocità " + o.velocita + ")."; }
+    else if (o.velocita <= 1.1) { stato = "ok"; testo = "Orecchio pronto. Questo palmare lo regge appena (velocità " + o.velocita + "): la comanda può arrivare con un attimo di ritardo."; }
+    else { stato = "warn"; testo = "Orecchio pronto, ma questo palmare è lento (velocità " + o.velocita + "): la comanda arriverà in ritardo. Prova lo stesso e dillo a Claude."; }
+    punto("d-prep", stato); msg("m-prep", testo, stato === "ok" ? "ok" : stato);
+    nascondi("bb-prep");
+    $("n-prep").textContent = (o.caricato === "scaricato" ? "Scaricato e acceso in " : "Ripreso dalla memoria del palmare in ") + o.secCarico + (o.secCarico === 1 ? " secondo." : " secondi.");
+    // palmare svelto: l'orecchio ascolta tutto. Palmare lento: gli si manda solo la voce, per non restare indietro.
+    taglia = o.velocita == null || o.velocita > 0.45;
+    var forzato = /[?&]taglia=([01])/.exec(location.search);
+    if (forzato) taglia = forzato[1] === "1";
+    o.taglia = taglia;
+    if (ok) { mostra("c-tel"); disegnaTitolo(); if (stato === "ok") $("c-prep").classList.add("piccola"); }
+    if (ok && zavorra) { try { recZavorra = new modello.KaldiRecognizer(HZ, frasi); } catch (e) {} }
+    disegnaEsito(); mostra("c-esito");
+  }
+
+  // ---------- microfono ----------
+  var ctx = null, flusso = null, sorgente = null, nodo = null;
+  var resto = new Float32Array(0), restoPos = 0;
+
+  // porta l'audio a 16.000 campioni al secondo facendo la media dei campioni (basta e avanza per la voce)
+  function a16k(x, da) {
+    if (da === HZ) return x;
+    var passo = da / HZ;
+    var tutto = new Float32Array(resto.length + x.length);
+    tutto.set(resto, 0); tutto.set(x, resto.length);
+    var n = Math.floor((tutto.length - restoPos) / passo);
+    var out = new Float32Array(Math.max(0, n)), pos = restoPos;
+    for (var k = 0; k < n; k++) {
+      var a = Math.floor(pos), b = Math.floor(pos + passo), s = 0;
+      if (b <= a) b = a + 1;
+      for (var j = a; j < b; j++) s += tutto[j];
+      out[k] = s / (b - a);
+      pos += passo;
+    }
+    var usati = Math.floor(pos);
+    resto = tutto.slice(usati); restoPos = pos - usati;
+    return out;
+  }
+
+  // mette insieme l'audio in blocchi tutti lunghi uguali (un quarto di secondo), poi li passa avanti
+  var mucchio = new Float32Array(BLOCCO), nMucchio = 0;
+  function aBlocchi(x) {
+    var i = 0;
+    while (i < x.length) {
+      var n = Math.min(BLOCCO - nMucchio, x.length - i);
+      mucchio.set(x.subarray(i, i + n), nMucchio);
+      nMucchio += n; i += n;
+      if (nMucchio === BLOCCO) { suAudio(new Float32Array(mucchio)); nMucchio = 0; }
+    }
+  }
+
+  function apriMicrofono() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error("questo browser non fa usare il microfono"));
+    var grezzo = { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false };
+    return navigator.mediaDevices.getUserMedia(grezzo).catch(function (e) {
+      if (e && (e.name === "NotAllowedError" || e.name === "SecurityError" || e.name === "NotFoundError")) throw e;
+      return navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    }).then(function (f) {
+      flusso = f;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      try { ctx = /[?&]nativo=1/.test(location.search) ? new AC() : new AC({ sampleRate: HZ }); } catch (e) { ctx = new AC(); }
+      try { sorgente = ctx.createMediaStreamSource(flusso); }
+      catch (e) { try { ctx.close(); } catch (e2) {} ctx = new AC(); sorgente = ctx.createMediaStreamSource(flusso); }
+      resto = new Float32Array(0); restoPos = 0; nMucchio = 0;
+      nodo = ctx.createScriptProcessor(BLOCCO, 1, 1);
+      nodo.onaudioprocess = function (ev) { if (modo === "telefonata") aBlocchi(a16k(ev.inputBuffer.getChannelData(0), ctx.sampleRate)); };
+      sorgente.connect(nodo); nodo.connect(ctx.destination);
+      if (ctx.state === "suspended" && ctx.resume) return ctx.resume();
+    });
+  }
+  function chiudiMicrofono() {
+    try { if (nodo) { nodo.onaudioprocess = null; nodo.disconnect(); } } catch (e) {}
+    try { if (sorgente) sorgente.disconnect(); } catch (e) {}
+    try { if (flusso) flusso.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+    try { if (ctx) ctx.close(); } catch (e) {}
+    nodo = sorgente = flusso = ctx = null;
+  }
+  function spiegaMic(e) {
+    var n = e && e.name;
+    if (n === "NotAllowedError" || n === "SecurityError") return "Microfono bloccato: tocca il lucchetto vicino all'indirizzo, consenti il microfono e riprova.";
+    if (n === "NotFoundError") return "Questo apparecchio non ha un microfono.";
+    if (n === "NotReadableError") return "Il microfono è occupato da un'altra app: chiudila e riprova.";
+    return "Il microfono non parte (" + (n || (e && e.message) || "errore") + ").";
+  }
+
+  // ---------- telefonata ----------
+  var tel = null;                   // la telefonata in corso
+  var rumore = -60, aperto = false, coda = 0, prima = [], storia = [], ultimoCampione = 0;
+  var taglia = true;                // true = all'orecchio va solo la voce, con mezzo secondo di silenzio prima e dopo
+  var registro = /[?&]registra=1/.test(location.search) ? [] : null;
+
+  // decide se nel blocco c'è voce: all'orecchio si manda solo quella (con un po' di silenzio intorno), così non perde tempo
+  function suAudio(x) {
+    if (!x.length) return;
+    if (registro) registro.push(new Float32Array(x));
+    // Il blocco è diviso in pezzetti da 32 millesimi di secondo, guardati senza i toni bassi (il rombo di cappe e frigoriferi
+    // inganna). Il rumore del locale è il pezzetto più basso degli ultimi 5 secondi: anche mentre si parla ci sono buchi
+    // fra le parole. C'è voce se un pezzetto sale di 10 dB sopra il rumore.
+    var s = 0, i, pezzo = 512, basso = 0, alto = -120, prec = ultimoCampione;
+    for (var a = 0; a + pezzo <= x.length; a += pezzo) {
+      var sp = 0;
+      for (i = a; i < a + pezzo; i++) { var d = x[i] - 0.97 * prec; prec = x[i]; sp += d * d; s += x[i] * x[i]; }
+      var lp = db(Math.sqrt(sp / pezzo));
+      if (lp < basso) basso = lp;
+      if (lp > alto) alto = lp;
+    }
+    ultimoCampione = prec;
+    var livello = db(Math.sqrt(s / x.length));
+    if (basso > -100) storia.push(basso);            // il silenzio «finto» dei primi istanti (tutti zeri) non conta
+    if (storia.length > 20) storia.shift();
+    rumore = storia.length ? Math.min.apply(null, storia) : -90;
+    var voce = alto > rumore + 10 && alto > -75;
+    tel.blocchi++;
+    tel.livello = livello;
+    if (livello > tel.picco) tel.picco = livello;
+    if (!taglia) {
+      mandaBlocco(x); tel.parlato += x.length / HZ; aperto = voce;
+    } else if (voce) {
+      // la voce comincia: prima mando il mezzo secondo di silenzio che la precede, se no l'orecchio perde la prima parola
+      if (!aperto) { aperto = true; prima.forEach(function (b) { mandaBlocco(b); tel.parlato += b.length / HZ; }); prima = []; }
+      mandaBlocco(x); tel.parlato += x.length / HZ; coda = 0;
+    } else if (aperto) {
+      mandaBlocco(x); tel.parlato += x.length / HZ; coda++;
+      if (coda >= 2) { aperto = false; chiediFinale(); }
+    } else {
+      prima.push(new Float32Array(x));
+      if (prima.length > 2) prima.shift();
+    }
+    var rit = (mandati - tornati) * SEC_BLOCCO;
+    if (rit > tel.ritardoMax) tel.ritardoMax = rit;
+    $("liv").style.width = Math.max(0, Math.min(100, (livello + 70) * 1.6)) + "%";
+    $("s-vivo").textContent = rit > 2 ? "Scrivo… sono indietro di " + Math.round(rit) + " secondi" : (aperto ? "Sento parlare…" : "Ascolto…");
+    if (!tel.sentitoQualcosa && livello > -55) tel.sentitoQualcosa = true;
+    if (!tel.sentitoQualcosa && performance.now() - tel.t0 > 12000) $("s-vivo").textContent = "Non sento niente: il telefono è in vivavoce vicino al palmare?";
+  }
+
+  function iniziaTelefonata() {
+    if (!rec || modo !== "fermo") return;
+    $("b-inizia").disabled = true;
+    $("n-tel").textContent = "Apro il microfono…";
+    apriMicrofono().then(function () {
+      finali = []; parziale = ""; mandati = 0; tornati = 0;
+      rumore = -60; aperto = false; coda = 0; prima = []; storia = []; ultimoCampione = 0;
+      if (registro) registro.length = 0;
+      tel = { t0: performance.now(), quando: adessoTesto(), parlato: 0, ritardoMax: 0, picco: -120, livello: -120, sentitoQualcosa: false, hz: ctx.sampleRate, blocchi: 0, spediti: 0 };
+      modo = "telefonata";
+      punto("d-tel", "vivo");
+      nascondi("b-inizia"); nascondi("giudizio"); nascondi("b-scarta"); nascondi("quali"); nascondi("n-tel");
+      mostra("vivo"); mostra("comanda"); mostra("sentito"); mostra("f-fine");
+      $("b-fine").disabled = false;
+      disegnaVivo();
+      try { $("c-tel").scrollIntoView(true); } catch (e) {}
+    }).catch(function (e) {
+      chiudiMicrofono();
+      $("b-inizia").disabled = false;
+      mostra("n-tel");
+      $("n-tel").textContent = spiegaMic(e);
+    });
+  }
+
+  function fineTelefonata() {
+    if (modo !== "telefonata") return;
+    tel.durata = (performance.now() - tel.t0) / 1000;
+    modo = "chiusura";
+    chiudiMicrofono();
+    if (aperto) { aperto = false; }
+    chiediFinale();
+    $("b-fine").disabled = true;
+    $("s-vivo").textContent = "Finisco di scrivere…";
+    tel.tFine = performance.now();
+    tel.guardia = setTimeout(function () { if (modo === "chiusura") chiudiTelefonata(); }, 60000);
+    if (tornati >= mandati) chiudiTelefonata();
+  }
+
+  function chiudiTelefonata() {
+    if (modo !== "chiusura") return;
+    clearTimeout(tel.guardia);
+    modo = "fermo";
+    tel.attesaFine = (performance.now() - tel.tFine) / 1000;
+    tel.sentito = testoSentito();
+    tel.c = C.capisci(tel.sentito, {});
+    punto("d-tel", "");
+    nascondi("vivo"); nascondi("f-fine");
+    disegnaComanda(tel.c);
+    $("sentito").textContent = tel.sentito ? "Ho sentito: " + tel.sentito : "Non ho sentito parole del menu.";
+    mostra("giudizio"); mostra("b-scarta");
+  }
+
+  function registra(esito, extra) {
+    var c = tel.c;
+    var r = {
+      quando: tel.quando, esito: esito, durata: Math.round(tel.durata), parlato: Math.round(tel.parlato), ritardoMax: arr(tel.ritardoMax, 0),
+      attesaFine: arr(tel.attesaFine, 0), picco: arr(tel.picco, 0), hz: tel.hz, taglia: taglia ? 1 : 0, sentito: tel.sentito, comanda: C.riassunto(c),
+      nonCapito: c.nonCapito.join(" / "), avvisi: c.avvisi.length
+    };
+    if (extra) { r.sbagliate = extra.sbagliate; r.manca = extra.manca; r.intesta = extra.intesta; }
+    dati.telefonate.push(r);
+    salva();
+    tel = null;
+    prossima();
+  }
+
+  function prossima() {
+    nascondi("giudizio"); nascondi("b-scarta"); nascondi("quali"); nascondi("comanda"); nascondi("sentito");
+    $("avvisi").innerHTML = "";
+    mostra("b-inizia"); $("b-inizia").disabled = false;
+    mostra("n-tel");
+    disegnaTitolo(); disegnaEsito();
+  }
+
+  // ---------- disegni ----------
+  function disegnaTitolo() {
+    var fatte = dati.telefonate.length;
+    if (fatte >= TOT) {
+      $("t-tel").textContent = "Fatte " + fatte + " telefonate";
+      $("n-tel").innerHTML = "La prova è finita: fai la <b>foto del risultato</b> qui sotto e mandala a Claude. Se vuoi puoi farne altre.";
+      $("b-inizia").textContent = "Un'altra telefonata";
+    } else {
+      $("t-tel").textContent = "Telefonata " + (fatte + 1) + " di " + TOT;
+      $("n-tel").innerHTML = "Metti il telefono del locale in <b>vivavoce</b> accanto al palmare. Premi il tasto quando la telefonata comincia, e chi chiama detta l'ordine come un cliente.";
+      $("b-inizia").textContent = "Inizia telefonata";
+    }
+  }
+
+  function disegnaComanda(c) {
+    var h = "", t = C.intestazione(c), blocchi = C.comanda(c);
+    if (t) h += '<div class="testa">' + pulito(t) + "</div>";
+    if (!blocchi.length) h += '<div class="vuota">' + (modo === "telefonata" ? "Aspetto l'ordine…" : "Nessuna voce del menu.") + "</div>";
+    blocchi.forEach(function (b) {
+      h += '<div class="rep">' + pulito(b.titolo) + "</div>";
+      b.righe.forEach(function (r) {
+        if (r.tipo === "voce") h += '<div class="voce"><b>' + r.qta + "</b> " + pulito(r.testo) + (r.dubbio ? '<span class="dub">? ' + pulito(r.dubbio) + "</span>" : "") + "</div>";
+        else if (r.tipo === "insieme") h += '<div class="ins">' + pulito(r.testo) + "</div>";
+        else h += '<div class="mod">' + pulito(r.testo) + "</div>";
+      });
+    });
+    if (c.nomeChiesto) h += '<div class="mod"><span class="dub">? nome non capito</span></div>';
+    if (c.nonCapito.length) h += '<div class="resto">Sentito ma non messo in comanda: ' + pulito(c.nonCapito.join(", ")) + "</div>";
+    $("comanda").innerHTML = h;
+    var a = "";
+    c.avvisi.forEach(function (x) { a += '<div class="avviso">' + pulito(x) + "</div>"; });
+    $("avvisi").innerHTML = a;
+  }
+
+  var ultimoDisegno = 0, disegnoInAttesa = false;
+  function disegnaVivo() {
+    // non più di 4 volte al secondo: sul palmare ogni disegno costa
+    var ora = performance.now();
+    if (ora - ultimoDisegno < 250) { if (!disegnoInAttesa) { disegnoInAttesa = true; setTimeout(function () { disegnoInAttesa = false; disegnaVivo(); }, 260); } return; }
+    ultimoDisegno = ora;
+    if (modo !== "telefonata" && modo !== "chiusura") return;
+    var s = testoSentito();
+    disegnaComanda(C.capisci(s, {}));
+    $("sentito").textContent = s ? "Sento: …" + s.slice(-110) : "";
+  }
+
+  function disegnaEsito() {
+    var o = dati.orecchio, r = [];
+    r.push("DODI VOCE · prova comanda · " + adessoTesto() + " · v1");
+    r.push("PALMARE: " + (o.palmare || "?"));
+    if (o.errore) r.push("ERRORE: " + o.errore);
+    else r.push("ORECCHIO: " + (o.caricato || "?") + " in " + (o.secCarico != null ? o.secCarico + " s" : "?") + " · accensione " + (o.accensione != null ? o.accensione + " s" : "?") + " · velocità " + (o.velocita != null ? o.velocita : "?") + (o.taglia != null ? (o.taglia ? " · solo voce" : " · tutto") : "") + " · campione " + (o.campione || "?"));
+    if (o.ultimoErrore) r.push("ULTIMO ERRORE: " + o.ultimoErrore);
+    var tt = dati.telefonate, giuste = tt.filter(function (x) { return x.esito === "giusta"; }).length;
+    r.push("GIUSTE: " + giuste + " su " + tt.length + " fatte" + (tt.length < TOT ? " (ne servono " + TOT + ")" : ""));
+    tt.forEach(function (x, i) {
+      var riga = (i + 1) + ". " + (x.esito === "giusta" ? "GIUSTA" : "DA CORREGGERE") + " · " + x.durata + " s" + (x.ritardoMax >= 3 ? " · ritardo " + x.ritardoMax + " s" : "") + (x.attesaFine >= 3 ? " · attesa fine " + x.attesaFine + " s" : "");
+      if (x.esito !== "giusta") {
+        var cosa = [];
+        if (x.sbagliate && x.sbagliate.length) cosa.push("righe " + x.sbagliate.join(","));
+        if (x.manca) cosa.push("manca qualcosa");
+        if (x.intesta) cosa.push("nome/ora");
+        if (cosa.length) riga += " · " + cosa.join(" · ");
+      }
+      r.push(riga);
+      if (x.esito !== "giusta") {
+        r.push("   sentito: " + (x.sentito || "(niente)"));
+        r.push("   comanda: " + x.comanda);
+      }
+    });
+    $("esito").textContent = r.join("\n");
+  }
+
+  // ---------- tasti ----------
+  $("b-inizia").addEventListener("click", iniziaTelefonata);
+  $("b-fine").addEventListener("click", fineTelefonata);
+  $("b-giusta").addEventListener("click", function () { if (tel) registra("giusta"); });
+  $("b-scarta").addEventListener("click", function () { tel = null; prossima(); });
+  $("b-sbagliata").addEventListener("click", function () {
+    if (!tel) return;
+    nascondi("giudizio"); nascondi("b-scarta");
+    var h = "";
+    tel.c.righe.forEach(function (x, i) { h += '<button class="scelta" data-i="' + (i + 1) + '">' + (i + 1) + ". " + x.qta + " " + pulito(x.n) + "</button>"; });
+    $("q-righe").innerHTML = h;
+    $("q-manca").className = "scelta"; $("q-intesta").className = "scelta";
+    mostra("quali");
+  });
+  $("quali").addEventListener("click", function (ev) {
+    var b = ev.target;
+    if (b && b.className && b.className.indexOf("scelta") >= 0) b.className = b.className.indexOf(" si") >= 0 ? "scelta" : "scelta si";
+  });
+  $("b-salva").addEventListener("click", function () {
+    if (!tel) return;
+    var sb = [], lista = $("q-righe").querySelectorAll(".scelta.si");
+    for (var i = 0; i < lista.length; i++) sb.push(lista[i].getAttribute("data-i"));
+    registra("correggere", { sbagliate: sb, manca: $("q-manca").className.indexOf(" si") >= 0, intesta: $("q-intesta").className.indexOf(" si") >= 0 });
+  });
+  $("b-copia").addEventListener("click", function () {
+    var t = $("esito").textContent, b = $("b-copia");
+    function fatto() { b.textContent = "Copiato"; setTimeout(function () { b.textContent = "Copia il testo"; }, 2000); }
+    function vecchio() {
+      var a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select();
+      try { document.execCommand("copy"); fatto(); } catch (e) {}
+      document.body.removeChild(a);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(fatto, vecchio); else vecchio();
+  });
+  var azzeraChiesto = 0;
+  $("b-azzera").addEventListener("click", function () {
+    if (modo !== "fermo") return;
+    var b = $("b-azzera");
+    if (Date.now() - azzeraChiesto > 4000) { azzeraChiesto = Date.now(); b.textContent = "Tocca ancora per cancellare le telefonate fatte"; setTimeout(function () { b.textContent = "Ricomincia da capo"; }, 4000); return; }
+    azzeraChiesto = 0; b.textContent = "Ricomincia da capo";
+    dati.telefonate = []; salva(); tel = null; prossima();
+  });
+
+  // per le prove automatiche: con ?registra=1 la pagina tiene in memoria l'audio dell'ultima telefonata (non lo salva e non lo manda)
+  window.__dodiProva = {
+    dati: dati,
+    stato: function () { return { modo: modo, mandati: mandati, tornati: tornati, blocchi: tel ? tel.blocchi : 0, spediti: tel ? tel.spediti : 0, rumore: Math.round(rumore), sentito: testoSentito() }; },
+    audio: function () {
+      if (!registro) return null;
+      var n = 0, i, k = 0;
+      for (i = 0; i < registro.length; i++) n += registro[i].length;
+      var b = new Uint8Array(n * 2), v = new DataView(b.buffer);
+      registro.forEach(function (x) { for (var j = 0; j < x.length; j++, k += 2) v.setInt16(k, Math.max(-32768, Math.min(32767, Math.round(x[j] * 32768))), true); });
+      var t = "";
+      for (i = 0; i < b.length; i += 8190) t += String.fromCharCode.apply(null, b.subarray(i, Math.min(i + 8190, b.length)));
+      return btoa(t);
+    }
+  };
+
+  carica();
+  window.addEventListener("error", function (e) { dati.orecchio.ultimoErrore = String(e && e.message); });
+  preparaOrecchio();
+})();
+</script>
+</body>
+</html>
