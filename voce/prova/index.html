@@ -340,7 +340,43 @@ a{color:var(--mu)}
     o.taglia = taglia;
     if (ok) { mostra("c-tel"); disegnaTitolo(); if (stato === "ok") $("c-prep").classList.add("piccola"); }
     if (ok && zavorra) { try { recZavorra = new modello.KaldiRecognizer(HZ, frasi); } catch (e) {} }
+    if (ok) setTimeout(provaCore, 4000);
     disegnaEsito(); mostra("c-esito");
+  }
+
+  // ---------- quanti lavori insieme regge l'apparecchio ----------
+  // Un piccolo calcolo fatto prima da solo e poi tre volte insieme. Se insieme ci mette quanto da solo, l'apparecchio
+  // può far lavorare più orecchi in parallelo: serve a Claude per decidere come velocizzare. Non tocca l'orecchio.
+  function provaCore() {
+    if (dati.orecchio.core) return;
+    if (modo !== "fermo" || tel) { setTimeout(provaCore, 15000); return; }
+    var codice = "onmessage=function(){var n=160,a=new Float32Array(n*n),b=new Float32Array(n*n),c=new Float32Array(n*n),i,j,k,s,r,t0=Date.now();" +
+      "for(i=0;i<n*n;i++){a[i]=(i%7)*0.5;b[i]=(i%5)*0.25;}" +
+      "for(r=0;r<4;r++)for(i=0;i<n;i++)for(j=0;j<n;j++){s=0;for(k=0;k<n;k++)s+=a[i*n+k]*b[k*n+j];c[i*n+j]=s;}" +
+      "postMessage(Date.now()-t0);};";
+    var indirizzo;
+    try { indirizzo = URL.createObjectURL(new Blob([codice], { type: "application/javascript" })); } catch (e) { return; }
+    function giro(quanti, fatto) {
+      var tempi = [], finiti = 0, lavoratori = [];
+      function uno() {
+        var w;
+        try { w = new Worker(indirizzo); } catch (e) { return; }
+        lavoratori.push(w);
+        w.onmessage = function (ev) { tempi.push(Number(ev.data) || 0); w.terminate(); if (++finiti === lavoratori.length) fatto(tempi); };
+        w.onerror = function () { w.terminate(); if (++finiti === lavoratori.length) fatto(tempi); };
+      }
+      for (var q = 0; q < quanti; q++) uno();
+      if (!lavoratori.length) { fatto([]); return; }
+      lavoratori.forEach(function (w) { w.postMessage(1); });
+    }
+    giro(1, function (t1) {
+      giro(3, function (t3) {
+        try { URL.revokeObjectURL(indirizzo); } catch (e) {}
+        if (!t1.length || t3.length < 3) return;
+        dati.orecchio.core = "1 da solo " + t1[0] + " ms · 3 insieme " + Math.max.apply(null, t3) + " ms";
+        disegnaEsito();
+      });
+    });
   }
 
   // ---------- microfono ----------
@@ -597,6 +633,7 @@ a{color:var(--mu)}
     r.push("PALMARE: " + (o.palmare || "?"));
     if (o.errore) r.push("ERRORE: " + o.errore);
     else r.push("ORECCHIO: " + (o.caricato || "?") + " in " + (o.secCarico != null ? o.secCarico + " s" : "?") + " · accensione " + (o.accensione != null ? o.accensione + " s" : "?") + " · velocità " + (o.velocita != null ? o.velocita : "?") + (o.taglia != null ? (o.taglia ? " · solo voce" : " · tutto") : "") + " · campione " + (o.campione || "?"));
+    if (o.core) r.push("CORE: " + o.core);
     if (o.ultimoErrore) r.push("ULTIMO ERRORE: " + o.ultimoErrore);
     var tt = dati.telefonate, giuste = tt.filter(function (x) { return x.esito === "giusta"; }).length;
     r.push("GIUSTE: " + giuste + " su " + tt.length + " fatte" + (tt.length < TOT ? " (ne servono " + TOT + ")" : ""));
