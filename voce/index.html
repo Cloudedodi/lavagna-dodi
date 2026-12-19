@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16120f">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icone/icona-192.png">
+<title>Prova voce Dodi</title>
+<style>
+:root{--bg:#16120f;--card:#221c18;--card2:#2c2420;--line:#3a302a;--tx:#f6efe8;--mu:#b3a497;--ac:#e8572a;--ok:#3fb86b;--warn:#f0b33a;--ko:#e5484d;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.wrap{max-width:820px;margin:0 auto;padding:16px 16px 48px}
+.logo{font-weight:800;font-size:26px;letter-spacing:.5px}.logo b{color:var(--ac)}
+.sub{color:var(--mu);font-size:15px;margin:2px 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:19px;display:flex;align-items:center;gap:10px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--line);flex:none}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.ko{background:var(--ko)}
+.btn{display:block;width:100%;background:var(--ac);color:#fff;border-radius:14px;padding:16px 18px;font-weight:800;font-size:19px;margin-top:10px}
+.btn.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+.btn:disabled{opacity:.45}
+.riga{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:16px}
+.riga:last-child{border-bottom:0}
+.riga span:first-child{color:var(--mu)}
+.riga span:last-child{text-align:right;font-weight:600;word-break:break-word}
+.barra{height:26px;border-radius:13px;background:var(--card2);border:1px solid var(--line);overflow:hidden;margin:10px 0 4px}
+.barra i{display:block;height:100%;width:0;background:var(--ok);transition:width .06s linear}
+.nota{color:var(--mu);font-size:15px;margin:6px 0 0}
+.msg{font-size:16px;margin:8px 0 0}
+.msg.ko{color:var(--ko)}.msg.ok{color:var(--ok)}.msg.warn{color:var(--warn)}
+.conto{font-variant-numeric:tabular-nums;font-size:40px;font-weight:800;text-align:center;margin:8px 0}
+audio{width:100%;margin-top:10px}
+#esito{background:#fff;color:#111;border-radius:var(--r);padding:16px;font:700 17px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.nasc{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">DODI <b>voce</b></div>
+  <div class="sub">Controllo del tablet, passo 1. Questa pagina non registra e non manda niente fuori da questo tablet.</div>
+
+  <div class="card" id="c-avvio">
+    <h2><span class="dot" id="d-avvio"></span>1 · Tablet e microfono</h2>
+    <div class="nota">Premi il tasto e, quando il tablet lo chiede, tocca <b>Consenti</b> per il microfono.</div>
+    <button class="btn" id="b-avvio">Avvia controllo</button>
+    <div class="msg" id="m-avvio"></div>
+    <div id="r-tablet" class="nasc" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card nasc" id="c-voce">
+    <h2><span class="dot" id="d-voce"></span>2 · Voce vicina (5 secondi)</h2>
+    <div class="nota">Premi e parla normale, a un braccio dal tablet: «due margherite, una diavola, un Dodi burger».</div>
+    <div class="barra"><i id="liv"></i></div>
+    <div class="conto nasc" id="t-voce"></div>
+    <button class="btn" id="b-voce">Prova la voce</button>
+    <div class="msg" id="m-voce"></div>
+  </div>
+
+  <div class="card nasc" id="c-viva">
+    <h2><span class="dot" id="d-viva"></span>3 · Telefono in vivavoce (10 secondi)</h2>
+    <div class="nota">Fai chiamare il telefono del locale, mettilo in <b>vivavoce</b> vicino al tablet e fai dettare un ordine da chi chiama. Con cappa e forno accesi è meglio: è la prova vera.</div>
+    <div class="conto nasc" id="t-viva"></div>
+    <button class="btn" id="b-viva">Registra 10 secondi</button>
+    <div class="msg" id="m-viva"></div>
+    <audio id="riascolto" class="nasc" controls></audio>
+    <div class="nota nasc" id="n-riascolto">Premi play: se tu capisci l'ordine, può capirlo anche l'orecchio. La registrazione resta su questo tablet e sparisce chiudendo la pagina.</div>
+  </div>
+
+  <div class="card nasc" id="c-esito">
+    <h2><span class="dot ok"></span>Risultato</h2>
+    <div class="nota" style="margin-bottom:10px">Fai una <b>foto a questo riquadro bianco</b> col telefono e mandala a Claude.</div>
+    <div id="esito"></div>
+    <button class="btn sec" id="b-copia">Copia il testo</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var VERSIONE = "voce-controllo-1";
+  var $ = function (id) { return document.getElementById(id); };
+  var dati = { versione: VERSIONE, quando: "", tablet: {}, mic: {}, voce: null, viva: null, potenza: {} };
+  var ctx = null, flusso = null, sorgente = null, analizzatore = null, misuraTimer = null;
+
+  function mostra(id) { $(id).classList.remove("nasc"); }
+  function punto(id, stato) { var d = $(id); d.className = "dot" + (stato ? " " + stato : ""); }
+  function msg(id, testo, stato) { var m = $(id); m.textContent = testo; m.className = "msg" + (stato ? " " + stato : ""); }
+  function riga(k, v) { return '<div class="riga"><span>' + k + "</span><span>" + String(v).replace(/</g, "&lt;") + "</span></div>"; }
+  function db(x) { return x > 0 ? 20 * Math.log(x) / Math.LN10 : -120; }
+  function arr(n) { return Math.round(n * 10) / 10; }
+
+  // ---------- tablet ----------
+  function leggiTablet() {
+    var ua = navigator.userAgent || "";
+    var t = { ua: ua, modello: "", android: "", browser: "", schermo: screen.width + "x" + screen.height + " @" + (window.devicePixelRatio || 1) };
+    var m = ua.match(/Android\s+([\d.]+);\s*([^;)]+?)(?:\s+Build|\)|;)/);
+    if (m) { t.android = m[1]; t.modello = m[2].trim(); }
+    var c = ua.match(/(Chrome|CriOS|Firefox|SamsungBrowser|EdgA)\/([\d.]+)/);
+    if (c) t.browser = c[1] + " " + c[2].split(".")[0];
+    if (/; wv\)/.test(ua)) t.browser += " (WebView)";
+    t.core = navigator.hardwareConcurrency || "?";
+    t.ram = navigator.deviceMemory ? navigator.deviceMemory + " GB" : "?";
+    t.sicura = !!window.isSecureContext;
+    t.linea = navigator.onLine ? "sì" : "no";
+    var cn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (cn) t.rete = (cn.effectiveType || "?") + (cn.downlink ? " · " + cn.downlink + " Mb/s" : "");
+    return t;
+  }
+  function leggiTabletPreciso(t) {
+    var uad = navigator.userAgentData;
+    if (!uad || !uad.getHighEntropyValues) return Promise.resolve(t);
+    return uad.getHighEntropyValues(["model", "platformVersion", "fullVersionList"]).then(function (h) {
+      if (h.model) t.modello = h.model;
+      if (h.platformVersion) t.android = h.platformVersion;
+      return t;
+    }).catch(function () { return t; });
+  }
+
+  // ---------- potenza ----------
+  function provaPotenza() {
+    var p = { wasm: false, simd: false, worker: typeof Worker !== "undefined", idb: !!window.indexedDB, sab: typeof SharedArrayBuffer !== "undefined", ms: 0, libero: "?" };
+    try { new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])); p.wasm = true; } catch (e) {}
+    try { p.simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) {}
+    // lavoro fisso: prodotti e somme su 256.000 numeri, 60 giri; prendo il giro migliore di 3
+    var n = 256000, a = new Float32Array(n), b = new Float32Array(n), i, g, k, t0, migliore = 1e9;
+    for (i = 0; i < n; i++) { a[i] = Math.sin(i * 0.001); b[i] = Math.cos(i * 0.002); }
+    for (k = 0; k < 3; k++) {
+      t0 = performance.now();
+      var s = 0;
+      for (g = 0; g < 60; g++) { for (i = 0; i < n; i++) { s += a[i] * b[i] + Math.sqrt(Math.abs(a[i])); } }
+      var dt = performance.now() - t0;
+      if (dt < migliore) migliore = dt;
+      if (s === Infinity) migliore = 1e9;
+    }
+    p.ms = Math.round(migliore);
+    return p;
+  }
+  function spazioLibero(p) {
+    if (!navigator.storage || !navigator.storage.estimate) return Promise.resolve(p);
+    return navigator.storage.estimate().then(function (e) {
+      if (e && e.quota) p.libero = arr((e.quota - (e.usage || 0)) / 1e9) + " GB";
+      return p;
+    }).catch(function () { return p; });
+  }
+
+  // ---------- microfono ----------
+  function apriMicrofono() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return Promise.reject(new Error("questo browser non dà accesso al microfono"));
+    }
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }, video: false })
+      .catch(function (e) {
+        if (e && (e.name === "OverconstrainedError" || e.name === "TypeError")) return navigator.mediaDevices.getUserMedia({ audio: true });
+        throw e;
+      });
+  }
+  function spiegaErrore(e) {
+    var n = e && e.name;
+    if (n === "NotAllowedError" || n === "SecurityError") return "Microfono bloccato: il permesso è stato negato. Tocca il lucchetto vicino all'indirizzo, consenti il microfono e riprova.";
+    if (n === "NotFoundError" || n === "DevicesNotFoundError") return "Questo tablet non ha un microfono (o non lo fa vedere al browser).";
+    if (n === "NotReadableError" || n === "TrackStartError") return "Il microfono c'è ma è occupato da un'altra app. Chiudi le altre app e riprova.";
+    return "Microfono non disponibile: " + ((e && (e.message || e.name)) || "errore sconosciuto");
+  }
+
+  // registra n secondi, restituisce campioni e misure
+  function registra(secondi, contoId, conBarra) {
+    return new Promise(function (resolve) {
+      var pezzi = [], totale = 0, fine = ctx.currentTime + secondi;
+      var nodo = ctx.createScriptProcessor(4096, 1, 1);
+      var muto = ctx.createGain(); muto.gain.value = 0;
+      var conto = contoId ? $(contoId) : null;
+      if (conto) { mostra(contoId); conto.textContent = secondi; }
+      nodo.onaudioprocess = function (ev) {
+        var x = ev.inputBuffer.getChannelData(0);
+        pezzi.push(new Float32Array(x)); totale += x.length;
+        if (conBarra) {
+          var s = 0, i; for (i = 0; i < x.length; i++) s += x[i] * x[i];
+          var liv = db(Math.sqrt(s / x.length));
+          $("liv").style.width = Math.max(0, Math.min(100, (liv + 70) * (100 / 70))) + "%";
+        }
+        var resto = Math.max(0, Math.ceil(fine - ctx.currentTime));
+        if (conto) conto.textContent = resto;
+        if (ctx.currentTime >= fine) {
+          nodo.onaudioprocess = null;
+          try { sorgente.disconnect(nodo); nodo.disconnect(); muto.disconnect(); } catch (e) {}
+          if (conto) conto.classList.add("nasc");
+          var tutto = new Float32Array(totale), o = 0, j;
+          for (j = 0; j < pezzi.length; j++) { tutto.set(pezzi[j], o); o += pezzi[j].length; }
+          resolve({ campioni: tutto, misure: misura(tutto, ctx.sampleRate) });
+        }
+      };
+      sorgente.connect(nodo); nodo.connect(muto); muto.connect(ctx.destination);
+    });
+  }
+  // misure a finestre di 50 ms: voce = 90° percentile, rumore = 10° percentile
+  function misura(x, sr) {
+    var w = Math.max(1, Math.round(sr * 0.05)), liv = [], picco = 0, taglio = 0, i, j;
+    for (i = 0; i + w <= x.length; i += w) {
+      var s = 0;
+      for (j = i; j < i + w; j++) { var v = x[j]; s += v * v; var av = v < 0 ? -v : v; if (av > picco) picco = av; if (av > 0.98) taglio++; }
+      liv.push(db(Math.sqrt(s / w)));
+    }
+    liv.sort(function (a, b) { return a - b; });
+    var q = function (p) { return liv.length ? liv[Math.min(liv.length - 1, Math.floor(liv.length * p))] : -120; };
+    var voce = q(0.9), rumore = q(0.1);
+    return { voce: arr(voce), rumore: arr(rumore), stacco: arr(voce - rumore), picco: arr(db(picco)), taglio: arr(100 * taglio / Math.max(1, x.length)), secondi: arr(x.length / sr) };
+  }
+  function giudica(m) {
+    if (m.voce < -55) return { stato: "ko", testo: "Non sento quasi niente (voce " + m.voce + " dB). Il microfono non prende o è coperto." };
+    if (m.stacco < 8) return { stato: "ko", testo: "La voce si confonde col rumore (stacco " + m.stacco + " dB). Così l'orecchio sbaglierebbe troppo." };
+    if (m.stacco < 15 || m.taglio > 1) return { stato: "warn", testo: "Si sente, ma non pulito (stacco " + m.stacco + " dB" + (m.taglio > 1 ? ", volume troppo alto" : "") + "). Da provare meglio." };
+    return { stato: "ok", testo: "Si sente bene (stacco voce/rumore " + m.stacco + " dB)." };
+  }
+  function wav(x, sr) {
+    var n = x.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), i;
+    var scrivi = function (o, s) { for (var k = 0; k < s.length; k++) v.setUint8(o + k, s.charCodeAt(k)); };
+    scrivi(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); scrivi(8, "WAVE"); scrivi(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true);
+    v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); scrivi(36, "data"); v.setUint32(40, n * 2, true);
+    for (i = 0; i < n; i++) { var s = Math.max(-1, Math.min(1, x[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
+    return new Blob([buf], { type: "audio/wav" });
+  }
+
+  // ---------- esito ----------
+  function scriviEsito() {
+    var t = dati.tablet, p = dati.potenza, mic = dati.mic, r = [];
+    r.push("DODI VOCE · controllo tablet · " + dati.quando);
+    r.push("TABLET: " + (t.modello || "?") + " · Android " + (t.android || "?") + " · " + (t.browser || "?"));
+    r.push("SCHERMO: " + t.schermo + " · CORE: " + t.core + " · RAM: " + t.ram);
+    r.push("POTENZA: prova " + p.ms + " ms · wasm " + (p.wasm ? "sì" : "NO") + " · simd " + (p.simd ? "sì" : "no") + " · worker " + (p.worker ? "sì" : "NO"));
+    r.push("ARCHIVIO: " + p.libero + " liberi · memoria pagina " + (p.idb ? "sì" : "NO") + " · rete " + (t.rete || t.linea));
+    r.push("MICROFONO: " + (mic.ok ? "SÌ" : "NO") + (mic.nome ? " · " + mic.nome : "") + (mic.hz ? " · " + mic.hz + " Hz" : "") + (mic.errore ? " · " + mic.errore : ""));
+    if (dati.voce) r.push("VOCE VICINA: voce " + dati.voce.voce + " dB · rumore " + dati.voce.rumore + " dB · stacco " + dati.voce.stacco + " dB · picco " + dati.voce.picco + " dB");
+    if (dati.viva) r.push("VIVAVOCE: voce " + dati.viva.voce + " dB · rumore " + dati.viva.rumore + " dB · stacco " + dati.viva.stacco + " dB · picco " + dati.viva.picco + " dB · taglio " + dati.viva.taglio + "%");
+    $("esito").textContent = r.join("\n");
+    mostra("c-esito");
+  }
+
+  // ---------- passi ----------
+  $("b-avvio").onclick = function () {
+    var b = this; b.disabled = true; msg("m-avvio", "Controllo in corso…");
+    var d = new Date();
+    dati.quando = ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    leggiTabletPreciso(leggiTablet()).then(function (t) {
+      dati.tablet = t;
+      return spazioLibero(provaPotenza());
+    }).then(function (p) {
+      dati.potenza = p;
+      var t = dati.tablet;
+      $("r-tablet").innerHTML = riga("Tablet", (t.modello || "non lo dice") + " · Android " + (t.android || "?")) + riga("Browser", t.browser || "?") +
+        riga("Potenza", t.core + " core · " + t.ram + " · prova " + p.ms + " ms") + riga("Spazio libero", p.libero) +
+        riga("Motore locale", p.wasm && p.worker ? "può girare" : "NON può girare");
+      mostra("r-tablet");
+      if (!t.sicura) throw new Error("pagina non sicura: apri l'indirizzo che inizia con https://");
+      return apriMicrofono();
+    }).then(function (s) {
+      flusso = s;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC();
+      var pronto = ctx.state === "suspended" && ctx.resume ? ctx.resume() : Promise.resolve();
+      return pronto.then(function () {
+        sorgente = ctx.createMediaStreamSource(flusso);
+        var tr = flusso.getAudioTracks()[0];
+        dati.mic = { ok: true, nome: (tr && tr.label) || "", hz: ctx.sampleRate };
+        var motore = dati.potenza.wasm && dati.potenza.worker;
+        punto("d-avvio", motore ? "ok" : "warn");
+        msg("m-avvio", motore ? "Microfono trovato. Vai al passo 2." : "Microfono trovato, ma questo browser non fa girare il motore locale.", motore ? "ok" : "warn");
+        mostra("c-voce");
+        scriviEsito();
+      });
+    }).catch(function (e) {
+      dati.mic = { ok: false, errore: (e && e.name) || "errore" };
+      punto("d-avvio", "ko");
+      msg("m-avvio", e && e.name ? spiegaErrore(e) : "Non riesco: " + ((e && e.message) || e), "ko");
+      b.disabled = false; b.textContent = "Riprova";
+      scriviEsito();
+    });
+  };
+
+  $("b-voce").onclick = function () {
+    var b = this; b.disabled = true; msg("m-voce", "Parla adesso…");
+    registra(5, "t-voce", true).then(function (r) {
+      dati.voce = r.misure; var g = giudica(r.misure);
+      punto("d-voce", g.stato); msg("m-voce", g.testo, g.stato);
+      $("liv").style.width = "0%";
+      b.disabled = false; b.textContent = "Riprova la voce";
+      mostra("c-viva"); scriviEsito();
+    });
+  };
+
+  $("b-viva").onclick = function () {
+    var b = this; b.disabled = true; msg("m-viva", "Sto ascoltando il vivavoce…");
+    registra(10, "t-viva", false).then(function (r) {
+      dati.viva = r.misure; var g = giudica(r.misure);
+      punto("d-viva", g.stato); msg("m-viva", g.testo, g.stato);
+      var a = $("riascolto");
+      if (a.src) { try { URL.revokeObjectURL(a.src); } catch (e) {} }
+      a.src = URL.createObjectURL(wav(r.campioni, ctx.sampleRate));
+      mostra("riascolto"); mostra("n-riascolto");
+      b.disabled = false; b.textContent = "Registra di nuovo";
+      scriviEsito();
+    });
+  };
+
+  $("b-copia").onclick = function () {
+    var b = this, testo = $("esito").textContent;
+    var fatto = function () { b.textContent = "Copiato"; setTimeout(function () { b.textContent = "Copia il testo"; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(testo).then(fatto, function () {}); }
+    else { var ta = document.createElement("textarea"); ta.value = testo; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); fatto(); } catch (e) {} document.body.removeChild(ta); }
+  };
+
+  window.__dodiVoce = dati; // per le prove automatiche
+})();
+</script>
+</body>
+</html>
