@@ -7,65 +7,72 @@
    - Una forma con "+" davanti è un plurale ("+margherite").
    - Una forma con "~" davanti è un modo in cui l'orecchio sbaglia spesso ("~formaggi" quando perde «quattro»):
      il cervello la capisce lo stesso, ma all'orecchio non viene insegnata.
+   - Una forma con "^" davanti è un modo di dire aggiunto dopo ("^lattuga"): vale come le altre, ma all'orecchio viene
+     insegnata in fondo all'elenco delle frasi, così le frasi di prima restano uguali (vedi il blocco 8 in fondo).
+   - "c" è di che cosa è fatto il prodotto, con i nomi che escono in comanda: serve a capire «senza prosciutto» (cotto o crudo?),
+     «senza cipolla» su un burger (sotto aceto o caramellata?) e ad avvisare se si toglie una cosa che nel prodotto non c'è.
+     Le ricette vengono dai menù stampati di novembre 2026 e dall'app HACCP. Se cambia una ricetta, si cambia qui.
    - Ogni parola deve essere fra quelle che l'orecchio conosce: lo controlla la prova automatica (prove/lingua.test.js).
    - Se una parola non c'è (nomi inventati come «Redolo»), si scrive come la sente l'orecchio: «burger edolo». */
 (function (root) {
   "use strict";
 
-  var VERSIONE = "lingua-dodi-3";
+  var VERSIONE = "lingua-dodi-4";
 
   // ---------- menu ----------
   // reparto: pizzeria | cucina | conto (non stampa). peso: quanto spesso si ordina (serve all'orecchio).
 
-  // Pizze con un nome proprio.
+  // Pizze con un nome proprio. Dove manca "c" la ricetta non è scritta da nessuna parte (Bianca, Rossa, Stria, Segreta, calzoni):
+  // lì l'agente scrive la modifica com'è detta, senza controllarla.
   var PIZZE = [
-    { n: "MARGHERITA", d: ["margherita", "+margherite"], peso: 10 },
-    { n: "MARINARA", d: ["marinara", "+marinare"], peso: 2 },
+    { n: "MARGHERITA", d: ["margherita", "+margherite"], peso: 10, c: "POMODORO, MOZZARELLA" },
+    { n: "MARINARA", d: ["marinara", "+marinare"], peso: 2, c: "POMODORO, AGLIO, ORIGANO" },
     { n: "BIANCA", d: ["bianca", "+bianche"], peso: 2 },
     { n: "ROSSA", d: ["rossa", "+rosse"], peso: 2 },
     { n: "STRIA", d: ["stria", "+strie"], peso: 2 },
-    { n: "DIAVOLA", d: ["diavola"], peso: 5 },
-    { n: "CAPRICCIOSA", d: ["capricciosa", "+capricciose"], peso: 4 },
-    { n: "4 FORMAGGI", d: ["quattro formaggi", "~formaggi", "~quarto formaggi"], peso: 4 },
-    { n: "4 STAGIONI", d: ["quattro stagioni", "~quarto stagioni"], peso: 3 },
-    { n: "5 STAGIONI", d: ["cinque stagioni"], peso: 1 },
-    { n: "AMATRICE", d: ["amatrice", "amatriciana"], peso: 1 },
-    { n: "AMMUTTA MUDICA", d: ["muta modica", "a muta modica", "motta modica", "muta mollica"], peso: 1 },
-    { n: "ATOMICA", d: ["atomica", "+atomiche"], peso: 1 },
-    { n: "BIZZARRA", d: ["bizzarra", "+bizzarre"], peso: 1 },
-    { n: "BOSCAIOLA", d: ["boscaiola"], peso: 2 },
-    { n: "CIME DI RAPA E ACCIUGHE", d: ["cime di rapa e acciughe"], peso: 1 },
-    { n: "CONTADINA", d: ["contadina"], peso: 1 },
-    { n: "GAGLIARDA", d: ["gagliarda"], peso: 1 },
-    { n: "GUSTOSA", d: ["gustosa"], peso: 1 },
-    { n: "MAGISTRALE", d: ["magistrale"], peso: 1 },
-    { n: "MEDITERRANEA", d: ["mediterranea"], peso: 1 },
-    { n: "MEXICANA", d: ["mexicana", "messicana"], peso: 1 },
-    { n: "MILLE GUSTI", d: ["mille gusti"], peso: 1 },
-    { n: "NAPOLI", d: ["napoli"], peso: 2 },
-    { n: "NORD PADANA", d: ["nord padana"], peso: 1 },
-    { n: "PORCELLINO", d: ["porcellino"], peso: 1 },
-    { n: "PORCELLONE", d: ["porcellone"], peso: 1 },
-    { n: "PUGLIESE", d: ["pugliese"], peso: 1 },
-    { n: "PUTTANESCA", d: ["puttanesca"], peso: 1 },
-    { n: "REGINA BUFALA", d: ["regina bufala"], peso: 1 },
-    { n: "REGINA MARGHERITA", d: ["regina margherita"], peso: 1 },
-    { n: "RUSTICA", d: ["rustica"], peso: 1 },
+    { n: "DIAVOLA", d: ["diavola"], peso: 5, c: "POMODORO, MOZZARELLA, SALAME PICCANTE" },
+    { n: "CAPRICCIOSA", d: ["capricciosa", "+capricciose"], peso: 4, c: "POMODORO, MOZZARELLA, COTTO, CARCIOFI, OLIVE, FUNGHI" },
+    { n: "4 FORMAGGI", d: ["quattro formaggi", "~formaggi", "~quarto formaggi"], peso: 4, c: "POMODORO, MOZZARELLA, FONTINA, PROVOLA, ZOLA" },
+    { n: "4 STAGIONI", d: ["quattro stagioni", "~quarto stagioni"], peso: 3, c: "POMODORO, MOZZARELLA, SALSICCIA, COTTO, FUNGHI, CARCIOFI" },
+    { n: "5 STAGIONI", d: ["cinque stagioni"], peso: 1, c: "POMODORO, MOZZARELLA, COTTO, FUNGHI, CARCIOFI, SALSICCIA, SALAME PICCANTE" },
+    { n: "AMATRICE", d: ["amatrice", "amatriciana"], peso: 1, c: "POMODORO, MOZZARELLA, PANCETTA, GRANA" },
+    { n: "AMMUTTA MUDICA", d: ["muta modica", "a muta modica", "motta modica", "muta mollica"], peso: 1, c: "POMODORO, MOZZARELLA, PANNA, MELANZANE, SALSICCIA, GRANA" },
+    { n: "ATOMICA", d: ["atomica", "+atomiche"], peso: 1, c: "POMODORO, MOZZARELLA, COTTO, FUNGHI, CARCIOFI, SALSICCIA, UOVA, GRANA" },
+    { n: "BIZZARRA", d: ["bizzarra", "+bizzarre"], peso: 1, c: "POMODORO, MOZZARELLA, ZOLA, PORCINI, SALAME PICCANTE" },
+    { n: "BOSCAIOLA", d: ["boscaiola", "~boscaiolo"], peso: 2, c: "MOZZARELLA, COTTO, PORCINI, GRANA, PANNA" },
+    { n: "CIME DI RAPA E ACCIUGHE", d: ["cime di rapa e acciughe"], peso: 1, c: "POMODORO, MOZZARELLA, CIME DI RAPA, ACCIUGHE" },
+    { n: "CONTADINA", d: ["contadina"], peso: 1, c: "POMODORO, MOZZARELLA, PANCETTA, UOVA, GRANA" },
+    { n: "GAGLIARDA", d: ["gagliarda"], peso: 1, c: "POMODORO, MOZZARELLA, PANCETTA, ZOLA, GRANA, SPINACI" },
+    { n: "GUSTOSA", d: ["gustosa"], peso: 1, c: "MOZZARELLA, PANCETTA, FRIARIELLI, STRACCHINO" },
+    { n: "MAGISTRALE", d: ["magistrale"], peso: 1, c: "POMODORO, MOZZARELLA, CRUDO, STRACCHINO, RUCOLA" },
+    { n: "MEDITERRANEA", d: ["mediterranea"], peso: 1, c: "POMODORO, MOZZARELLA, TONNO, POMODORINI, OLIVE, ORIGANO" },
+    { n: "MEXICANA", d: ["mexicana", "messicana"], peso: 1, c: "POMODORO, MOZZARELLA, PANCETTA, CIPOLLA, GRANA, PEPERONCINO" },
+    { n: "MILLE GUSTI", d: ["mille gusti"], peso: 1, c: "POMODORO, MOZZARELLA, COTTO, FUNGHI, CARCIOFI, SALSICCIA, OLIVE, CIPOLLA, SALAME PICCANTE" },
+    { n: "NAPOLI", d: ["napoli"], peso: 2, c: "POMODORO, MOZZARELLA, ACCIUGHE, ORIGANO" },
+    { n: "NORD PADANA", d: ["nord padana"], peso: 1, c: "POMODORO, MOZZARELLA, ZOLA, RUCOLA, GRANA" },
+    { n: "PORCELLINO", d: ["porcellino"], peso: 1, c: "POMODORO, MOZZARELLA, COTTO, SALAME PICCANTE, PANCETTA, SALSICCIA" },
+    { n: "PORCELLONE", d: ["porcellone"], peso: 1, c: "POMODORO, MOZZARELLA, COTTO, SALAME PICCANTE, PANCETTA, SALSICCIA, WURSTEL" },
+    { n: "PUGLIESE", d: ["pugliese"], peso: 1, c: "POMODORO, CIPOLLA, GRANA" },
+    { n: "PUTTANESCA", d: ["puttanesca"], peso: 1, c: "POMODORO, MOZZARELLA, AGLIO, OLIVE, PEPERONCINO, ACCIUGHE, CAPPERI" },
+    { n: "REGINA BUFALA", d: ["regina bufala"], peso: 1, c: "POMODORO, BUFALA, BASILICO" },
+    { n: "REGINA MARGHERITA", d: ["regina margherita"], peso: 1, c: "POMODORO, MOZZARELLA, BASILICO" },
+    { n: "RUSTICA", d: ["rustica"], peso: 1, c: "MOZZARELLA, SALSICCIA, PANCETTA, WURSTEL, GRANA, SPINACI" },
     { n: "SEGRETA", d: ["segreta"], peso: 1 },
-    { n: "SICILIANA", d: ["siciliana"], peso: 1 },
-    { n: "TONI", d: ["toni"], peso: 1 },
-    { n: "VECCHIA MODENA", d: ["vecchia modena"], peso: 1 },
-    { n: "VERDURE GRIGLIATE", d: ["verdure grigliate", "verdure"], peso: 2, agg: "VERDURE GRIGLIATE" },
-    { n: "ZOLA E NOCI", d: ["zola e noci", "gorgonzola e noci"], peso: 1 },
-    { n: "ZOLA E SALAMINO", d: ["zola e salamino", "gorgonzola e salamino"], peso: 1 },
+    { n: "SICILIANA", d: ["siciliana"], peso: 1, c: "POMODORO, MOZZARELLA, POMODORINI, OLIVE, RUCOLA, GRANA" },
+    { n: "TONI", d: ["toni"], peso: 1, c: "POMODORO, MOZZARELLA, SALAME PICCANTE, SALSICCIA, POMODORINI, ORIGANO" },
+    { n: "VECCHIA MODENA", d: ["vecchia modena"], peso: 1, c: "MOZZARELLA, POMODORINI, PANCETTA, RADICCHIO, ACETO BALSAMICO" },
+    { n: "VERDURE GRIGLIATE", d: ["verdure grigliate", "verdure"], peso: 2, agg: "VERDURE GRIGLIATE", ingTardi: true, c: "POMODORO, MOZZARELLA, MELANZANE, ZUCCHINE, PEPERONI" },
+    { n: "ZOLA E NOCI", d: ["zola e noci", "gorgonzola e noci"], peso: 1, c: "POMODORO, MOZZARELLA, ZOLA, NOCI" },
+    { n: "ZOLA E SALAMINO", d: ["zola e salamino", "gorgonzola e salamino"], peso: 1, c: "POMODORO, MOZZARELLA, ZOLA, SALAME PICCANTE" },
     { n: "CALZONE", d: ["calzone", "+calzoni"], peso: 2, cat: "calzone", m: true },
     { n: "CALZONE FARCITO", d: ["calzone farcito"], peso: 1, cat: "calzone", m: true }
   ];
 
   // Pizze che si chiamano come l'ingrediente (margherita + quello): valgono anche come aggiunta.
   // "agg" è il nome quando è un'aggiunta, se diverso da quello della pizza.
+  // La loro ricetta è pomodoro, mozzarella e l'ingrediente (la Bufala è pomodoro e bufala).
   var PIZZE_INGREDIENTE = [
-    { n: "COTTO", d: ["prosciutto cotto", "prosciutto", "cotto"], peso: 5 },
+    { n: "COTTO", d: ["prosciutto cotto", "prosciutto", "cotto", "~cotta"], peso: 5 },
     { n: "CRUDO", d: ["prosciutto crudo", "crudo"], peso: 3 },
     { n: "SALSICCIA", d: ["salsiccia", "+salsicce"], peso: 6 },
     { n: "WURSTEL", d: ["wurstel", "würstel"], peso: 4 },
@@ -73,7 +80,7 @@
     { n: "FUNGHI", d: ["funghi"], peso: 4 },
     { n: "TONNO", d: ["tonno"], peso: 3 },
     { n: "CIPOLLA", d: ["cipolla", "cipolle"], peso: 3 },
-    { n: "BUFALA", d: ["bufala", "mozzarella di bufala"], peso: 3 },
+    { n: "BUFALA", d: ["bufala", "mozzarella di bufala"], peso: 3, c: "POMODORO, BUFALA" },
     { n: "GORGONZOLA", d: ["gorgonzola", "zola"], peso: 2, agg: "ZOLA" },
     { n: "SPECK", d: ["speck"], peso: 2 },
     { n: "PANCETTA", d: ["pancetta"], peso: 2 },
@@ -97,7 +104,7 @@
   var INGREDIENTI = [
     { n: "MOZZARELLA", d: ["mozzarella"], peso: 4 },
     { n: "POMODORO", d: ["pomodoro"], peso: 4 },
-    { n: "SALAME PICCANTE", d: ["salame piccante", "salamino piccante", "salamino"], peso: 2, pizza: "DIAVOLA" },
+    { n: "SALAME PICCANTE", d: ["salame piccante", "salamino piccante", "salamino", "^salame"], peso: 2, pizza: "DIAVOLA" },
     { n: "GRANA", d: ["grana", "parmigiano"], peso: 2 },
     { n: "GRANA SCAGLIE", d: ["scaglie di grana", "grana a scaglie"], peso: 1 },
     { n: "PROVOLA", d: ["provola"], peso: 1 },
@@ -117,28 +124,49 @@
     { n: "PHILADELPHIA", d: ["philadelphia"], peso: 1 },
     { n: "MAIONESE", d: ["maionese"], peso: 2 },
     { n: "KETCHUP", d: ["ketchup"], peso: 2 },
-    { n: "CHEDDAR", d: ["cheddar"], peso: 2 },
+    { n: "CHEDDAR", d: ["cheddar", "~giada"], peso: 2 },
     { n: "BACON", d: ["bacon"], peso: 2 },
-    { n: "INSALATA", d: ["insalata"], peso: 2 },
+    { n: "INSALATA", d: ["insalata", "^lattuga"], peso: 2 },
     { n: "SALSA", d: ["salsa", "salse"], peso: 2 },
     { n: "SALSA PICCANTE", d: ["salsa piccante"], peso: 1 },
     { n: "SALSA BARBECUE", d: ["salsa barbecue", "barbecue"], peso: 1 },
     { n: "OLIO PICCANTE", d: ["olio piccante"], peso: 1 },
     { n: "NUTELLA", d: ["nutella"], peso: 1 },
     { n: "CIPOLLA CARAMELLATA", d: ["cipolla caramellata"], peso: 1 },
-    { n: "DOPPIA CARNE", d: ["doppia carne", "doppio hamburger"], peso: 1, intera: true }
+    { n: "DOPPIA CARNE", d: ["doppia carne", "doppio hamburger"], peso: 1, intera: true, agg: "SVIZZERA" },
+    // --- aggiunti il 19/12/2026 con le ricette (tardi: true = all'orecchio si insegnano nel blocco 8) ---
+    // quello che c'è dentro i burger, con i nomi delle varianti di DISH
+    { n: "SVIZZERA", d: ["carne", "svizzera", "hamburger"], peso: 2, tardi: true },
+    { n: "COTOLETTA", d: ["cotoletta", "cotoletta di pollo"], peso: 2, tardi: true },
+    { n: "CHEDDAR BIANCO", d: ["cheddar bianco"], peso: 1, tardi: true },
+    { n: "CIPOLLA SOTTO ACETO", d: ["cipolla sotto aceto", "cipolla marinata"], peso: 1, tardi: true },
+    { n: "PANCETTA ROSOLATA", d: ["pancetta rosolata", "pancetta croccante"], peso: 1, tardi: true },
+    { n: "POMODORO CUORE DI BUE", d: ["cuore di bue", "pomodoro cuore di bue", "pomodoro a fette"], peso: 1, tardi: true },
+    // parola generica: quale formaggio è lo dice la ricetta del prodotto (vedi GENERICHE)
+    { n: "FORMAGGIO", d: ["formaggio", "formaggi"], peso: 2, tardi: true },
+    // ingredienti del pannello nuovo e delle insalatone
+    { n: "MORTADELLA", d: ["mortadella"], peso: 1, tardi: true },
+    { n: "STRACCIATA DI BUFALA", d: ["stracciata di bufala", "stracciata", "stracciatella"], peso: 1, tardi: true },
+    { n: "CROSTINI", d: ["crostini", "crostini di pane"], peso: 1, tardi: true },
+    { n: "PANE", d: ["pane"], peso: 1, tardi: true },
+    // parole che vogliono dire più ingredienti insieme (vedi GRUPPI): «senza verdure», «senza salumi»
+    { n: "VERDURE", d: ["verdura"], peso: 1, tardi: true },
+    { n: "SALUMI", d: ["salumi", "affettati"], peso: 1, tardi: true }
   ];
 
+  // Ricette dai menù burger stampati (2024, 2025 e pannello di novembre 2026) e da quello che ha detto Dorjan il 06/12/2026.
+  // «SALSA» è la salsa di quel burger, qualunque sia; «PANE» è il bun («senza pane», «solo pane e carne»).
+  // Nell'app HACCP Dodi Burger e Classic Burger sono scambiati: qui valgono i menù.
   var BURGER = [
-    { n: "DODI BURGER", d: ["dodi burger", "dodi"], peso: 8 },
-    { n: "CHICKEN BURGER", d: ["chicken burger", "chicken"], peso: 5 },
-    { n: "CLASSIC BURGER", d: ["classic burger", "classic"], peso: 3 },
-    { n: "BURGERREDOLO", d: ["burger edolo", "burger re dolo", "edolo"], peso: 3 },
+    { n: "DODI BURGER", d: ["dodi burger", "dodi"], peso: 8, c: "PANE, SVIZZERA, CHEDDAR, CIPOLLA SOTTO ACETO, PANCETTA ROSOLATA, SALSA" },
+    { n: "CHICKEN BURGER", d: ["chicken burger", "chicken"], peso: 5, c: "PANE, COTOLETTA, INSALATA, POMODORO CUORE DI BUE, SALSA" },
+    { n: "CLASSIC BURGER", d: ["classic burger", "classic"], peso: 3, c: "PANE, SVIZZERA, INSALATA, POMODORO CUORE DI BUE, SALSA" },
+    { n: "BURGERREDOLO", d: ["burger edolo", "burger re dolo", "edolo"], peso: 3, c: "PANE, SVIZZERA, CHEDDAR BIANCO, CIPOLLA CARAMELLATA, SALSA" },
     { n: "VEGGIE BURGER", d: ["veggie burger", "burger vegetariano"], peso: 1 }
   ];
 
   var FRITTI = [
-    { n: "PATATE FRITTE", d: ["patate fritte", "patatine fritte"], peso: 8, f: true },
+    { n: "PATATE FRITTE", d: ["patate fritte", "patatine fritte", "~patate"], peso: 8, f: true },
     { n: "NUGGETS", d: ["nuggets", "nuggets di pollo", "nugget"], peso: 3 },
     { n: "MOZZARELLINE FRITTE", d: ["mozzarelline fritte", "mozzarelline"], peso: 2, f: true },
     { n: "ANELLI DI CIPOLLA", d: ["anelli di cipolla"], peso: 2 },
@@ -148,28 +176,47 @@
 
   // Le piadine con nome valgono solo dopo la parola «piadina».
   var PIADINE = [
-    { n: "CRUDO", d: ["crudo"], peso: 3 }, { n: "CAPRESE", d: ["caprese"], peso: 2 }, { n: "MODENA", d: ["modena"], peso: 1 },
-    { n: "SAGRA", d: ["sagra"], peso: 1 }, { n: "PRIMAVERA", d: ["primavera"], peso: 1 }, { n: "DODI", d: ["dodi"], peso: 2 },
-    { n: "SHERYL", d: ["sheryl"], peso: 1 }, { n: "NEELA", d: ["nela", "nilla"], peso: 1 }, { n: "TERZ", d: ["terzo", "terzi"], peso: 1 },
-    { n: "LOLLO", d: ["lollo"], peso: 1 }, { n: "DEP", d: ["dep"], peso: 1 }, { n: "FILLO", d: ["fillo"], peso: 1 },
-    { n: "FANCI-FANCI", d: ["fancy fancy", "franci franci"], peso: 1 }, { n: "MICHELA", d: ["michela"], peso: 1 },
-    { n: "PACI", d: ["paci"], peso: 1 }, { n: "VIKI", d: ["viki"], peso: 1 }, { n: "GIO", d: ["gio"], peso: 1 },
-    { n: "ERSPLENDITO", d: ["er splendido", "splendido"], peso: 1 }, { n: "DIETOLOGO", d: ["dietologo"], peso: 1 },
-    { n: "RIKI", d: ["riki"], peso: 1 }, { n: "NUTELLA", d: ["nutella"], peso: 2 }
+    { n: "CRUDO", d: ["crudo"], peso: 3, c: "CRUDO, STRACCHINO, RUCOLA" },
+    { n: "CAPRESE", d: ["caprese"], peso: 2, c: "BUFALA, POMODORINI, ORIGANO" },
+    { n: "MODENA", d: ["modena"], peso: 1, c: "PANCETTA, RUCOLA, GRANA, ACETO BALSAMICO" },
+    { n: "SAGRA", d: ["sagra"], peso: 1, c: "SALSICCIA, CIPOLLA, PROVOLA, MAIONESE" },
+    { n: "PRIMAVERA", d: ["primavera"], peso: 1, c: "COTTO, FONTINA" },
+    { n: "DODI", d: ["dodi"], peso: 2, c: "SALSICCIA, CIPOLLA, PEPERONI, SALSA PICCANTE, PROVOLA" },
+    { n: "SHERYL", d: ["sheryl"], peso: 1, c: "CRUDO, PHILADELPHIA, POMODORINI, INSALATA" },
+    { n: "NEELA", d: ["nela", "nilla"], peso: 1, c: "PANCETTA, MOZZARELLA, PATATINE" },
+    { n: "TERZ", d: ["terzo", "terzi"], peso: 1, c: "COTTO, RUCOLA, GRANA, ACETO BALSAMICO" },
+    { n: "LOLLO", d: ["lollo"], peso: 1, c: "SALMONE, PHILADELPHIA, INSALATA, POMODORINI" },
+    { n: "DEP", d: ["dep"], peso: 1, c: "COTTO, MOZZARELLA, POMODORI SECCHI, BASILICO" },
+    { n: "FILLO", d: ["fillo"], peso: 1, c: "MOZZARELLA, STRACCHINO, POMODORI SECCHI, RUCOLA, NOCI" },
+    { n: "FANCI-FANCI", d: ["fancy fancy", "franci franci"], peso: 1, c: "SALSICCIA, PROVOLA, ZUCCHINE" },
+    { n: "MICHELA", d: ["michela"], peso: 1, c: "SPECK, PROVOLA, FUNGHI" },
+    { n: "PACI", d: ["paci"], peso: 1, c: "COTTO, FONTINA, RUCOLA, FUNGHI" },
+    { n: "VIKI", d: ["viki"], peso: 1, c: "MELANZANE, POMODORI SECCHI, MOZZARELLA, ZUCCHINE" },
+    { n: "GIO", d: ["gio"], peso: 1, c: "CRUDO, BUFALA, BASILICO" },
+    { n: "ERSPLENDITO", d: ["er splendido", "splendido"], peso: 1, c: "FUNGHI, SPECK, SCAMORZA, RUCOLA, GRANA, NOCI" },
+    { n: "DIETOLOGO", d: ["dietologo"], peso: 1, c: "COTTO, VERDURE GRIGLIATE" },
+    { n: "RIKI", d: ["riki"], peso: 1, c: "BUFALA, PANCETTA, RUCOLA, NOCI" },
+    { n: "NUTELLA", d: ["nutella"], peso: 2, c: "NUTELLA" }
   ];
 
   // I panini escono in comanda Pizzeria. Valgono solo dopo la parola «panino»: i loro nomi somigliano troppo
   // ad altre parole (boscaiolo / boscaiola, jonny / con) per fidarsi quando sono detti da soli.
   var PANINI = [
-    { n: "ALL'ARRABBIATA", d: ["all'arrabbiata", "arrabbiata"], peso: 1 }, { n: "ALPINO", d: ["alpino"], peso: 1 },
-    { n: "BOSCAIOLO", d: ["boscaiolo"], peso: 1 }, { n: "INGORDO", d: ["ingordo"], peso: 1 }, { n: "JONNY", d: ["jonny", "johnny"], peso: 1 },
-    { n: "MESSICANA", d: ["messicana", "messicano"], peso: 1 }, { n: "ZINGARATA", d: ["zingarate", "zingara"], peso: 1 }
+    { n: "ALL'ARRABBIATA", d: ["all'arrabbiata", "arrabbiata"], peso: 1, c: "POMODORO, MOZZARELLA, FUNGHI, SALAME PICCANTE" },
+    { n: "ALPINO", d: ["alpino"], peso: 1, c: "MOZZARELLA, SALSICCIA, FONTINA, PATATINE" },
+    { n: "BOSCAIOLO", d: ["boscaiolo"], peso: 1, c: "MOZZARELLA, MELANZANE, SPECK, 4 FORMAGGI" },
+    { n: "INGORDO", d: ["ingordo"], peso: 1, c: "WURSTEL, PEPERONI, CIPOLLA CARAMELLATA, CHEDDAR BIANCO, SALSA" },
+    { n: "JONNY", d: ["jonny", "johnny", "~giovanni"], peso: 1, c: "MOZZARELLA, WURSTEL, PATATINE" },
+    { n: "MESSICANA", d: ["messicana", "messicano"], peso: 1, c: "MOZZARELLA, PANCETTA, CIPOLLA, PEPERONCINO, GRANA" },
+    { n: "ZINGARATA", d: ["zingarate", "zingara"], peso: 1, c: "MOZZARELLA, PANCETTA, MELANZANE, ZOLA" }
   ];
 
   // Le insalatone valgono solo dopo «insalata» o «insalatona».
   var INSALATONE = [
-    { n: "BETTY", d: ["betty"], peso: 1 }, { n: "CAPRESE", d: ["caprese"], peso: 1 },
-    { n: "IMPERIALE", d: ["imperiale"], peso: 1 }, { n: "NORDICA", d: ["nordica"], peso: 1 }
+    { n: "BETTY", d: ["betty"], peso: 1, c: "INSALATA, OLIVE, POMODORI SECCHI, TONNO, BUFALA" },
+    { n: "CAPRESE", d: ["caprese"], peso: 1, c: "BUFALA, POMODORINI, BASILICO" },
+    { n: "IMPERIALE", d: ["imperiale"], peso: 1, c: "INSALATA, CROSTINI, PANCETTA, GRANA" },
+    { n: "NORDICA", d: ["nordica"], peso: 1, c: "INSALATA, POMODORINI, RUCOLA, SALMONE, TONNO" }
   ];
 
   var BEVANDE = [
@@ -220,15 +267,100 @@
   };
 
   // Impasto e cottura: come si dice -> come esce in comanda.
+  // "burger" è il nome quando la riga è un burger (su DISH i burger hanno AL SANGUE, COTTURA MEDIA, BEN COTTO);
+  // "solo" = vale solo per quel tipo di riga. Le forme con "^" sono state aggiunte dopo (vedi in cima).
   var COTTURE = [
-    { n: "BEN COTTA", d: ["ben cotta", "ben cotte", "cotta bene", "molto cotta"] },
-    { n: "POCO COTTA", d: ["poco cotta", "poco cotte", "cotta poco"] },
+    { n: "BEN COTTA", d: ["ben cotta", "ben cotte", "cotta bene", "molto cotta", "^ben cotto", "^ben cotti", "^cotto bene", "^bella cotta", "^più cotta"], burger: "BEN COTTO" },
+    { n: "POCO COTTA", d: ["poco cotta", "poco cotte", "cotta poco", "^poco cotto", "^meno cotta", "^non troppo cotta"], burger: "POCO COTTO" },
     { n: "SOTTILE", d: ["sottile", "sottili", "bassa", "fina"] },
-    { n: "TAGLIATA", d: ["tagliata", "tagliate", "a spicchi"] },
+    { n: "TAGLIATA", d: ["tagliata", "tagliate", "a spicchi", "^già tagliata", "^tagliato"] },
     { n: "TIRATA", d: ["tirata"] },
-    { n: "ALTA", d: ["alta", "alto", "impasto alto"] },
-    { n: "BABY", d: ["baby"] }
+    { n: "ALTA", d: ["alta", "alto", "impasto alto", "^doppio impasto"] },
+    { n: "BABY", d: ["baby"] },
+    { n: "AL SANGUE", d: ["^al sangue"], solo: "burger" },
+    { n: "COTTURA MEDIA", d: ["^cottura media", "^media cottura"], solo: "burger" }
   ];
+  COTTURE.forEach(function (c) {
+    c.prime = c.d.filter(function (f) { return f.charAt(0) !== "^"; });
+    c.tardi = c.d.filter(function (f) { return f.charAt(0) === "^"; }).map(function (f) { return f.slice(1); });
+    c.d = c.prime.concat(c.tardi);
+  });
+
+  // Dove va un ingrediente: «rucola a parte», «crudo fuori cottura», «bufala a crudo», «mozzarella in cottura» (come su DISH).
+  var DOVE = [
+    { n: "A PARTE", d: ["a parte"] },
+    { n: "FUORI COTTURA", d: ["fuori cottura", "a crudo", "dopo cottura", "dopo la cottura", "a fine cottura", "all'uscita", "in uscita"] },
+    { n: "IN COTTURA", d: ["in cottura"] }
+  ];
+
+  // ---------- le ricette: parole generiche, nomi che cambiano da un reparto all'altro, genere ----------
+  // Parole generiche: a quale ingrediente si riferiscono lo dice la ricetta del prodotto. Vale il primo dell'elenco che c'è nella ricetta.
+  //   «capricciosa senza prosciutto» -> − COTTO · «magistrale senza prosciutto» -> − CRUDO
+  //   «dodi burger senza cipolla» -> − CIPOLLA SOTTO ACETO · «burger redolo senza cipolla» -> − CIPOLLA CARAMELLATA
+  var GENERICHE = {
+    "prosciutto": ["COTTO", "CRUDO"],
+    "funghi": ["FUNGHI", "PORCINI"],
+    "cipolla": ["CIPOLLA", "CIPOLLA SOTTO ACETO", "CIPOLLA CARAMELLATA"],
+    "cipolle": ["CIPOLLA", "CIPOLLA SOTTO ACETO", "CIPOLLA CARAMELLATA"],
+    "pancetta": ["PANCETTA", "PANCETTA ROSOLATA"],
+    "bacon": ["PANCETTA ROSOLATA", "PANCETTA"],
+    "pomodoro": ["POMODORO", "POMODORO CUORE DI BUE"],
+    "mozzarella": ["MOZZARELLA", "BUFALA"],
+    "cheddar": ["CHEDDAR", "CHEDDAR BIANCO"],
+    "formaggio": ["MOZZARELLA", "CHEDDAR", "CHEDDAR BIANCO", "BUFALA", "PROVOLA", "FONTINA", "STRACCHINO", "SCAMORZA", "PHILADELPHIA", "ZOLA", "GRANA", "4 FORMAGGI"],
+    "formaggi": ["MOZZARELLA", "CHEDDAR", "CHEDDAR BIANCO", "BUFALA", "PROVOLA", "FONTINA", "STRACCHINO", "SCAMORZA", "PHILADELPHIA", "ZOLA", "GRANA", "4 FORMAGGI"],
+    "carne": ["SVIZZERA", "COTOLETTA"],
+    "hamburger": ["SVIZZERA", "COTOLETTA"],
+    "doppia carne": ["SVIZZERA", "COTOLETTA"],
+    "doppio hamburger": ["SVIZZERA", "COTOLETTA"],
+    "salsa": ["SALSA", "SALSA PICCANTE", "MAIONESE", "SALSA BARBECUE"],
+    "salse": ["SALSA", "SALSA PICCANTE", "MAIONESE", "SALSA BARBECUE"],
+    "grana": ["GRANA", "GRANA SCAGLIE"],
+    "parmigiano": ["GRANA", "GRANA SCAGLIE"],
+    "insalata": ["INSALATA"],
+    "lattuga": ["INSALATA"]
+  };
+  // Parole che vogliono dire più ingredienti insieme: con «senza» si tolgono tutti quelli che ci sono nella ricetta, e la cassiera
+  // vede un (?) per controllare. «dodi burger senza verdure», «capricciosa senza verdure», «porcellino senza salumi».
+  var VERDURE_TUTTE = ["INSALATA", "POMODORO CUORE DI BUE", "CIPOLLA SOTTO ACETO", "CIPOLLA CARAMELLATA", "CIPOLLA", "FUNGHI", "PORCINI", "CARCIOFI", "OLIVE",
+    "MELANZANE", "ZUCCHINE", "PEPERONI", "SPINACI", "RUCOLA", "RADICCHIO", "POMODORINI", "FRIARIELLI", "CIME DI RAPA", "VERDURE GRIGLIATE", "POMODORI SECCHI"];
+  var SALUMI_TUTTI = ["COTTO", "CRUDO", "SPECK", "SALAME PICCANTE", "PANCETTA", "PANCETTA ROSOLATA", "WURSTEL", "SALSICCIA", "MORTADELLA"];
+  var GRUPPI = { "verdure": VERDURE_TUTTE, "verdura": VERDURE_TUTTE, "salumi": SALUMI_TUTTI, "affettati": SALUMI_TUTTI };
+
+  // Se nella ricetta non c'è (o la ricetta non si sa): come si chiama quell'ingrediente in quel reparto.
+  var PER_CATEGORIA = {
+    burger: { "pancetta": "PANCETTA ROSOLATA", "bacon": "PANCETTA ROSOLATA", "pomodoro": "POMODORO CUORE DI BUE", "formaggio": "CHEDDAR", "formaggi": "CHEDDAR",
+      "carne": "SVIZZERA", "hamburger": "SVIZZERA", "cipolla": "CIPOLLA", "cipolle": "CIPOLLA", "insalata": "INSALATA" },
+    piadina: { "pomodoro": "POMODORO CUORE DI BUE", "bacon": "PANCETTA", "formaggio": "FORMAGGIO", "formaggi": "FORMAGGIO", "insalata": "INSALATA" },
+    panino: { "bacon": "PANCETTA", "formaggio": "FORMAGGIO", "formaggi": "FORMAGGIO", "insalata": "INSALATA" },
+    insalatona: { "bacon": "PANCETTA", "formaggio": "FORMAGGIO", "formaggi": "FORMAGGIO", "insalata": "INSALATA" },
+    pizza: { "bacon": "PANCETTA", "carne": "CARNE", "hamburger": "CARNE", "insalata": "INSALATA" }
+  };
+  // Aggiunte che non si capiscono senza chiedere: la cassiera vede la domanda accanto alla riga.
+  var AMBIGUE = {
+    burger: { "cipolla": "sotto aceto o caramellata?", "cipolle": "sotto aceto o caramellata?" },
+    piadina: { "formaggio": "quale?", "formaggi": "quale?" },
+    panino: { "formaggio": "quale?", "formaggi": "quale?" },
+    insalatona: { "formaggio": "quale?", "formaggi": "quale?" },
+    pizza: { "carne": "quale?", "hamburger": "quale?", "formaggio": "quale?", "formaggi": "quale?" }
+  };
+
+  // Genere e numero degli ingredienti, per scrivere POCA MOZZARELLA, POCO POMODORO, POCHI FUNGHI, POCHE OLIVE, DOPPIO CHEDDAR.
+  var GENERE = {};
+  [["f", "MOZZARELLA, BUFALA, SALSICCIA, CIPOLLA, PANCETTA, RUCOLA, PROVOLA, PANNA, FONTINA, SCAMORZA, PHILADELPHIA, MAIONESE, INSALATA, SALSA, " +
+    "SALSA PICCANTE, SALSA BARBECUE, NUTELLA, CIPOLLA CARAMELLATA, CIPOLLA SOTTO ACETO, PANCETTA ROSOLATA, SVIZZERA, COTOLETTA, MORTADELLA, " +
+    "STRACCIATA DI BUFALA, CARNE"],
+   ["m", "POMODORO, COTTO, CRUDO, TONNO, ZOLA, GORGONZOLA, SPECK, RADICCHIO, SALMONE, STRACCHINO, SALAME PICCANTE, GRANA, ACETO BALSAMICO, AGLIO, ORIGANO, " +
+    "PEPERONCINO, BASILICO, KETCHUP, CHEDDAR, CHEDDAR BIANCO, BACON, OLIO PICCANTE, POMODORO CUORE DI BUE, FORMAGGIO, PANE"],
+   ["fp", "PATATINE, ACCIUGHE, CIME DI RAPA, MELANZANE, NOCI, OLIVE, ZUCCHINE, UOVA, VERDURE GRIGLIATE, GRANA SCAGLIE"],
+   ["mp", "WURSTEL, FUNGHI, CARCIOFI, POMODORINI, PORCINI, SPINACI, CAPPERI, PEPERONI, FRIARIELLI, POMODORI SECCHI, CROSTINI"]
+  ].forEach(function (g) { g[1].split(", ").forEach(function (n) { GENERE[n] = g[0]; }); });
+  // …e dei modi di dire che hanno un genere diverso dal nome in comanda (servono per l'articolo nelle frasi dell'orecchio)
+  var GENERE_DETTO = { "prosciutto": "m", "prosciutto cotto": "m", "prosciutto crudo": "m", "bacon": "m", "carne": "f", "hamburger": "m", "formaggio": "m",
+    "lattuga": "f", "salame": "m", "salamino": "m", "zucchini": "mp", "uovo": "m", "cipolle": "fp", "cuore di bue": "m", "funghi porcini": "mp",
+    "scaglie di grana": "fp", "grana a scaglie": "m", "parmigiano": "m", "alici": "fp", "gorgonzola": "m", "zola": "m", "balsamico": "m",
+    "carciofini": "mp", "mozzarella di bufala": "f", "stracciata": "f", "stracciatella": "f", "barbecue": "f",
+    "verdura": "f", "verdure": "fp", "salumi": "mp", "affettati": "mp" };
 
   // ---------- parole di contorno ----------
   var NUMERI = {
@@ -272,6 +404,19 @@
     "celiaca", "intollerante", "intolleranza", "lattosio", "glutine", "senza glutine", "senza lattosio"
   ];
 
+  // Parole di contorno aggiunte dopo (blocco 8): i modi di chiedere una modifica.
+  var CONTORNO_2 = [
+    "ma", "ma con", "ma senza", "però", "però con", "però senza", "invece", "invece di", "invece del", "invece della", "invece dei", "invece delle",
+    "al posto", "al posto di", "al posto del", "al posto della", "al posto dello", "al posto dei", "al posto delle", "al posto degli",
+    "non", "non voglio", "non la voglio", "non lo voglio", "non li voglio", "non le voglio", "non mi metti", "non ci metti", "non metterci", "non mettere",
+    "niente", "togli", "toglimi", "togliere", "leva", "levami", "toglila", "toglilo", "metti", "mettici", "ci metti", "mi metti", "mettere", "aggiungi",
+    "aggiungimi", "cambia", "sostituisci", "solo", "soltanto", "solamente", "in più", "extra", "sopra", "con sopra", "dentro", "con dentro",
+    "poca", "poco", "pochi", "poche", "tanta", "tanto", "tanti", "tante", "molta", "molto", "abbondante", "troppa", "troppo", "non troppa", "non troppo",
+    "senza troppa", "meno", "un po'", "un po' di", "con un po' di", "appena", "normale", "normali", "così com'è", "senza niente", "con tutto",
+    "l'altra", "l'altro", "le altre", "gli altri", "tutte e due", "tutti e due", "tutte e tre", "tutti e tre", "entrambe", "entrambi",
+    "una sì e una no", "una normale", "uno normale", "sì", "no", "quella", "quello", "quelle", "col", "coi"
+  ];
+
   // ---------- strumenti ----------
   function senzaAccenti(s) {
     return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -285,6 +430,7 @@
     return (v.d || []).map(function (f) {
       if (f.charAt(0) === "+") return { t: f.slice(1), plurale: true };
       if (f.charAt(0) === "~") return { t: f.slice(1), plurale: false, sentita: true };
+      if (f.charAt(0) === "^") return { t: f.slice(1), plurale: false, tardi: true };
       return { t: f, plurale: false };
     });
   }
@@ -298,7 +444,12 @@
       if (v.pizza) x.pizza = v.pizza;
       if (v.intera) x.intera = true;
       if (v.soloDopo) x.soloDopo = true;
+      if (v.tardi) x.tardi = true;
+      if (v.ingTardi) { x.ing = true; x.ingTardi = true; }
       for (var k in extra || {}) x[k] = extra[k];
+      // la ricetta: quella scritta, oppure (pizze che si chiamano come l'ingrediente) pomodoro, mozzarella e l'ingrediente
+      if (v.c) x.c = v.c.split(", ");
+      else if (x.cat === "pizza" && x.ing && !x.soloIng) x.c = ["POMODORO", "MOZZARELLA", x.agg || x.n];
       VOCI.push(x);
     });
   }
@@ -312,6 +463,49 @@
   aggiungi(INSALATONE, "insalatona", "cucina", { soloDopo: true });
   aggiungi(BEVANDE, "bevanda", "conto");
   aggiungi(MENU, "menu", "conto", { m: true });
+
+  // ---------- come si dice un ingrediente ----------
+  // I modi di dire l'ingrediente «nome» di una ricetta: le forme della sua voce più le parole generiche che, per quella ricetta,
+  // vogliono dire proprio lui («prosciutto» per il COTTO della capricciosa, «cipolla» per la CIPOLLA SOTTO ACETO del dodi burger).
+  var MODI_GIA_VISTI = {}; // (per non rifare il conto migliaia di volte quando si generano le frasi)
+  function modiDiDire(nome, ricetta) {
+    var chiaveModi = nome + "|" + ricetta.join(","), out = MODI_GIA_VISTI[chiaveModi];
+    if (out) return out.slice();
+    out = [];
+    VOCI.forEach(function (v) {
+      if (!v.ing || v.intera) return;
+      v.forme.forEach(function (f) {
+        if (f.plurale || f.sentita) return;
+        var fam = GENERICHE[f.t], vale = null, k;
+        if (fam) { for (k = 0; k < fam.length; k++) if (ricetta.indexOf(fam[k]) >= 0) { vale = fam[k]; break; } }
+        else vale = v.agg || v.n;
+        if (vale === nome && out.indexOf(f.t) < 0) out.push(f.t);
+      });
+    });
+    MODI_GIA_VISTI[chiaveModi] = out;
+    return out.slice();
+  }
+  function genereDi(detto, nome) { return GENERE_DETTO[detto] || GENERE[nome] || "m"; }
+  // Forme con l'apostrofo che l'orecchio non ha fra le sue parole: lì l'articolo non si mette.
+  var NON_DIRE = { "dell'origano": true };
+  // «la cipolla», «il cheddar», «lo speck», «l'insalata», «i funghi», «gli spinaci», «le olive» (tipo "il")
+  // «della cipolla», «del cheddar», «dello speck», «dell'insalata», «dei funghi», «degli spinaci», «delle olive» (tipo "del")
+  function articolo(detto, nome, tipo) {
+    var g = genereDi(detto, nome), del = tipo === "del";
+    var vocale = /^[aeiouh]/.test(detto), impura = /^(s[bcdfgklmnpqrtvz]|z|gn|ps)/.test(detto), a;
+    if (g === "f") a = vocale ? (del ? "dell'" : "l'") : (del ? "della " : "la ");
+    else if (g === "m") a = vocale ? (del ? "dell'" : "l'") : impura ? (del ? "dello " : "lo ") : (del ? "del " : "il ");
+    else if (g === "fp") a = del ? "delle " : "le ";
+    else a = (vocale || impura) ? (del ? "degli " : "gli ") : (del ? "dei " : "i ");
+    var t = a + detto;
+    if (NON_DIRE[t.split(" ")[0]]) return del ? "di " + detto : detto; // «al posto di origano»
+    return t;
+  }
+  var QUANTO = {
+    poca: { f: "poca", m: "poco", fp: "poche", mp: "pochi" },
+    tanta: { f: "tanta", m: "tanto", fp: "tante", mp: "tanti" },
+    doppia: { f: "doppia", m: "doppio", fp: "doppie", mp: "doppi" }
+  };
 
   // ---------- frasi per l'orecchio ----------
   // L'orecchio impara la lingua da un elenco di frasi d'esempio: più una frase è frequente, più se l'aspetta.
@@ -345,14 +539,15 @@
       return lista[lista.length - 1];
     }
     function volte(n, f) { for (var q = 0; q < n; q++) out.push(f); }
+    // (le voci e le forme «tardi» restano fuori dai blocchi 1-7, che così non cambiano: si insegnano nel blocco 8)
     var ordinabili = VOCI.filter(function (v) { return !v.soloIng; });
-    var ingredienti = VOCI.filter(function (v) { return v.ing && !v.intera; });
+    var ingredienti = VOCI.filter(function (v) { return v.ing && !v.intera && !v.tardi && !v.ingTardi; });
     var pizze = VOCI.filter(function (v) { return v.cat === "pizza"; });
     var liberi = ordinabili.filter(function (v) { return !v.soloDopo; });
     var cotture = [];
-    COTTURE.forEach(function (c) { c.d.forEach(function (f) { cotture.push(f); }); });
+    COTTURE.forEach(function (c) { c.prime.forEach(function (f) { cotture.push(f); }); });
 
-    function sing(v) { var f = v.forme.filter(function (x) { return !x.plurale && !x.sentita; }); return f.length ? scegli(f).t : v.forme[0].t; }
+    function sing(v) { var f = v.forme.filter(function (x) { return !x.plurale && !x.sentita && !x.tardi; }); return f.length ? scegli(f).t : v.forme[0].t; }
     function plur(v) { var f = v.forme.filter(function (x) { return x.plurale; }); return f.length ? scegli(f).t : sing(v); }
     function ing() { return sing(pesato(ingredienti)); }
     function maschile(v) { return v.m || v.cat === "panino" || v.cat === "burger" || v.cat === "menu"; }
@@ -442,7 +637,7 @@
       var pre = davanti(v, true), pesoV = Math.min(3, v.peso);
       if (v.cat === "pizza" || (v.cat === "panino" && !v.soloDopo)) pre = null;
       v.forme.forEach(function (f) {
-        if (f.sentita) return;
+        if (f.sentita || f.tardi) return;
         if (f.plurale) { ["due", "tre", "quattro"].forEach(function (q) { out.push(q + " " + (pre ? pre.p + " " : "") + f.t); }); return; }
         volte(pesoV, conQuantita(v, 1, f.t, pre));
         out.push(conQuantita(v, 2, f.t, pre));
@@ -462,7 +657,7 @@
     // 2. ogni ingrediente con senza / con / e
     ingredienti.forEach(function (v) {
       v.forme.forEach(function (f) {
-        if (f.plurale || f.sentita) return;
+        if (f.plurale || f.sentita || f.tardi) return;
         out.push("senza " + f.t); out.push("con " + f.t); out.push("e " + f.t); out.push("più " + f.t);
         out.push("aggiunta di " + f.t); out.push("una senza " + f.t); out.push("una con " + f.t);
         if (v.cat === "pizza") { out.push("una margherita con " + f.t); out.push("una " + f.t + " e " + ing()); }
@@ -573,13 +768,171 @@
       "a menù con patate fritte", "menù con patate fritte", "uno a menù", "tutti e due a menù", "tutti a menù", "senza menù", "solo il burger"
     ].forEach(function (c) { out.push(c); });
 
+    // 8. le ricette e le modifiche dette in tutti i modi (lingua-dodi-4, 19/12/2026). In fondo, come i blocchi 6 e 7.
+    //    L'orecchio impara che cosa si toglie davvero da ogni prodotto («capricciosa senza carciofi», «dodi burger senza cipolla»)
+    //    e i modi di chiederlo: «no», «niente», «al posto di», «invece di», «togli… metti…», «ma con», «solo», «poca», «tanta», «doppia».
+    var tuttiIng = VOCI.filter(function (v) { return v.ing && !v.intera; });
+    // (non le pizze che si chiamano come l'ingrediente: «una speck senza speck» non lo dice nessuno)
+    var conRicetta = VOCI.filter(function (v) { return v.c && !v.soloIng && v.c.length > 1 && !(v.ing && !v.ingTardi); });
+    var soloBurger = conRicetta.filter(function (v) { return v.cat === "burger"; });
+    function formeDette(v) { return v.forme.filter(function (x) { return !x.plurale && !x.sentita; }).map(function (x) { return x.t; }); }
+    var PREFISSO = { piadina: { s: "piadina", p: "piadine", f: true }, panino: { s: "panino", p: "panini", f: false }, insalatona: { s: "insalatona", p: "insalatone", f: true } };
+    function prodottoDetto(v, n) { // «una capricciosa», «capricciosa», «un dodi burger», «una piadina crudo», «due margherite»
+      var f = scegli(formeDette(v)), pre = PREFISSO[v.cat] || null, pl;
+      if (n === 1 && !pre && rnd() < 0.12) return f;
+      if (n > 1) { pl = v.forme.filter(function (x) { return x.plurale; }); if (pl.length) f = scegli(pl).t; }
+      return conQuantita(v, n, f, pre);
+    }
+    var BASE = { "POMODORO": true, "MOZZARELLA": true, "PANE": true };
+    // che cosa si aggiunge di solito a ogni tipo di prodotto (nomi come in comanda)
+    var AGGIUNTE = {
+      pizza: [],
+      burger: ["CHEDDAR", "CHEDDAR", "CHEDDAR", "CHEDDAR BIANCO", "PANCETTA ROSOLATA", "PANCETTA ROSOLATA", "PANCETTA ROSOLATA", "CIPOLLA CARAMELLATA", "CIPOLLA SOTTO ACETO",
+        "INSALATA", "INSALATA", "POMODORO CUORE DI BUE", "POMODORO CUORE DI BUE", "COTOLETTA", "COTOLETTA", "SVIZZERA", "KETCHUP", "MAIONESE", "SALSA BARBECUE", "UOVA"],
+      piadina: ["ACETO BALSAMICO", "BUFALA", "CIPOLLA", "COTTO", "CRUDO", "FONTINA", "FUNGHI", "INSALATA", "KETCHUP", "MAIONESE", "MELANZANE", "MOZZARELLA", "NOCI",
+        "PANCETTA", "PATATINE", "PEPERONI", "PHILADELPHIA", "POMODORI SECCHI", "POMODORINI", "PROVOLA", "RUCOLA", "SALSICCIA", "STRACCHINO", "ZUCCHINE", "SPECK", "GRANA"],
+      insalatona: ["BUFALA", "CROSTINI", "INSALATA", "OLIVE", "PANCETTA", "POMODORI SECCHI", "POMODORINI", "RUCOLA", "SALMONE", "GRANA SCAGLIE", "TONNO", "MOZZARELLA", "NOCI"]
+    };
+    AGGIUNTE.panino = AGGIUNTE.piadina;
+    ingredienti.forEach(function (v) { // per le pizze: gli ingredienti di sempre, i più ordinati più volte
+      if (["KETCHUP", "MAIONESE", "CHEDDAR", "BACON", "INSALATA", "SALSA", "SALSA PICCANTE", "SALSA BARBECUE", "NUTELLA", "PHILADELPHIA", "CIPOLLA CARAMELLATA"].indexOf(v.n) >= 0) return;
+      for (var q8 = 0; q8 < v.peso; q8++) AGGIUNTE.pizza.push(v.agg || v.n);
+    });
+    ["MORTADELLA", "STRACCIATA DI BUFALA", "VERDURE GRIGLIATE"].forEach(function (n8) { AGGIUNTE.pizza.push(n8); });
+    function dettoDi(nome, ricetta) { var m = modiDiDire(nome, ricetta); return m.length ? scegli(m) : nome.toLowerCase(); }
+    function dentroDi(v) { // un ingrediente della ricetta: nelle pizze quasi sempre un condimento, ogni tanto pomodoro o mozzarella
+      var dicibili = v.c.filter(function (x) { return modiDiDire(x, v.c).length; }); // (i «quattro formaggi» del panino boscaiolo non hanno un nome a voce)
+      var cond = dicibili.filter(function (x) { return !BASE[x]; });
+      if (v.cat !== "pizza") return scegli(cond.length ? cond : dicibili); // il pane del burger non si toglie a caso
+      return (!cond.length || rnd() < 0.15) ? scegli(dicibili) : scegli(cond);
+    }
+    function fuoriDi(v) { // un ingrediente che nella ricetta non c'è
+      var lista = AGGIUNTE[v.cat] || AGGIUNTE.pizza, x, giri = 0;
+      do { x = scegli(lista); giri++; } while (v.c.indexOf(x) >= 0 && giri < 30);
+      return x;
+    }
+    function quanto(tipo, detto, nome) { return QUANTO[tipo][genereDi(detto, nome)]; }
+    var COTTURE_PIZZA = [], COTTURE_BURGER = ["ben cotto", "ben cotto", "ben cotto", "al sangue", "al sangue", "cottura media", "cottura media", "media cottura", "poco cotto",
+      "cotto bene", "con la carne ben cotta", "con la carne al sangue", "la carne ben cotta", "con l'hamburger ben cotto"];
+    COTTURE.forEach(function (c8) { if (!c8.solo) c8.d.forEach(function (f8) { if (!/ cott[oi]$|^cotto |^tagliato$/.test(f8)) COTTURE_PIZZA.push(f8); }); });
+    function cotturaDetta(v) {
+      if (v.cat === "burger") return scegli(COTTURE_BURGER);
+      if (v.cat === "pizza") return scegli(COTTURE_PIZZA);
+      if (v.cat === "panino") return scegli(["ben cotto", "tagliato", "ben cotto"]);
+      return scegli(["ben cotta", "tagliata", "poco cotta"]);
+    }
+    function modificaDetta(v) {
+      var ric = v.c, X = dentroDi(v), x = dettoDi(X, ric), A = fuoriDi(v), a = dettoDi(A, [A]), r = rnd(), Y, y, gx = genereDi(x, X);
+      var ilx = articolo(x, X, "il"), delx = articolo(x, X, "del"), ila = articolo(a, A, "il");
+      if (r < 0.15) return "senza " + scegli([x, x, ilx]);
+      if (r < 0.21) return scegli(["no ", "niente "]) + x;
+      if (r < 0.26 && ric.length > 2) { Y = dentroDi(v); y = dettoDi(Y, ric); if (Y !== X) return "senza " + x + scegli([" e ", " e senza ", " senza ", " e niente "]) + y; }
+      if (r < 0.39) return scegli(["senza ", "senza ", "senza ", "no "]) + x + scegli([" ma con ", " ma con ", " però con ", " con ", " e con ", " ma "]) + scegli([a, a, ila]);
+      if (r < 0.46) return scegli(["al posto " + delx + " " + scegli([a, ila]), "con " + scegli([a, ila]) + " al posto " + delx, a + " al posto " + delx,
+        "invece " + delx + " " + scegli([a, ila]), a + " invece " + delx, "al posto " + delx + " metti " + ila]);
+      if (r < 0.52) return scegli(["togli " + ilx, "toglimi " + ilx, "leva " + ilx, "levami " + ilx, "togli " + ilx + " e metti " + ila, "cambia " + ilx + " con " + ila,
+        "non voglio " + ilx, "non mi metti " + ilx, "non ci metti " + ilx, ilx + " no", x + " no",
+        ilx + " non " + { f: "la", m: "lo", fp: "le", mp: "li" }[gx] + " voglio"]);
+      if (r < 0.62) return scegli(["con " + quanto("poca", x, X) + " " + x, quanto("poca", x, X) + " " + x, quanto("poca", x, X) + " " + x, "con " + quanto("tanta", x, X) + " " + x,
+        quanto("tanta", x, X) + " " + x, "con " + quanto("doppia", x, X) + " " + x, quanto("doppia", x, X) + " " + x, x + " " + quanto("doppia", x, X),
+        "con " + x + " abbondante", "con meno " + x, "non " + (gx === "f" ? "troppa " : gx === "m" ? "troppo " : gx === "fp" ? "troppe " : "troppi ") + x,
+        "con " + quanto("doppia", a, A) + " " + a, "con un po' di " + a]);
+      if (r < 0.74) return scegli(["con ", "con ", "con ", "con ", "più ", "con aggiunta di ", "aggiungi ", "mettici ", "ci metti ", "e in più ", "con sopra ", "con anche ", "con in più "]) +
+        scegli([a, a, ila]) + (rnd() < 0.25 ? " e " + dettoDi(fuoriDi(v), []) : "");
+      if (r < 0.79) { Y = dentroDi(v); y = dettoDi(Y, ric); return "solo " + scegli(["", "", "con "]) + x + (Y !== X && rnd() < 0.5 ? " e " + y : ""); }
+      if (r < 0.90 && v.cat !== "insalatona") return cotturaDetta(v);
+      if (r < 0.95) return scegli(["con ", "", "con "]) + scegli([a, ila]) + " " + (v.cat === "pizza" ? scegli(["a parte", "a parte", "fuori cottura", "a crudo", "in cottura", "dopo cottura"]) : "a parte");
+      return "senza " + x + (v.cat === "insalatona" ? "" : " " + cotturaDetta(v));
+    }
+    // 8a. da ogni prodotto, ogni ingrediente della sua ricetta
+    conRicetta.forEach(function (v) {
+      var base = (PREFISSO[v.cat] ? PREFISSO[v.cat].s + " " : "") + formeDette(v)[0];
+      v.c.forEach(function (X) {
+        var modi = modiDiDire(X, v.c);
+        if (!modi.length) return;
+        if (BASE[X] && (v.cat !== "pizza" || v.peso < 3)) return; // pomodoro e mozzarella: basta dirlo per le pizze più ordinate; il pane mai
+        out.push(base + " senza " + modi[0]);
+        if (modi.length > 1 && (v.peso > 2 || v.cat === "burger")) out.push(base + " senza " + modi[1]);
+        if (v.cat === "burger") { out.push(base + " no " + modi[0]); out.push("un " + base + " senza " + articolo(modi[0], X, "il")); }
+      });
+    });
+    // 8b. i burger, che sono i più cambiati
+    for (i = 0; i < 170; i++) { var vb = pesato(soloBurger); out.push(prodottoDetto(vb, rnd() < 0.8 ? 1 : 2) + " " + modificaDetta(vb)); }
+    ["dodi no carne ma con cotoletta", "un dodi burger no carne ma con la cotoletta", "chicken senza insalata ma con cheddar", "un chicken burger senza insalata ma con il cheddar",
+      "dodi burger senza cipolla", "un dodi burger senza cipolla", "due dodi burger uno senza cipolla", "dodi burger senza bacon", "dodi burger senza cheddar", "dodi burger senza formaggio",
+      "dodi burger senza salsa", "chicken burger senza pomodoro", "chicken burger senza salsa", "classic burger senza insalata", "classic burger senza pomodoro",
+      "burger edolo senza cipolla", "burger edolo senza formaggio", "dodi burger solo carne", "dodi burger solo carne e formaggio", "dodi burger solo pane e carne",
+      "un dodi burger con doppia carne", "un dodi burger doppio cheddar", "un chicken con formaggio", "un chicken con cheddar e bacon", "un classic con cheddar",
+      "un dodi burger con la cotoletta al posto della carne", "un dodi burger al posto della carne la cotoletta", "senza carne", "no carne", "con cotoletta", "con la cotoletta",
+      "la carne ben cotta", "la carne al sangue", "cottura media", "ben cotto", "al sangue", "solo carne", "solo pane e carne", "senza pane", "doppia carne"
+    ].forEach(function (c) { out.push(c); });
+    // 8c. tutti i prodotti con una modifica
+    for (i = 0; i < 420; i++) { var vc = pesato(conRicetta); out.push(prodottoDetto(vc, rnd() < 0.85 ? 1 : 2) + " " + modificaDetta(vc)); }
+    // 8d. le parole delle modifiche, da sole
+    CONTORNO_2.forEach(function (c) { out.push(c); });
+    DOVE.forEach(function (d8) { d8.d.forEach(function (f8) { out.push(f8); }); });
+    COTTURE.forEach(function (c8) {
+      c8.tardi.forEach(function (f8) {
+        out.push(f8);
+        if (c8.solo === "burger" || / cott[oi]$|^cotto /.test(f8)) { out.push("un dodi burger " + f8); out.push("uno " + f8); }
+        else { out.push("una margherita " + f8); out.push("tutte " + f8); }
+      });
+    });
+    // 8e. ogni ingrediente con l'articolo e nei modi nuovi
+    tuttiIng.forEach(function (v) {
+      var nome = v.agg || v.n;
+      formeDette(v).forEach(function (f8) {
+        var il = articolo(f8, nome, "il"), del = articolo(f8, nome, "del");
+        out.push("senza " + il); out.push("con " + il); out.push("no " + f8); out.push("niente " + f8); out.push(quanto("poca", f8, nome) + " " + f8);
+        if (v.peso > 1 || v.tardi) { out.push("al posto " + del); out.push("togli " + il); out.push(quanto("tanta", f8, nome) + " " + f8); }
+        if (v.tardi || v.ingTardi || v.forme.some(function (x) { return x.t === f8 && x.tardi; })) {
+          // le voci e le forme aggiunte dopo: quello che il blocco 2 fa per le altre
+          out.push("senza " + f8); out.push("con " + f8); out.push("e " + f8); out.push("più " + f8); out.push("una senza " + f8); out.push("uno senza " + f8); out.push("uno con " + f8);
+        }
+      });
+    });
+    // 8f. ordini interi con le modifiche, come al telefono
+    for (i = 0; i < 300; i++) {
+      var pz = [], nv = 1 + Math.floor(rnd() * 3);
+      for (k = 0; k < nv; k++) {
+        if (rnd() < 0.6) { var vo = pesato(conRicetta); pz.push(prodottoDetto(vo, rnd() < 0.8 ? 1 : 2) + " " + modificaDetta(vo)); }
+        else pz.push(vocePiena());
+      }
+      var to = pz[0];
+      for (k = 1; k < pz.length; k++) to += scegli(SEPARATORI) + pz[k];
+      var ro = rnd();
+      if (ro < 0.30) to = scegli(APERTURE) + " " + to;
+      ro = rnd();
+      if (ro < 0.15) to += " " + ora(); else if (ro < 0.25) to += " " + nome(); else if (ro < 0.30) to += " " + scegli(CHIUSURE);
+      out.push(to);
+    }
+    // 8h. i ripensamenti: «anzi senza…», «no scusa con…»
+    for (i = 0; i < 60; i++) {
+      var vr = pesato(conRicetta), xr = dettoDi(dentroDi(vr), vr.c), yr = dettoDi(dentroDi(vr), vr.c), ar = dettoDi(fuoriDi(vr), []);
+      out.push(scegli([prodottoDetto(vr, 1) + " senza " + xr + " anzi senza " + yr, prodottoDetto(vr, 1) + " senza " + xr + " anzi con " + xr,
+        prodottoDetto(vr, 1) + " con " + ar + " anzi senza", "anzi senza " + xr, "anzi con " + ar, "no scusa senza " + xr, "no scusa con " + ar, "anzi " + cotturaDetta(vr)]));
+    }
+    ["anzi", "anzi no", "anzi senza", "anzi con", "no scusa", "no scusa senza", "no scusa con", "anzi sì", "le olive sì", "la cipolla sì"].forEach(function (c) { out.push(c); });
+    // 8g. una sì e una no, tutte, l'altra
+    for (i = 0; i < 90; i++) {
+      var vg = pesato(conRicetta.filter(function (v) { return v.cat === "pizza" || v.cat === "burger"; })), ug = maschile(vg) ? "uno" : "una", ag = maschile(vg) ? "l'altro" : "l'altra";
+      var tg = maschile(vg) ? "tutti" : "tutte", rg = rnd(), m1 = modificaDetta(vg), m2 = modificaDetta(vg);
+      if (rg < 0.30) out.push(prodottoDetto(vg, 2) + " " + ug + " " + m1 + " e " + ug + " " + m2);
+      else if (rg < 0.50) out.push(prodottoDetto(vg, 2) + " " + ug + " " + m1 + scegli([" e ", " ", " "]) + ag + " " + scegli([m2, "normale", "normale"]));
+      else if (rg < 0.65) out.push(prodottoDetto(vg, 3) + " " + ug + " " + m1 + " " + ug + " " + m2);
+      else if (rg < 0.85) out.push(prodottoDetto(vg, 2 + Math.floor(rnd() * 2)) + " " + scegli([tg, tg + " e due", tg + " e tre"]) + " " + m1);
+      else out.push(prodottoDetto(vg, 2) + " di cui " + ug + " " + m1);
+    }
+
     out.push("[unk]");
     return out.map(function (f) { return f.replace(/\s+/g, " ").trim(); }).filter(Boolean);
   }
 
   var L = {
-    VERSIONE: VERSIONE, VOCI: VOCI, MENU_REGOLE: MENU_REGOLE, COTTURE: COTTURE, NUMERI: NUMERI, NOMI: NOMI, COGNOMI: COGNOMI, NOMI_SCRITTI: NOMI_SCRITTI,
-    CONTORNO: CONTORNO, chiave: chiave, senzaAccenti: senzaAccenti, frasiPerOrecchio: frasiPerOrecchio
+    VERSIONE: VERSIONE, VOCI: VOCI, MENU_REGOLE: MENU_REGOLE, COTTURE: COTTURE, DOVE: DOVE, GENERICHE: GENERICHE, PER_CATEGORIA: PER_CATEGORIA,
+    AMBIGUE: AMBIGUE, GRUPPI: GRUPPI, GENERE: GENERE, NUMERI: NUMERI, NOMI: NOMI, COGNOMI: COGNOMI, NOMI_SCRITTI: NOMI_SCRITTI,
+    GENERE_DETTO: GENERE_DETTO, CONTORNO: CONTORNO, CONTORNO_2: CONTORNO_2, chiave: chiave, senzaAccenti: senzaAccenti,
+    modiDiDire: modiDiDire, articolo: articolo, genereDi: genereDi, frasiPerOrecchio: frasiPerOrecchio
   };
   if (typeof module !== "undefined" && module.exports) module.exports = L;
   else root.DodiLingua = L;

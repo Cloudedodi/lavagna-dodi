@@ -61,7 +61,7 @@ a{color:var(--mu)}
 <body>
 <div class="wrap">
   <div class="logo">DODI <b>voce</b></div>
-  <div class="sub">Prova comanda. L'agente ascolta la telefonata in vivavoce e scrive la comanda. Conosce solo il menu di Dodi e gira tutto dentro questo palmare: la voce non esce da qui. <span style="opacity:.55">Versione 4.</span></div>
+  <div class="sub">Prova comanda. L'agente ascolta la telefonata in vivavoce e scrive la comanda. Conosce solo il menu di Dodi e gira tutto dentro questo palmare: la voce non esce da qui. <span style="opacity:.55">Versione 5.</span></div>
 
   <div class="card" id="c-prep">
     <h2><span class="dot" id="d-prep"></span>L'orecchio</h2>
@@ -73,6 +73,7 @@ a{color:var(--mu)}
   <div class="card nasc" id="c-tel">
     <h2><span class="dot" id="d-tel"></span><span id="t-tel">Telefonata 1 di 10</span></h2>
     <div class="nota" id="n-tel">Metti il telefono del locale in <b>vivavoce</b> accanto al palmare. Premi il tasto quando la telefonata comincia, e chi chiama detta l'ordine come un cliente.</div>
+    <div class="nota" id="n-tel2">Adesso sa di che cosa è fatto ogni prodotto: prova a cambiarli come fanno i clienti («senza…», «al posto di…», «poca…», «uno senza… e l'altro…»). Il <b>?</b> giallo è una cosa da chiedere al cliente. Se la cassiera ripete l'ordine al cliente, non lo scrive due volte.</div>
     <button class="btn" id="b-inizia">Inizia telefonata</button>
     <div id="vivo" class="nasc">
       <div class="barra"><i id="liv"></i></div>
@@ -111,13 +112,13 @@ a{color:var(--mu)}
 </div>
 
 <script src="../motore/vosk.js"></script>
-<script src="lingua.js?v=4"></script>
-<script src="cervello.js?v=4"></script>
+<script src="lingua.js?v=5"></script>
+<script src="cervello.js?v=5"></script>
 <script>
 (function () {
   "use strict";
-  var VERSIONE = "prova-comanda-4";
-  var NUMERO = 4;                    // il numero che si legge nel riquadro del risultato
+  var VERSIONE = "prova-comanda-5";
+  var NUMERO = 5;                    // il numero che si legge nel riquadro del risultato
   var MODELLO = "../motore/modello-it-022a.tar.gz";
   var NOME_MODELLO = "modello-it-022a";
   var TOT = 10;
@@ -517,7 +518,7 @@ a{color:var(--mu)}
       tel = { t0: performance.now(), quando: adessoTesto(), parlato: 0, ritardoMax: 0, picco: -120, livello: -120, sentitoQualcosa: false, hz: ctx.sampleRate, blocchi: 0, spediti: 0 };
       modo = "telefonata";
       punto("d-tel", "vivo");
-      nascondi("b-inizia"); nascondi("giudizio"); nascondi("b-scarta"); nascondi("quali"); nascondi("n-tel");
+      nascondi("b-inizia"); nascondi("giudizio"); nascondi("b-scarta"); nascondi("quali"); nascondi("n-tel"); nascondi("n-tel2");
       mostra("vivo"); mostra("comanda"); mostra("sentito"); mostra("f-fine");
       $("b-fine").disabled = false;
       disegnaVivo();
@@ -577,7 +578,7 @@ a{color:var(--mu)}
     nascondi("giudizio"); nascondi("b-scarta"); nascondi("quali"); nascondi("comanda"); nascondi("sentito");
     $("avvisi").innerHTML = "";
     mostra("b-inizia"); $("b-inizia").disabled = false;
-    mostra("n-tel");
+    mostra("n-tel"); mostra("n-tel2");
     disegnaTitolo(); disegnaEsito();
   }
 

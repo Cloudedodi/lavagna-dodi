@@ -29,6 +29,11 @@ L.VOCI.forEach(function (v) {
     var c = C.capisci(davanti + f.t, {});
     // un menù detto da solo esce come menù da completare («MENU COMPLETO» senza dire con che cosa): basta che sia un menù dello stesso tipo
     var stesso = c.righe.length && (c.righe[0].n === v.n || (v.cat === "menu" && c.righe[0].cat === "menu" && v.n.indexOf(c.righe[0].n) === 0));
+    // una forma sentita male che vale solo come ingrediente («senza cotta» per «senza cotto»): si prova lì
+    if (!stesso && f.sentita && v.ing) {
+      var c2 = C.capisci("una capricciosa senza " + f.t, {});
+      stesso = c2.righe.length === 1 && c2.righe[0].mod.join(" ").indexOf(v.agg || v.n) >= 0;
+    }
     if (!stesso) perse.push("«" + davanti + f.t + "» -> " + C.riassunto(c) + " (attesa " + v.n + ")");
   });
 });
