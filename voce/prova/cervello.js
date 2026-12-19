@@ -197,7 +197,7 @@
     tok = tok.filter(function (w, k) { return !(UNO[w] && UNO[tok[k + 1]]); });
     var S = { righe: [], cur: null, qta: null, cat: null, modo: null, extra: "", dopoE: false, attaccato: false, anzi: false,
       ultimaMod: null, ora: null, oraTesto: null, nome: null, nomeChiesto: false, oraChiesta: false, avvisi: [], nonCapito: [], tutte: false,
-      allergie: [], catPref: null, fuoco: null, riferita: false, nuovoGusto: false };
+      allergie: [], catPref: null, fuoco: null, riferita: false, nuovoGusto: false, menuQta: null };
 
     function avviso(t) { if (S.avvisi.indexOf(t) < 0) S.avvisi.push(t); }
     function nonCapito(w) {
@@ -208,9 +208,18 @@
     function chiudiContesto() { S.modo = null; S.extra = ""; S.dopoE = false; S.attaccato = false; S.tutte = false; }
     // il richiamo di una voce già detta finisce quando comincia qualcos'altro
     function fineRichiamo() { S.fuoco = null; S.riferita = false; }
+    function fineMenu() { S.menuQta = null; }
     function nuovaRiga(dati) {
-      var r = { qta: S.qta != null ? S.qta : 1, qtaDetta: S.qta != null, n: dati.n, cat: dati.cat, reparto: dati.reparto, mod: [], note: [],
+      // «due menù dodi burger con patatine»: burger, fritto e bevanda detti dopo un menù senza quantità ne prendono il numero
+      var delMenu = dati.cat === "burger" || dati.cat === "fritto" || dati.cat === "bevanda";
+      var prec = S.cur;
+      var r = { qta: S.qta != null ? S.qta : (delMenu && S.menuQta ? S.menuQta : 1), qtaDetta: S.qta != null, n: dati.n, cat: dati.cat, reparto: dati.reparto, mod: [], note: [],
         gusti: null, dubbio: dati.dubbio || "", ing: !!dati.ing, aperto: false };
+      if (dati.cat === "menu") {
+        // «due dodi burger a menù»: il menù vale per tutti i burger appena detti, se non ha un suo numero
+        if (prec && prec.cat === "burger") { r.per = prec; if (S.qta == null) r.qta = prec.qta; }
+        S.menuQta = r.qta;
+      } else if (!delMenu) S.menuQta = null;
       if (S.anzi && S.cur) { S.cur.dubbio = S.cur.dubbio || "detto «anzi»: forse va tolta"; }
       S.anzi = false;
       if (S.cur) S.cur.aperto = false;
@@ -228,6 +237,10 @@
       var r = S.cur;
       if (S.fuoco) return S.fuoco;
       if (!r) return null;
+      if (r.cat === "menu") {
+        if (r.per) return r.per;
+        for (var qm = S.righe.length - 1; qm >= 0; qm--) if (S.righe[qm].cat === "burger") return S.righe[qm];
+      }
       if (r.gusti && r.gusti.length) return r.gusti[r.gusti.length - 1];
       return r;
     }
@@ -384,7 +397,7 @@
       m = leggiOra(tok, i, adesso, S.oraChiesta && !S.ora && !eProdottoA(i + 1) && tok[i + 1] !== "pizze" && tok[i + 1] !== "pizza");
       if (m) {
         chiudiCategoria();
-        S.ora = m.ora; S.oraTesto = m.testo; S.qta = null; S.oraChiesta = false; fineRichiamo(); chiudiContesto();
+        S.ora = m.ora; S.oraTesto = m.testo; S.qta = null; S.oraChiesta = false; fineRichiamo(); fineMenu(); chiudiContesto();
         if (S.cur) S.cur.aperto = false;
         i += m.len; continue;
       }
@@ -393,7 +406,7 @@
       if (m) {
         chiudiCategoria();
         if (m.nome) S.nome = m.nome; else S.nomeChiesto = true;
-        S.qta = null; fineRichiamo(); chiudiContesto();
+        S.qta = null; fineRichiamo(); fineMenu(); chiudiContesto();
         if (S.cur) S.cur.aperto = false;
         i += m.len; continue;
       }
@@ -465,7 +478,7 @@
       }
       if (w === "menu") {
         cands = trova(tok, i);
-        if (!cands.length) { chiudiCategoria(); nuovaRiga({ n: "MENU", cat: "menu", reparto: "conto", dubbio: "combo o completo?" }); i++; continue; }
+        if (!cands.length) { chiudiCategoria(); nuovaRiga({ n: "MENU", cat: "menu", reparto: "conto" }); i++; continue; }
       }
 
       // --- voci del menu ---
@@ -492,8 +505,8 @@
           if (c && S.modo === "con" && S.cur && S.cur.gusti && S.cur.aperto && (!S.cur.gusti.length || S.nuovoGusto) && !c.v.soloIng) c = null;
           if (c) {
             v = c.v;
-            if (S.modo === "con" && v.n === "PATATINE" && S.cur && (S.cur.cat === "burger" || S.cur.cat === "panino" || S.cur.cat === "piadina")) {
-              // «dodi burger con patatine»: le patate sono un fritto a parte
+            if (S.modo === "con" && v.n === "PATATINE" && S.cur && (S.cur.cat === "burger" || S.cur.cat === "panino" || S.cur.cat === "piadina" || S.cur.cat === "menu")) {
+              // «dodi burger con patatine», «a menù con patatine»: le patate sono un fritto a parte
               var qb = S.cur.qta;
               S.qta = qb; nuovaRiga({ n: "PATATE FRITTE", cat: "fritto", reparto: "cucina" }); S.cur.qtaDetta = false;
               i += c.len; continue;
@@ -609,6 +622,7 @@
           }
           if (v.cat !== S.catPref) S.catPref = null;
           rigaDaVoce(v);
+          if (v.cat === "menu") S.cur.forma = c.tok.join(" ");
           if (c.plurale && !S.cur.qtaDetta) S.cur.dubbio = S.cur.dubbio || "quante?";
           i += c.len; continue;
         }
@@ -661,7 +675,7 @@
         else if (S.cat === "piadina" || S.cat === "panino" || S.cat === "insalatona") { S.catPref = S.cat; S.cat = null; } // «due piadine: una crudo e una sagra»
         else chiudiCategoria();
         S.qta = n; S.modo = null; S.extra = ""; S.dopoE = false; S.attaccato = false;
-        fineRichiamo();
+        fineRichiamo(); fineMenu();
         if (S.cur) S.cur.aperto = false;
         i += len; continue;
       }
@@ -678,16 +692,114 @@
       i++;
     }
     chiudiCategoria();
+    S.righe = componiMenu(S.righe);
     if (S.allergie.length) avviso("Ha parlato di allergie o intolleranze (" + S.allergie.join(", ") + "): chiedi bene prima di confermare.");
 
     S.righe.forEach(function (r) {
       if (r.gusti && !r.gusti.length) r.dubbio = r.dubbio || "con che gusti?";
-      delete r.aperto; delete r.frazioni;
+      delete r.aperto; delete r.frazioni; delete r.forma; delete r.per;
     });
     return {
       righe: S.righe, ora: S.ora, oraTesto: S.oraTesto, nome: S.nome, nomeChiesto: S.nomeChiesto && !S.nome,
       avvisi: S.avvisi, nonCapito: S.nonCapito.map(function (x) { return x.t; })
     };
+  }
+
+  // ---------- i menù a prezzo fisso ----------
+  // Come su DISH: MENU COMBO = burger + fritto; MENU COMPLETO = burger + fritto + bibita (o birra). Regola di Dorjan (19/12/2026):
+  // burger e fritto nello stesso ordine vanno a menù anche se il cliente non lo dice. In Cucina burger e fritto restano righe
+  // normali (vanno cucinati); il menù va fra le righe che non stampano, con scritto che cosa c'è dentro, e la bevanda che
+  // entra in un menù non resta fra le bevande a parte. Che cosa può stare in un menù e i prezzi per scegliere stanno in lingua.js.
+  function componiMenu(righe) {
+    var R = L.MENU_REGOLE;
+    if (!R) return righe;
+    var P = R.prezzi, k;
+    function ha(lista, n) { return lista.indexOf(n) >= 0; }
+    function nomeParte(r) { return r ? nomeInComanda(r) : "?"; }
+
+    // 1. i menù chiesti a voce, nell'ordine in cui sono stati detti
+    var chiesti = [], attaccati = [];
+    righe.forEach(function (r) {
+      if (r.cat !== "menu") return;
+      var tipo = r.n === "MENU COMBO" ? "combo" : r.n === "MENU COMPLETO BIRRA" ? "birra" :
+        r.n === "MENU COMPLETO BIBITA" ? (r.forma === "menu completo" || r.forma === "menu completi" ? "completo" : "bibita") : "";
+      for (var q = 0; q < r.qta; q++) chiesti.push(tipo);
+      if (r.per && attaccati.indexOf(r.per) < 0) attaccati.push(r.per);
+    });
+    righe = righe.filter(function (r) { return r.cat !== "menu"; });
+
+    // 2. i pezzi, uno per uno
+    var burger = [], burgerFuori = [], fritti = [], frittiFuori = [], bibite = [], birre = [];
+    righe.forEach(function (r) {
+      for (var q = 0; q < r.qta; q++) {
+        if (r.cat === "burger") (ha(R.burger, r.n) || r.n === "BURGER" ? burger : burgerFuori).push(r);
+        else if (r.cat === "fritto") (ha(R.fritti, r.n) || r.n === "FRITTO" ? fritti : frittiFuori).push(r);
+        else if (r.cat === "bevanda") { if (ha(R.bibite, r.n)) bibite.push(r); else if (ha(R.birre, r.n) || r.n === "BIRRA") birre.push(r); }
+      }
+    });
+    var quanti = Math.max(Math.min(burger.length, fritti.length), chiesti.length);
+    if (!quanti) return righe;
+    // i burger a cui il cliente ha attaccato la parola «menù» passano davanti
+    burger = burger.filter(function (r) { return attaccati.indexOf(r) >= 0; }).concat(burger.filter(function (r) { return attaccati.indexOf(r) < 0; }));
+    // il menù costa uguale con qualunque fritto: se i fritti sono più dei menù, dentro vanno i più cari e fuori restano
+    // i meno cari; quelli scelti restano nell'ordine in cui sono stati detti
+    if (fritti.length > quanti) {
+      var conPosto = fritti.map(function (r, pos) { return { r: r, pos: pos }; });
+      conPosto.sort(function (a, b) { return ((P[b.r.n] || 0) - (P[a.r.n] || 0)) || (a.pos - b.pos); });
+      var dentro = conPosto.slice(0, quanti).sort(function (a, b) { return a.pos - b.pos; }).map(function (x) { return x.r; });
+      fritti = dentro;
+    }
+    // quanto risparmia il cliente se la bevanda entra nel menù invece di restare a parte
+    var guadagnoBibita = P.bibita - (P.completoBibita - P.combo);
+    function guadagnoBirra(r) { return (P[r.n] || 0) - (P.completoBirra - P.combo); }
+    birre.sort(function (a, b) { return guadagnoBirra(b) - guadagnoBirra(a); });
+
+    // 3. burger e fritto di ogni menù
+    var menu = [];
+    for (k = 0; k < quanti; k++) {
+      var m = { tipo: k < chiesti.length ? chiesti[k] : "", dubbi: [], bevanda: null, birra: false };
+      m.burger = burger.shift() || null;
+      if (!m.burger) { m.burger = burgerFuori.shift() || null; m.dubbi.push(m.burger ? nomeParte(m.burger).toLowerCase() + " non è nei menù" : "quale burger?"); }
+      m.fritto = fritti.shift() || null;
+      if (!m.fritto) { m.fritto = frittiFuori.shift() || null; m.dubbi.push(m.fritto ? nomeParte(m.fritto).toLowerCase() + " non è nei menù" : "quale fritto?"); }
+      menu.push(m);
+    }
+    // 4. la bevanda: prima a chi l'ha chiesta a voce…
+    menu.forEach(function (m) {
+      if (m.tipo === "birra") { m.bevanda = birre.shift() || null; m.birra = true; if (!m.bevanda) m.dubbi.push("quale birra?"); }
+      else if (m.tipo === "bibita") { m.bevanda = bibite.shift() || null; if (!m.bevanda) m.dubbi.push("quale bibita?"); }
+      else if (m.tipo === "completo") {
+        if (bibite.length) m.bevanda = bibite.shift();
+        else if (birre.length) { m.bevanda = birre.shift(); m.birra = true; }
+        else m.dubbi.push("con bibita o con birra?");
+      }
+    });
+    // …poi agli altri, solo se al cliente conviene (la birra che costa meno della differenza resta a parte)
+    menu.forEach(function (m) {
+      if (m.bevanda || m.tipo === "birra" || m.tipo === "bibita" || m.tipo === "completo") return;
+      var gb = bibite.length ? guadagnoBibita : -1, gr = birre.length ? guadagnoBirra(birre[0]) : -1;
+      if (gb <= 0 && gr <= 0) return;
+      if (gr > gb) { m.bevanda = birre.shift(); m.birra = true; } else m.bevanda = bibite.shift();
+    });
+
+    // 5. le righe dei menù (quelli uguali insieme) e le bevande rimaste a parte
+    var usate = [];
+    var fatti = [], perChiave = {};
+    menu.forEach(function (m) {
+      var nome = m.bevanda ? (m.birra ? "MENU COMPLETO BIRRA" : "MENU COMPLETO BIBITA") :
+        m.tipo === "birra" ? "MENU COMPLETO BIRRA" : m.tipo === "bibita" ? "MENU COMPLETO BIBITA" : m.tipo === "completo" ? "MENU COMPLETO" : "MENU COMBO";
+      var parti = [];
+      if (m.burger || m.fritto) { parti.push(nomeParte(m.burger)); parti.push(nomeParte(m.fritto)); }
+      if (m.bevanda) { parti.push(nomeParte(m.bevanda)); usate.push(m.bevanda); }
+      else if (nome !== "MENU COMBO" && parti.length) parti.push("?");
+      var dubbio = !parti.length ? "con che burger e che fritto?" : m.dubbi.join(", ");
+      var chiave = nome + "|" + parti.join("+") + "|" + dubbio;
+      if (perChiave[chiave]) { perChiave[chiave].qta++; return; }
+      var riga = { qta: 1, qtaDetta: true, n: nome, cat: "menu", reparto: "conto", mod: parti.length ? [parti.join(" + ")] : [], note: [], gusti: null, dubbio: dubbio, ing: false };
+      perChiave[chiave] = riga; fatti.push(riga);
+    });
+    usate.forEach(function (r) { r.qta--; });
+    return righe.filter(function (r) { return r.qta > 0; }).concat(fatti);
   }
 
   // ---------- comanda scritta ----------
@@ -708,8 +820,9 @@
     var haCucina = c.righe.some(function (r) { return r.reparto === "cucina"; });
     REPARTI.forEach(function (rp) {
       var righe = [];
-      c.righe.forEach(function (r) {
-        if (r.reparto !== rp[0]) return;
+      var delReparto = c.righe.filter(function (r) { return r.reparto === rp[0]; });
+      if (rp[0] === "conto") delReparto = delReparto.filter(function (r) { return r.cat === "menu"; }).concat(delReparto.filter(function (r) { return r.cat !== "menu"; }));
+      delReparto.forEach(function (r) {
         righe.push({ tipo: "voce", qta: r.qta, testo: nomeInComanda(r), dubbio: r.dubbio || "" });
         if (r.gusti) r.gusti.forEach(function (g, gi) {
           righe.push({ tipo: "mod", testo: "* " + (gi + 1) + "\u00b0 " + g.n });

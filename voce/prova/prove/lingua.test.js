@@ -27,7 +27,9 @@ L.VOCI.forEach(function (v) {
     var davanti = v.cat === "piadina" ? "una piadina " : v.cat === "insalatona" ? "una insalatona " : (v.cat === "panino" && v.soloDopo) ? "un panino " : "due ";
     if (v.n === "PATATINE") davanti = "una pizza "; // «patatine» da sole sono le patate fritte: la pizza va chiamata «pizza patatine»
     var c = C.capisci(davanti + f.t, {});
-    if (!c.righe.length || c.righe[0].n !== v.n) perse.push("«" + davanti + f.t + "» -> " + C.riassunto(c) + " (attesa " + v.n + ")");
+    // un menù detto da solo esce come menù da completare («MENU COMPLETO» senza dire con che cosa): basta che sia un menù dello stesso tipo
+    var stesso = c.righe.length && (c.righe[0].n === v.n || (v.cat === "menu" && c.righe[0].cat === "menu" && v.n.indexOf(c.righe[0].n) === 0));
+    if (!stesso) perse.push("«" + davanti + f.t + "» -> " + C.riassunto(c) + " (attesa " + v.n + ")");
   });
 });
 console.log("Lingua " + L.VERSIONE + ": " + frasi.length + " frasi, " + Object.keys(diverse).length + " parole diverse, " + L.VOCI.length + " voci di menu.");

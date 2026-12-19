@@ -12,7 +12,7 @@
 (function (root) {
   "use strict";
 
-  var VERSIONE = "lingua-dodi-2";
+  var VERSIONE = "lingua-dodi-3";
 
   // ---------- menu ----------
   // reparto: pizzeria | cucina | conto (non stampa). peso: quanto spesso si ordina (serve all'orecchio).
@@ -194,9 +194,30 @@
 
   var MENU = [
     { n: "MENU COMBO", d: ["menu combo", "menù combo", "combo"], peso: 2 },
-    { n: "MENU COMPLETO BIBITA", d: ["menu completo con bibita", "menù completo con bibita", "menu completo", "menù completo"], peso: 2 },
-    { n: "MENU COMPLETO BIRRA", d: ["menu completo con birra", "menù completo con birra"], peso: 1 }
+    { n: "MENU COMPLETO BIBITA", d: ["menu completo con bibita", "menù completo con bibita", "menu completo", "menù completo",
+      "~menu completi", "~menu completo con la bibita", "~menu completo bibita", "~completo con bibita", "~completo con la bibita"], peso: 2 },
+    { n: "MENU COMPLETO BIRRA", d: ["menu completo con birra", "menù completo con birra",
+      "~menu completo con la birra", "~menu completo birra", "~completo con birra", "~completo con la birra"], peso: 1 }
   ];
+
+  // I tre menù a prezzo fisso, come sono su DISH (controllati sul back office il 03/11/2026):
+  //   MENU COMBO = burger + fritto · MENU COMPLETO BIBITA = burger + fritto + bibita · MENU COMPLETO BIRRA = burger + fritto + birra.
+  // Qui sotto c'è che cosa può stare dentro un menù. Regola di Dorjan (19/12/2026): burger e fritto nello stesso ordine
+  // vanno a menù anche se il cliente non dice «menù».
+  // I prezzi (asporto) servono solo a scegliere il menù che fa spendere meno al cliente, NON sono il conto:
+  // la bibita entra sempre nel menù (completo bibita costa meno di combo + bibita); la birra solo se così costa meno
+  // (con Bud, Ichnusa e Moretti conviene combo + birra a parte). Se cambiano i prezzi o i menù su DISH, si cambia qui.
+  var MENU_REGOLE = {
+    burger: ["BURGERREDOLO", "CHICKEN BURGER", "CLASSIC BURGER", "DODI BURGER"],
+    fritti: ["ANELLI DI CIPOLLA", "CROCCHETTE DI PATATE", "MOZZARELLINE FRITTE", "PATATE FRITTE"],
+    bibite: ["COCA COLA", "COCA ZERO", "FANTA", "SPRITE", "THE FREDDO LIMONE", "THE FREDDO PESCA"],
+    birre: ["BOCK", "BUD", "ICHNUSA", "ITALIAN PILS", "KELLER", "MASTRI BIRRAI BIONDA", "MORETTI", "SESSION IPA"],
+    prezzi: {
+      combo: 13.5, completoBibita: 15, completoBirra: 19, bibita: 2.5,
+      "ANELLI DI CIPOLLA": 3.5, "CROCCHETTE DI PATATE": 4, "MOZZARELLINE FRITTE": 4.5, "PATATE FRITTE": 3.5,
+      "BOCK": 6, "BUD": 3, "ICHNUSA": 4, "ITALIAN PILS": 6, "KELLER": 6, "MASTRI BIRRAI BIONDA": 9, "MORETTI": 4, "SESSION IPA": 6
+    }
+  };
 
   // Impasto e cottura: come si dice -> come esce in comanda.
   var COTTURE = [
@@ -529,12 +550,35 @@
     ].forEach(function (c) { out.push(c); });
     pizze.forEach(function (v) { if (v.peso > 1) { out.push("un terzo " + sing(v)); out.push("metà " + sing(v)); } });
 
+    // 7. i menù detti a voce: «dodi burger a menù», «menù completo con coca cola», «il menù con le patatine»
+    var burgerMenu = VOCI.filter(function (v) { return v.cat === "burger" && MENU_REGOLE.burger.indexOf(v.n) >= 0; });
+    var frittiMenu = VOCI.filter(function (v) { return v.cat === "fritto" && MENU_REGOLE.fritti.indexOf(v.n) >= 0; });
+    var bibiteMenu = VOCI.filter(function (v) { return MENU_REGOLE.bibite.indexOf(v.n) >= 0; });
+    var birreMenu = VOCI.filter(function (v) { return MENU_REGOLE.birre.indexOf(v.n) >= 0; });
+    for (i = 0; i < 150; i++) {
+      var bm = sing(pesato(burgerMenu)), fm = sing(pesato(frittiMenu)), dm = rnd() < 0.75 ? sing(pesato(bibiteMenu)) : sing(pesato(birreMenu)), rm = rnd();
+      var qm = scegli(["un ", "un ", "un ", "due ", ""]);
+      if (rm < 0.14) out.push(qm + bm + " a menù");
+      else if (rm < 0.26) out.push(qm + bm + " a menù con " + fm);
+      else if (rm < 0.36) out.push("un menù " + bm + " e " + fm);
+      else if (rm < 0.46) out.push(qm + "menù " + bm + " con " + fm);
+      else if (rm < 0.58) out.push("un menù completo " + bm + " " + fm + " e " + dm);
+      else if (rm < 0.68) out.push(qm + bm + " menù completo con " + dm);
+      else if (rm < 0.78) out.push(qm + bm + " con " + fm + " e " + dm);
+      else if (rm < 0.88) out.push("un menù completo con " + dm);
+      else out.push(qm + bm + " " + scegli(["col menù", "con il menù", "in menù"]) + " " + fm);
+    }
+    ["a menù", "a menù", "il menù", "col menù", "con il menù", "in menù", "un menù", "due menù", "tre menù", "menù completo", "un menù completo",
+      "due menù completi", "menù completo con bibita", "menù completo con birra", "menù completo con la bibita", "menù completo con la birra",
+      "a menù con patate fritte", "menù con patate fritte", "uno a menù", "tutti e due a menù", "tutti a menù", "senza menù", "solo il burger"
+    ].forEach(function (c) { out.push(c); });
+
     out.push("[unk]");
     return out.map(function (f) { return f.replace(/\s+/g, " ").trim(); }).filter(Boolean);
   }
 
   var L = {
-    VERSIONE: VERSIONE, VOCI: VOCI, COTTURE: COTTURE, NUMERI: NUMERI, NOMI: NOMI, COGNOMI: COGNOMI, NOMI_SCRITTI: NOMI_SCRITTI,
+    VERSIONE: VERSIONE, VOCI: VOCI, MENU_REGOLE: MENU_REGOLE, COTTURE: COTTURE, NUMERI: NUMERI, NOMI: NOMI, COGNOMI: COGNOMI, NOMI_SCRITTI: NOMI_SCRITTI,
     CONTORNO: CONTORNO, chiave: chiave, senzaAccenti: senzaAccenti, frasiPerOrecchio: frasiPerOrecchio
   };
   if (typeof module !== "undefined" && module.exports) module.exports = L;
