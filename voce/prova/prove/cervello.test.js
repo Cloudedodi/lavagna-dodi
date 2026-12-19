@@ -751,6 +751,17 @@ var CASI = [
   ["una margherita una diavola | cancella la diavola", "1 MARGHERITA | - | -"],
   ["una margherita una diavola | no la diavola no", "1 MARGHERITA | - | -"],
   ["una margherita una diavola | la diavola no | una capricciosa", "1 MARGHERITA; 1 CAPRICCIOSA | - | -"],
+  // --- mezzo metro: i gusti detti con «una…», o dopo una modifica che vale per tutto (seconda telefonata vera, 19/12 17:50) ---
+  ["un mezzo metro con poca mozzarella una salsiccia una capricciosa senza olive senza pancetta e una gustosa", "1 1/2 METRO [1° SALSICCIA, 2° CAPRICCIOSA, 2° \u2212 OLIVE, 2° \u2212 PANCETTA, 3° GUSTOSA, POCA MOZZARELLA] ? | - | -", "PANCETTA: non c'"],
+  ["un mezzo metro con poca mozzarella salsiccia capricciosa senza olive e gustosa senza pancetta", "1 1/2 METRO [1° SALSICCIA, 2° CAPRICCIOSA, 2° \u2212 OLIVE, 3° GUSTOSA, 3° \u2212 PANCETTA, POCA MOZZARELLA] | - | -"],
+  ["un mezzo metro poca mozzarella salsiccia capricciosa senza olive gustosa senza pancetta", "1 1/2 METRO [1° SALSICCIA, 2° CAPRICCIOSA, 2° \u2212 OLIVE, 3° GUSTOSA, 3° \u2212 PANCETTA, POCA MOZZARELLA] | - | -"],
+  ["un mezzo metro una margherita una diavola e una coca cola", "1 1/2 METRO [1° MARGHERITA, 2° DIAVOLA]; 1 COCA COLA | - | -"],
+  ["un mezzo metro una margherita una diavola una capricciosa una salsiccia", "1 1/2 METRO [1° MARGHERITA, 2° DIAVOLA, 3° CAPRICCIOSA]; 1 SALSICCIA | - | -"],
+  ["un mezzo metro | una margherita e una diavola", "1 1/2 METRO [1° MARGHERITA, 2° DIAVOLA] | - | -"],
+  ["un mezzo metro e una margherita", "1 1/2 METRO ?; 1 MARGHERITA | - | -", "con che gusti"],
+  ["un mezzo metro margherita e una diavola", "1 1/2 METRO [1° MARGHERITA]; 1 DIAVOLA | - | -"],
+  ["un mezzo metro con poca mozzarella e pomodoro margherita e diavola", "1 1/2 METRO [1° MARGHERITA, 2° DIAVOLA, POCA MOZZARELLA, POCO POMODORO] | - | -"],
+  ["un mezzo metro una margherita due margherite", "1 1/2 METRO [1° MARGHERITA]; 2 MARGHERITA | - | -"],
   // --- telefonata intera ---
   ["buonasera volevo ordinare delle pizze | sì dimmi | allora due margherite | una prosciutto e funghi | una diavola senza cipolla | sì | un mezzo metro metà margherita metà salsiccia e patatine | poi | due dodi burger | uno senza pomodoro | e tre patate fritte | ok | e due coca cola | a che nome | bianchi | per che ora | per le otto e un quarto | va bene grazie",
     "2 MARGHERITA; 1 COTTO [+ FUNGHI]; 1 DIAVOLA [\u2212 CIPOLLA] ?; 1 1/2 METRO [1\u00b0 MARGHERITA, 2\u00b0 SALSICCIA, 2\u00b0 + PATATINE]; 1 DODI BURGER; 1 DODI BURGER [\u2212 POMODORO CUORE DI BUE] ?; 3 PATATE FRITTE; 2 MENU COMPLETO BIBITA [DODI BURGER + PATATE FRITTE + COCA COLA] | 20:15 | Bianchi"]

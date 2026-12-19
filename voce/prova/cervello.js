@@ -689,6 +689,11 @@
     function frazione(j) {
       var w0 = tok[j], d = tok[j + 1], n;
       if ((w0 === "un" || w0 === "uno" || w0 === "una") && (d === "terzo" || d === "pezzo" || d === "parte")) return 2;
+      // «mezzo metro: una salsiccia, una capricciosa e una gustosa»: finché il mezzo metro non ha gusti (o li sta prendendo così),
+      // «una…» seguita da una pizza è un gusto, non un'altra pizza. Non dopo «e» sul primo («un mezzo metro e una margherita»).
+      if ((w0 === "un" || w0 === "una") && S.cur.gusti.length < 3 && (S.cur.conUna || (!S.cur.gusti.length && tok[j - 1] !== "e" && tok[j - 1] !== "ed")) && pizzaA(j + 1)) {
+        S.cur.conUna = true; return 1;
+      }
       if (w0 === "terzo" || w0 === "terzi") return 1;
       // l'orecchio a volte sente «un quarto stagioni» per «un terzo quattro stagioni»: «un» divide, il resto è il gusto
       if (w0 === "un" && d === "quarto" && (tok[j + 2] === "stagioni" || tok[j + 2] === "formaggi")) return 1;
@@ -1201,6 +1206,11 @@
           if (c && S.modo === "con" && S.qta != null) c = null; // «con una coca cola»
           // «mezzo metro con salsiccia»: è il primo gusto, non un'aggiunta
           if (c && S.modo === "con" && !S.extra && S.cur && S.cur.gusti && S.cur.aperto && (!S.cur.gusti.length || S.nuovoGusto) && !c.v.soloIng) c = null;
+          // «mezzo metro con poca mozzarella, salsiccia, capricciosa…»: la modifica vale per tutto il mezzo metro ed è già stata detta;
+          // la pizza che arriva dopo, senza «e» né «con», è il primo gusto (un mezzo metro senza gusti non esiste)
+          if (c && S.modoUsato && S.cur && S.cur.gusti && S.cur.aperto && !S.cur.gusti.length && !c.v.soloIng && c.v.cat === "pizza" &&
+              tok[i - 1] !== "e" && tok[i - 1] !== "ed" && tok[i - 1] !== "con" && tok[i - 1] !== "col" && !PREP_DI[tok[i - 1]] && !COLLA[tok[i - 1]] &&
+              !POCO[tok[i - 1]] && !TANTO[tok[i - 1]] && !DOPPIO[tok[i - 1]] && tok[i - 1] !== "senza" && tok[i - 1] !== "piu") { lasciaModo(); c = null; }
           // «una pizza con poca mozzarella», «un panino senza salsa»: la riga non c'è ancora
           if (c && S.cat) {
             if (S.cat === "pizza" && !c.v.soloIng && S.modo === "con" && !S.extra) c = null; // «pizza con wurstel»: è la pizza wurstel
@@ -1528,7 +1538,7 @@
       if (r.dubbi && r.dubbi.length) r.dubbio = (r.dubbio ? [r.dubbio] : []).concat(r.dubbi).join("; ");
       delete r.aperto; delete r.frazioni; delete r.forma; delete r.per; delete r.dubbi; delete r.daUna; delete r.quanteNonDette;
       delete r.da; delete r.dopo; delete r.seg; delete r.qta0; delete r.qtaDetta0; delete r.agg; delete r.figlie; delete r.via; delete r.altra;
-      delete r.giudicata; delete r.tagliata; delete r.gemella; delete r.ecoTaglio;
+      delete r.giudicata; delete r.tagliata; delete r.gemella; delete r.ecoTaglio; delete r.conUna;
     });
     return {
       righe: S.righe, ora: S.ora, oraTesto: S.oraTesto, nome: S.nome, nomeChiesto: S.nomeChiesto && !S.nome,
