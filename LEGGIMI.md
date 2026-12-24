@@ -5,6 +5,8 @@ Questa cartella contiene l'app già costruita, pubblicata con GitHub Pages.
 I sorgenti e le prove sono nel progetto "Gestionale Dodi". Non ci sono password qui:
 la chiave nel codice è quella pubblica del database, protetto dalle sue regole.
 
+**Per cambiare la Lavagna** si modifica direttamente `index.html` qui. I sorgenti nella cartella `dev/` della pagina «Lavagna ordini Dodi» sono fermi al 12/10/2026 e non hanno una decina di righe aggiunte dopo: rifare l'app da lì le farebbe perdere. Quando cambia `index.html` va cambiata anche la versione in `sw.js` (riga `PAGINA`), se no i telefoni tengono la pagina vecchia.
+
 ## Le 4 regole delle schermate (dal 24/12/2026, volute da Dorjan)
 Valgono per tutte le app Dodi, cassa nuova compresa. Prima di aggiungere qualcosa a una schermata si controlla che le rispetti.
 

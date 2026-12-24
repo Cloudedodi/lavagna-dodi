@@ -373,9 +373,9 @@ html, button, input, select, .riga { touch-action: manipulation; }
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
   background: linear-gradient(to top, var(--carta) 70%, transparent);
 }
-.barra-dentro { max-width: 728px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.barra-dentro { max-width: 728px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) 60px; gap: 8px; }
 .btn-foto { display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; text-align: center; }
-.barra .btn-foto, .barra .btn-mano { font-size: clamp(0.95rem, 4.2vw, 1.2rem); white-space: nowrap; padding-inline: 6px; min-width: 0; }
+.barra .btn-foto, .barra .btn-mano { font-size: clamp(0.95rem, 4.2vw, 1.2rem); white-space: nowrap; padding-inline: 6px; min-width: 0; min-height: 58px; }
 .btn-voce-barra { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .btn-voce-barra svg, .btn-microfono svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .voce { display: grid; gap: 6px; }
@@ -686,15 +686,14 @@ html.bloccato .toast { top: calc(16px + env(safe-area-inset-top, 0px)); bottom: 
 
 <div class="barra" id="barra" hidden>
   <div class="barra-dentro">
-    <label class="btn-primario btn-foto" for="foto-input" id="btn-foto">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-      Foto
-    </label>
+    <button type="button" class="btn-primario btn-mano" id="btn-nuovo">+ Mano</button>
     <button type="button" class="btn-secondario btn-mano btn-voce-barra" id="btn-voce">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
       Voce
     </button>
-    <button type="button" class="btn-secondario btn-mano" id="btn-nuovo">+ Mano</button>
+    <label class="btn-secondario btn-foto" for="foto-input" id="btn-foto" title="Foto della comanda">
+      <svg viewBox="0 0 24 24" role="img" aria-label="Foto della comanda"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    </label>
   </div>
   <input type="file" id="foto-input" class="nascosto" accept="image/*" capture="environment" aria-label="Foto della comanda">
 </div>
@@ -4001,7 +4000,7 @@ window.LAVAGNA_CONFIG = {"url":"https://mwebwmxmtxsgeoktmhkc.supabase.co","chiav
       else titolo = "Alle " + ora + " c'è posto:";
       righe.push({ t: titolo });
       righe.push({ lista: v.dettagli.map(function (d) {
-        var t = d.nome + ": " + d.dopo + (d.limite !== null ? " su " + d.limite : " (senza limite)");
+        var t = d.nome + ": " + d.dopo + (d.limite !== null ? " su " + d.limite : "");
         if (d.stato === "oltre") t += ", " + d.eccesso + " di troppo";
         return t;
       }) });

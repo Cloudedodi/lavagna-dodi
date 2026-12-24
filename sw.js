@@ -1,5 +1,5 @@
-// Lavagna ordini Dodi — versione ffa4f1e3bf
-const PAGINA = "lavagna-pagina-ffa4f1e3bf";
+// Lavagna ordini Dodi — versione b02de56681
+const PAGINA = "lavagna-pagina-b02de56681";
 const LETTORE = "lavagna-lettore-v1";
 self.addEventListener("install", (ev) => {
   ev.waitUntil(caches.open(PAGINA).then((c) => c.addAll(["./", "index.html", "manifest.webmanifest", "icone/icona-192.png", "icone/icona-512.png"])).then(() => self.skipWaiting()));
