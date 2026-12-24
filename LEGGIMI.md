@@ -5,9 +5,21 @@ Questa cartella contiene l'app già costruita, pubblicata con GitHub Pages.
 I sorgenti e le prove sono nel progetto "Gestionale Dodi". Non ci sono password qui:
 la chiave nel codice è quella pubblica del database, protetto dalle sue regole.
 
+## Le 4 regole delle schermate (dal 24/12/2026, volute da Dorjan)
+Valgono per tutte le app Dodi, cassa nuova compresa. Prima di aggiungere qualcosa a una schermata si controlla che le rispetti.
+
+1. **Etichette e colori solo sui problemi.** Quello che va bene non si segna: niente «pagata», «registrata», «conforme» su ogni riga.
+2. **Si tocca tutta la riga.** Niente bottoncini «Modifica», «Vedi» o «Fatto» a destra.
+3. **Niente si sposta.** Salva sta sempre in basso, nello stesso punto, anche quando compare un errore o una domanda; mentre arrivano i dati si tiene il posto. Mai una finestra sopra un'altra finestra.
+4. **Poche parole.** Cosa, quanto, quando. Il resto si apre toccando.
+
 ## HACCP Dodi (cartella `haccp/`)
 Registro HACCP della pizzeria: temperature, etichette delle preparazioni, pulizie, merci in arrivo, allergeni.
 Usa lo stesso database e gli stessi dispositivi di Presenze Dodi (la cassa registra, il telefono del titolare controlla).
+
+- **Temperature** (dal 24/12/2026): tutti i frigo e i tasti stanno in una schermata sola, con un solo Salva. I gradi scritti e non ancora salvati stanno in `G` e in una bozza nella memoria del browser (`haccp_bozza`, vale solo per quel giorno). Fuori limite, i tasti lasciano il posto alle azioni: il server rifiuta una temperatura fuori limite senza azione. Nei freezer il meno lo mette l'app.
+- **Chi registra** si chiede solo quando si salva (`conChi`) e vale 10 minuti; sul telefono del titolare parte da «Titolare».
+- **Finestre** (`finestra`): titolo fermo in alto, tasti fermi in basso, scorre solo quello che c'è in mezzo.
 
 ## Prova voce Dodi (cartella `voce/`)
 Pagine di prova per la cassa nuova (progetto «Cassa Dodi», accanto a DISH). Non usano il database e non mandano niente fuori dall'apparecchio.

@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#16120f">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.json">
@@ -10,27 +10,28 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>HACCP Dodi</title>
 <style>
-:root{--bg:#16120f;--card:#221c18;--card2:#2c2420;--line:#3a302a;--tx:#f6efe8;--mu:#b3a497;--ac:#e8572a;--ok:#3fb86b;--warn:#f0b33a;--ko:#e5484d;--r:16px}
+:root{--bg:#16120f;--card:#221c18;--card2:#2c2420;--line:#3a302a;--tx:#f6efe8;--mu:#b3a497;--ac:#e8572a;--ok:#3fb86b;--warn:#f0b33a;--ko:#e5484d;--r:16px;--giu:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-button{font:inherit;color:inherit;border:0;cursor:pointer}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 input,select,textarea{font:inherit;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%}
 textarea{min-height:70px;resize:vertical}
-.wrap{max-width:1100px;margin:0 auto;padding:14px 14px 60px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
-.logo{font-weight:800;font-size:24px;letter-spacing:.5px}.logo b{color:var(--ac)}
+.wrap{max-width:1100px;margin:0 auto;padding:10px 14px 60px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;white-space:nowrap}
+.top .f{flex-wrap:nowrap;margin-left:10px}
+.logo{font-weight:800;font-size:24px;line-height:1.2;letter-spacing:.5px}.logo b{color:var(--ac)}
 .sub{color:var(--mu);font-size:14px}
-.btn{background:var(--ac);color:#fff;border-radius:12px;padding:12px 18px;font-weight:700}
+.btn{background:var(--ac);color:#fff;border-radius:12px;padding:12px 18px;font-weight:700;white-space:nowrap}a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .btn.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
-.btn.ok{background:var(--ok)}.btn.ko{background:var(--ko)}.btn.sm{padding:8px 12px;font-size:14px}
-.btn:disabled{opacity:.5}
+.btn.ok{background:var(--ok)}.btn.ko{background:var(--ko)}.btn.sm{padding:8px 12px;font-size:14px;min-height:44px}
+.btn.asl{background:none;border:1px solid var(--ko);white-space:nowrap}
+.btn:disabled{opacity:.45}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
-.tile{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:110px}
-.tile.ok{border-color:var(--ok)}.tile.ko{border-color:var(--ko)}.tile.da{border-color:var(--warn)}
-.tile .n{font-size:18px;font-weight:700}
-.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:4px}
-.tabs button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 15px;white-space:nowrap;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 13px;text-align:left;min-height:64px}
+.tile .n{font-weight:700;line-height:1.25}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 15px;white-space:nowrap;font-weight:600;min-height:44px}
 .tabs button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .badge{background:var(--ko);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px;margin-left:4px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -38,34 +39,109 @@ textarea{min-height:70px;resize:vertical}
 .tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--mu);white-space:nowrap;display:inline-block;margin:2px 2px 0 0}
 .tag.w{background:#4a3a14;color:var(--warn)}.tag.g{background:#173a25;color:var(--ok)}.tag.r{background:#4a1a1c;color:#ff8a8d}
 .f{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+.ov{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
 .modal{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;width:100%;max-width:460px;max-height:92vh;overflow:auto}
-.modal.wide{max-width:860px}
-@media(min-width:760px){.duo{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}}
-.big{font-size:22px;font-weight:800;margin:0 0 6px}
-.val{font-size:54px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pad button{background:var(--card2);border-radius:14px;font-size:26px;font-weight:700;padding:11px 0}
-.pers{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.pers button{background:var(--card2);border:2px solid var(--line);border-radius:14px;padding:14px 8px;font-weight:700}
-.pers button.on{border-color:var(--ac);background:#3a2418}
-.err{color:var(--ko);min-height:20px;font-weight:600}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:12px 18px;border-radius:12px;z-index:40;max-width:90vw}
+.big{font-size:22px;font-weight:800;margin:0 0 6px;line-height:1.2}
+.val{font-size:44px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
+.err{color:#ff8a8d;min-height:20px;font-weight:600;margin:0 0 6px}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:12px 18px;border-radius:12px;z-index:40;width:max-content;max-width:92vw;text-align:center}
 label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
-.sw{display:flex;gap:6px}.sw button{flex:1;padding:11px;border-radius:12px;background:var(--card2);border:2px solid var(--line);font-weight:700}
-.sw button.si{border-color:var(--ok);background:#173a25}.sw button.no{border-color:var(--ko);background:#4a1a1c}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-.chips button{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:14px}
+.chips button{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;min-height:40px;white-space:nowrap}
 .chips button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.chips.fila{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips.fila::-webkit-scrollbar{display:none}
 .h2{font-size:17px;font-weight:800;margin:4px 0 10px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{color:var(--mu);font-weight:600}
 .hide{display:none!important}
-.semaforo{border-radius:14px;padding:12px 14px;font-weight:700;margin-bottom:12px}
+.semaforo{border-radius:14px;padding:12px 14px;font-weight:700;margin-bottom:12px;background:var(--card)}
 .semaforo.ok{background:#173a25;color:#8ee0aa}.semaforo.ko{background:#4a1a1c;color:#ffb3b5}
+
+/* Le 4 regole delle app Dodi: etichette solo sui problemi, si tocca tutta la riga, niente si sposta (Salva sempre in basso), poche parole. */
+.lista{padding:0;overflow:hidden}
+.lista .h2{padding:12px 14px 0;margin:0 0 4px}
+.riga{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;padding:9px 14px;background:none;text-align:left;border-bottom:1px solid var(--line)}
+.riga:last-child{border-bottom:0}
+.riga>span:first-child{min-width:0;flex:1}.riga>span+*{margin-left:12px;flex:none}
+.riga b{font-weight:700}.riga .sub{display:block}
+.r{color:#ff8a8d!important}.w{color:var(--warn)!important}
+.cerchio{width:28px;height:28px;border-radius:50%;border:2px solid var(--mu);display:grid;place-items:center;font-weight:800;font-style:normal;color:transparent}
+.on .cerchio{background:var(--ok);border-color:var(--ok);color:#fff}
+details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 14px;font-weight:700}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"";width:9px;height:9px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px 12px}
+details[open]>summary::after{transform:rotate(-135deg);margin:4px 4px 0 12px}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.lk{background:none;color:var(--ac);font-weight:700;padding:0 2px;min-height:44px;white-space:nowrap}
+.x{background:var(--card2);border-radius:50%;width:44px;height:44px;flex:none;font-size:18px;margin-left:12px}
+/* tasti in fondo: sempre nello stesso punto */
+.pie{display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px}
+.pie .btn{min-height:54px;padding:0 14px;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pie .btn.chi{font-size:15px;font-weight:600;padding:0 6px}
+.pie.tre{grid-template-columns:118px minmax(0,1fr) minmax(0,1fr)}
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + var(--giu))}
+.barra .pie{max-width:1072px;margin:0 auto}
+.conbarra{padding-bottom:calc(100px + var(--giu))}
+/* finestra: titolo fermo in alto, tasti fermi in basso, scorre solo quello che c'è in mezzo */
+.modal.fin{display:flex;flex-direction:column;padding:0;overflow:hidden;height:var(--alta,620px);max-height:94vh}
+.mt{display:flex;align-items:flex-start;justify-content:space-between;padding:16px 16px 8px 18px}
+.mc{flex:1;min-height:0;overflow:auto;padding:0 18px 12px;overscroll-behavior:contain}
+.mp{padding:8px 14px 14px;border-top:1px solid var(--line)}
+.nomi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:1;min-height:0}
+.nomi button{background:var(--card2);border:1px solid var(--line);border-radius:12px;font-weight:700;padding:0 4px;min-height:44px;overflow:hidden;text-overflow:ellipsis}
+.nomi button.on{border-color:var(--ac)}
+.mc .nomi button{min-height:60px}
+.sino{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:8px;align-items:center;margin-top:10px}
+.sino button{height:46px;border-radius:12px;background:var(--card2);border:2px solid var(--line);font-weight:700}
+.sino button.si{border-color:var(--ok)}.sino button.no{border-color:var(--ko);background:#4a1a1c}
+.fotob{display:flex;align-items:center;justify-content:center;min-height:54px;margin:6px 0 0;border-radius:12px;background:var(--card2);border:1px solid var(--line);color:var(--tx);font-size:16px;font-weight:700;cursor:pointer}
+.fotob input{display:none}
+/* temperature: gli 8 frigo e i tasti nella stessa schermata */
+.temp{display:grid;gap:14px}
+.temp .lista{margin:0}
+.rt{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;width:100%;height:44px;padding:0 14px 0 10px;background:none;text-align:left;border-bottom:1px solid var(--line);border-left:4px solid transparent;scroll-margin:90px 0 390px}
+.rt:last-child{border-bottom:0}
+.rt.sel{background:#3a2418;border-left-color:var(--ac)}
+.rt .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt small{color:var(--mu);font-size:13px;margin-left:8px}
+.rt .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;padding-left:12px;white-space:nowrap}
+.rt .fatta{color:var(--mu);font-weight:600}
+.rt .manca{color:var(--mu)}
+.rt .ko{color:#ff8a8d}
+.pan{position:fixed;left:0;right:0;bottom:0;z-index:10;height:calc(344px + var(--giu));padding:8px 12px calc(10px + var(--giu));background:var(--card);border-top:1px solid var(--line);border-radius:20px 20px 0 0;display:grid;grid-template-rows:44px minmax(0,1fr) 54px;gap:8px}
+.pan.due{grid-template-rows:44px minmax(0,1fr)}
+.capo{display:flex;align-items:center;justify-content:space-between;min-width:0}
+.capo .sub{line-height:1.2}
+.capo b{display:block;font-size:17px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.capo .vp{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:12px}
+.capo .err{margin:0;line-height:1.25}
+.tasti{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tasti button{background:var(--card2);border-radius:12px;font-size:23px;font-weight:700;padding:0}
+.tasti button:active{background:var(--line)}
+.tasti button:disabled{opacity:.4}
+.tasti .due{grid-column:span 2}
+.tasti .av{font-size:18px;border:2px solid var(--ac)}
+.fatto{display:grid;grid-template-rows:minmax(0,1fr) 48px;gap:8px;min-height:0}
+.azioni{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.azioni button,.azioni label{background:var(--card2);border:1px solid var(--line);border-radius:12px;font-size:15px;font-weight:600;padding:0 6px;margin:0;color:var(--tx);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;cursor:pointer;min-width:0}
+.azioni .on{border:2px solid var(--ac)}
+.azioni input{display:none}
+.altro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.altro input{padding:0 12px;height:48px}.altro .btn{height:48px;padding:0 16px}
+.contemp{padding-bottom:calc(360px + var(--giu))}
+.colonne{display:grid;gap:12px}.colonne>*{min-width:0}
+@media(min-width:820px){
+  .temp{grid-template-columns:minmax(0,1fr) 400px;align-items:stretch}
+  .rt{height:clamp(48px,calc((100vh - 176px)/8),64px);scroll-margin:0}
+  .barra .nomi{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .pan{position:static;height:auto;min-height:434px;border:1px solid var(--line);border-radius:var(--r);padding:10px 14px 14px}
+  .contemp{padding-bottom:30px}
+  .colonne{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:start}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+}
+@media(max-width:400px){.top .largo{display:none}}
 #stampa{display:none}
-@keyframes pulse{50%{opacity:.75}}
 @media print{
   body{background:#fff;color:#000}
   #app,.ov,.toast{display:none!important}
@@ -111,26 +187,33 @@ async function api(nome,args={}){
 const fmtOra=ts=>new Intl.DateTimeFormat('it-IT',{timeZone:FUSO,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(ts));
 const fmtG=d=>new Date(d+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
 const num=v=>String(v).replace('.',',');
-function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+function toast(t){document.querySelectorAll('.toast').forEach(e=>e.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
 function oggiISO(){return new Intl.DateTimeFormat('en-CA',{timeZone:FUSO}).format(new Date())}
-const allChips=a=>(a&&a.length)?a.map(x=>`<span class="tag w">${esc(ALL[x]||x)}</span>`).join(''):'<span class="tag">nessuno</span>';
 
 /* ---------- avvio ---------- */
 async function avvio(){
   if(!seg()){S.view='attiva';return render()}
-  try{await carica();S.view='main';if(isAdm()){S.tab='ctrl';S.ctrlGiorno=S.st.giorno}render();setInterval(()=>{if(!S.modal)carica().then(render).catch(()=>{})},60000)}
+  try{await carica();riprendiBozza();S.view='main';if(isAdm()){S.tab='ctrl';S.ctrlGiorno=S.st.giorno;await caricaCtrl().catch(()=>{})}render();setInterval(rinfresca,60000)}
   catch(e){if(S.view!=='attiva'){S.view='errore';S.err=e.message;render()}}
 }
-async function carica(){const [st,at]=await Promise.all([api('haccp_stato',{p_segreto:seg()}),api('haccp_attese',{p_segreto:seg()}).catch(()=>[])]);S.st=st;S.attese=at||[]}
+async function carica(){const [st,at]=await Promise.all([api('haccp_stato',{p_segreto:seg()}),api('haccp_attese',{p_segreto:seg()}).catch(()=>[])]);
+  if(S.st&&S.st.giorno+S.st.fascia!==st.giorno+st.fascia){G={};T.id=undefined} // cambiato giorno: i gradi scritti e non salvati non valgono più
+  S.st=st;S.attese=at||[]}
 async function caricaAll(){if(!S.al)S.al=await api('haccp_allergeni',{p_segreto:seg()})}
+// ogni minuto i dati si aggiornano da soli, ma la schermata non si tocca se qualcuno sta scrivendo o ha una finestra aperta
+function occupato(){const e=document.activeElement;return !!(S.modal||dopoChi||S.occ||T.salvo||(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)))}
+function rinfresca(){if(document.hidden||occupato())return;carica().then(()=>{if(!occupato())render()}).catch(()=>{})}
 
 function render(){
   const a=$('#app');
+  // le parti che scorrono restano dove sono anche se la schermata si ridisegna
+  const tieni=(S.nuova?['.tabs']:['.mc','.tabs']).map(s=>{const e=$(s);return e&&[s,e.scrollTop,e.scrollLeft]}).filter(Boolean);S.nuova=0;
   if(S.view==='carica')a.innerHTML='<div class="wrap"><p class="sub">Carico…</p></div>';
   else if(S.view==='attiva')a.innerHTML=vAttiva();
   else if(S.view==='errore')a.innerHTML=`<div class="wrap"><div class="logo">HACCP <b>Dodi</b></div><p>${esc(S.err)}</p><button class="btn" onclick="location.reload()">Riprova</button></div>`;
   else a.innerHTML=vMain();
   if(S.modal)a.insertAdjacentHTML('beforeend',S.modal());
+  tieni.forEach(([s,t,l])=>{const e=$(s);if(e){e.scrollTop=t;e.scrollLeft=l}});
 }
 
 /* ---------- attivazione (stesso codice di Presenze) ---------- */
@@ -150,231 +233,264 @@ async function attiva(){
   catch(e){$('#aerr').textContent=e.message;b.disabled=false}
 }
 
-/* ---------- chi sta registrando ---------- */
-function chiValido(){return S.chi!==undefined&&Date.now()-S.chiT<600000}
-function vChi(){
-  const pers=S.st.persone.map(p=>`<button class="${S.chi===p.id?'on':''}" onclick="scegliChi('${p.id}')">${esc(p.nome.split(' ')[0])}<div class="sub" style="font-weight:400">${esc(p.nome.split(' ').slice(1).join(' '))}</div></button>`).join('');
-  const tit=isAdm()?`<button class="${S.chi===null?'on':''}" onclick="scegliChi(null)">Titolare</button>`:'';
-  return `<label style="margin-top:0">Chi sta registrando?</label><div class="pers">${tit}${pers}</div>`;
-}
-function vBarraChi(){
-  if(chiValido())return `<div class="card f" style="justify-content:space-between;padding:10px 14px"><span>Stai registrando come <b>${esc(nomeChi())}</b></span><button class="btn sec sm" onclick="S.chi=undefined;render()">Non sono io</button></div>`;
-  return `<div class="card" style="border-color:var(--ac)"><div class="h2" style="margin:0 0 8px">Chi sei? Tocca il tuo nome</div>${vChi().replace('<label style="margin-top:0">Chi sta registrando?</label>','')}</div>`;
-}
-function scegliChi(id){S.chi=id;S.chiT=Date.now();render()}
-function nomeChi(){if(S.chi===null)return 'Titolare';const p=S.st.persone.find(x=>x.id===S.chi);return p?p.nome:''}
-function chiudi(){S.modal=null;render()}
+/* ---------- chi sta registrando: si chiede solo quando si salva, e vale 10 minuti ---------- */
+let dopoChi=null;
+function chiValido(){if(S.chi!==undefined&&Date.now()-S.chiT<600000)return true;S.chi=isAdm()?null:undefined;return isAdm()}
+function nomeCorto(p){const [n,...c]=p.nome.split(' ');return c.length&&S.st.persone.filter(x=>x.nome.split(' ')[0]===n).length>1?n+' '+c[0][0]+'.':n}
+function nomeChi(){if(S.chi===null)return 'Titolare';const p=S.st.persone.find(x=>x.id===S.chi);return p?nomeCorto(p):''}
+function vNomi(){return `<div class="nomi">${isAdm()?`<button class="${S.chi===null?'on':''}" onclick="chiSono(null)">Titolare</button>`:''}${S.st.persone.map(p=>`<button class="${S.chi===p.id?'on':''}" onclick="chiSono('${p.id}')">${esc(nomeCorto(p))}</button>`).join('')}</div>`}
+function vPers(){return `<button class="btn sec chi" onclick="cambiaChi()">👤 ${chiValido()?esc(nomeChi()):'Chi sei?'}</button>`}
+function cambiaChi(){dopoChi=()=>{};render()}
+function annullaChi(){dopoChi=null;render()}
+function chiSono(id){S.chi=id;S.chiT=Date.now();const f=dopoChi;dopoChi=null;render();if(f)f()}
+function conChi(f){if(chiValido())return f();dopoChi=f;render()}
+// un salvataggio alla volta: finché il server non risponde i tasti in fondo restano spenti
+async function fai(f){if(S.occ)return;S.occ=1;S.merr='';document.querySelectorAll('.pie .btn').forEach(b=>b.disabled=true);
+  try{await f();S.occ=0}catch(e){S.occ=0;S.merr=e.message;render();if(!S.modal)toast(e.message)}}
+
+/* ---------- finestre ---------- */
+function apri(f){S.modal=f;S.merr='';dopoChi=null;S.nuova=1;render()}
+function chiudi(){S.modal=null;S.merr='';dopoChi=null;render()}
+function errore(t){S.merr=t;const e=$('#merr');if(e)e.textContent=t}
+// titolo fermo in alto, tasti fermi in basso; «Chi registra?» prende il posto del contenuto, non apre un'altra finestra
+function finestra(o){const c=dopoChi;
+  return `<div class="ov"><div class="modal fin" style="--alta:${o.alta||620}px"><div class="mt"><div><div class="big">${c?'Chi registra?':o.t}</div>${c||!o.sub?'':`<div class="sub">${o.sub}</div>`}</div><button class="x" aria-label="Chiudi" onclick="${c?'annullaChi()':'chiudi()'}">✕</button></div>
+    <div class="mc">${c?vNomi():o.corpo}</div>
+    <div class="mp"><p class="err" id="merr">${c?'':esc(S.merr||'')}</p>${c?'<div class="pie"><button class="btn sec" onclick="annullaChi()">Indietro</button><span></span></div>':o.tasti}</div></div></div>`}
 
 /* ---------- pagina principale ---------- */
 function vMain(){
-  const st=S.st,c=st.controllo,np=c.problemi.length;
+  const st=S.st,c=st.controllo,np=c.problemi.length-(c.attivita===false?1:0);
   const tabs=[['temp','🌡 Temperature'],['etic','🏷 Etichette'],['pul','🧽 Pulizie'],['merci','📦 Merci'],['all','⚠ Allergeni']];
   if(isAdm()){tabs.unshift(['ctrl','✅ Controllo'+(np?`<span class="badge">${np}</span>`:'')]);tabs.push(['rep','📄 Report'],['imp','⚙ Impostazioni'])}
   if(S.tab==='asl')return vAsl();
   const body={temp:vTemp,etic:vEtic,pul:vPul,merci:vMerci,all:vAll,ctrl:vCtrl,rep:vRep,imp:vImp}[S.tab]();
-  return `<div class="wrap">
-    <div class="top"><div><div class="logo">HACCP <b>Dodi</b></div><div class="sub">${esc(fmtG(st.giorno))} · ${st.fasce.length>1?'turno '+esc(st.fascia):'controllo giornaliero'}</div></div>
-    <div class="f"><button class="btn ko sm" onclick="apriAsl()">🚨 Controllo ASL</button><button class="btn sec sm" onclick="aggiorna()">Aggiorna</button></div></div>
+  return `<div class="wrap ${S.tab==='temp'?'contemp':S.tab==='pul'?'conbarra':''}">
+    <div class="top"><div><div class="logo">HACCP <b>Dodi</b></div><div class="sub">${esc(new Date(st.giorno+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'long'}))}${st.fasce.length>1?' · '+esc(st.fascia):''}</div></div>
+    <div class="f"><button class="btn asl sm" onclick="apriAsl()">🚨 <span class="largo">Controllo </span>ASL</button><button class="btn sec sm" aria-label="Aggiorna" onclick="aggiorna()">↻</button></div></div>
     ${vPromemoria()}
-    ${['ctrl','rep','imp'].includes(S.tab)?'':vBarraChi()}
     <div class="tabs">${tabs.map(([k,t])=>`<button class="${S.tab===k?'on':''}" onclick="vai('${k}')">${t}</button>`).join('')}</div>
     ${body}</div>`;
 }
-async function vai(t){S.tab=t;render();
+async function vai(t){dopoChi=null;S.tab=t;window.scrollTo(0,0);if(t==='ctrl'&&!S.ctrlGiorno)S.ctrlGiorno=S.st.giorno;render();
   try{if(t==='all'||t==='imp')await caricaAll();if(t==='imp')S.imp=await api('haccp_adm_impostazioni',{p_segreto:seg()});
-      if(t==='ctrl'&&!S.ctrlGiorno)S.ctrlGiorno=S.st.giorno;render()}catch(e){toast(e.message)}}
-async function aggiorna(){try{await carica();S.al=null;if(S.tab==='all'||S.tab==='imp')await caricaAll();if(S.tab==='imp')S.imp=await api('haccp_adm_impostazioni',{p_segreto:seg()});render();toast('Aggiornato')}catch(e){toast(e.message)}}
+      if(t==='ctrl')await caricaCtrl();if(S.tab===t&&!occupato())render()}catch(e){toast(e.message)}}
+async function aggiorna(){try{await carica();S.al=null;S.ver=null;if(S.tab==='all'||S.tab==='imp')await caricaAll();if(S.tab==='imp')S.imp=await api('haccp_adm_impostazioni',{p_segreto:seg()});if(S.tab==='ctrl')await caricaCtrl();render();toast('Aggiornato')}catch(e){toast(e.message)}}
 
+const oraOggi=()=>+new Intl.DateTimeFormat('en-GB',{timeZone:FUSO,hour:'2-digit',hour12:false}).format(new Date());
+// striscia rossa solo se manca qualcosa, e non dove si vede già
 function vPromemoria(){
-  const st=S.st,h=+new Intl.DateTimeFormat('en-GB',{timeZone:FUSO,hour:'2-digit',hour12:false}).format(new Date());
-  const f=st.fascia;if(!st.fasce.includes(f))return '';
-  if((f==='pranzo'&&h<12)||(f==='cena'&&h<19))return '';
-  const manca=st.attrezzature.filter(a=>!a.letture.some(x=>x.fascia===f));
-  if(!manca.length)return '';
-  return `<button class="semaforo ko" style="width:100%;text-align:left;animation:pulse 1.6s infinite" onclick="vai('temp')">⚠ ${manca.length===1?'Manca 1 temperatura':'Mancano '+manca.length+' temperature'} del turno di ${f}: ${esc(manca.map(a=>a.nome).join(', '))}. Tocca qui.</button>`;
+  if(!['etic','pul','merci','all'].includes(S.tab))return '';
+  const st=S.st,f=st.fascia,scritte=Object.keys(G).length;
+  const riga=t=>`<button class="semaforo ko" style="display:block;width:100%;text-align:left" onclick="vai('temp')">⚠ ${t}</button>`;
+  if(scritte)return riga(scritte===1?'1 temperatura scritta e non salvata':scritte+' temperature scritte e non salvate');
+  if(!st.fasce.includes(f)||(f==='pranzo'&&oraOggi()<12)||(f==='cena'&&oraOggi()<19))return '';
+  const n=st.attrezzature.filter(manca).length;
+  return n?riga(n===1?'Manca 1 temperatura di oggi':`Mancano ${n} temperature di oggi`):'';
 }
 /* ---------- FOTO ---------- */
 let FOTO=[];
-function vFoto(t){return `<label class="btn sec" style="display:block;text-align:center;margin-top:10px;font-size:17px;padding:14px;cursor:pointer">📷 ${t||'Fai una foto (facoltativa)'}<input type="file" accept="image/*" capture="environment" multiple onchange="prendiFoto(this)" style="display:none"></label><div class="sub" id="nfoto" style="text-align:center">${FOTO.length?FOTO.length+' foto pronte ✓':''}</div>`}
+function tastoFoto(testo,lista,cls){return `<label class="${cls}">📷 <span data-t="${esc(testo)}">&nbsp;${esc(testo)}${lista.length?' ('+lista.length+')':''}</span><input type="file" accept="image/*" capture="environment" multiple onchange="prendiFoto(this)"></label>`}
 async function prendiFoto(inp){
-  for(const f of [...inp.files].slice(0,4-FOTO.length)){
-    const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(f)});
+  const lista=S.modal?FOTO:G[T.id]?(G[T.id].foto=G[T.id].foto||[]):[];
+  for(const f of [...inp.files].slice(0,4-lista.length)){
+    try{const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(f)});
     const k=Math.min(1,1400/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-    c.getContext('2d').drawImage(img,0,0,c.width,c.height);FOTO.push(c.toDataURL('image/jpeg',0.7).split(',')[1]);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);lista.push(c.toDataURL('image/jpeg',0.7).split(',')[1])}catch(e){toast('Foto non leggibile: riprova')}
   }
-  const n=$('#nfoto');if(n)n.textContent=FOTO.length+' foto pronte';
+  inp.value='';const n=inp.parentNode&&inp.parentNode.querySelector('span');if(n)n.textContent=' '+n.dataset.t+(lista.length?' ('+lista.length+')':'');
 }
-async function caricaFoto(tipo,id){let ko=0;for(const b of FOTO){try{await api('haccp_foto_aggiungi',{p_segreto:seg(),p_tipo:tipo,p_rif:id,p_base64:b})}catch(e){ko++}}FOTO=[];if(ko)toast(ko+' foto non salvate: riprova')}
+async function caricaFoto(tipo,id,lista){let ko=0;for(const b of lista){try{await api('haccp_foto_aggiungi',{p_segreto:seg(),p_tipo:tipo,p_rif:id,p_base64:b})}catch(e){ko++}}if(ko)toast(ko+' foto non salvate: riprova')}
 async function vediFoto(tipo,id){try{const l=await api('haccp_foto_vedi',{p_segreto:seg(),p_tipo:tipo,p_rif:id});
-  S.modal=()=>`<div class="ov" onclick="if(event.target===this)chiudi()"><div class="modal">${l.map(f=>`<img src="data:image/jpeg;base64,${f.jpeg}" style="width:100%;border-radius:12px;margin-bottom:8px">`).join('')||'<p>Nessuna foto</p>'}<button class="btn sec" style="width:100%" onclick="chiudi()">Chiudi</button></div></div>`;render()}catch(e){toast(e.message)}}
+  apri(()=>`<div class="ov" onclick="if(event.target===this)chiudi()"><div class="modal">${l.map(f=>`<img src="data:image/jpeg;base64,${f.jpeg}" style="width:100%;border-radius:12px;margin-bottom:8px">`).join('')||'<p>Nessuna foto</p>'}<button class="btn sec" style="width:100%" onclick="chiudi()">Chiudi</button></div></div>`)}catch(e){toast(e.message)}}
 
-/* ---------- TEMPERATURE ---------- */
+/* ---------- TEMPERATURE: tutti i frigo in una schermata, un solo Salva ---------- */
+// G = gradi scritti e non ancora salvati, per attrezzatura: {v testo, visto, az cosa avete fatto, txt, foto}
+// T = riga scelta: id, modo (tasti | azione), nuovo (il primo numero riscrive), err, salvo (avanzamento)
+let G={},T={id:undefined,modo:'tasti',nuovo:true,err:'',salvo:null};
+const AZ_BREVI=['Spostati i prodotti','Regolato il termostato','Porta aperta: richiusa','Chiamato il tecnico','Prodotti buttati'];
+const att=id=>S.st.attrezzature.find(a=>a.id===id);
+const lettura=a=>a.letture.filter(x=>x.fascia===S.st.fascia).pop();
+const manca=a=>!lettura(a);
+const gradi=v=>parseFloat(String(v).replace(',','.'));
+const strano=v=>{const n=gradi(v);return isNaN(n)||n<-40||n>40};
+const fuori=(a,v)=>gradi(v)<a.t_min||gradi(v)>a.t_max;
+function tieniBozza(){const o={};for(const k in G)o[k]={v:G[k].v,visto:G[k].visto,az:G[k].az,txt:G[k].txt};mem.set('haccp_bozza',Object.keys(o).length?JSON.stringify({k:S.st.giorno+S.st.fascia,o}):null)}
+function riprendiBozza(){try{const b=JSON.parse(mem.get('haccp_bozza')||'null');if(b&&b.k===S.st.giorno+S.st.fascia)for(const k in b.o)if(att(k))G[k]=b.o[k]}catch(e){}}
+function prossima(){const l=S.st.attrezzature,i=l.findIndex(a=>a.id===T.id);return [...l.slice(i+1),...l.slice(0,Math.max(i,0))].find(a=>manca(a)&&!G[a.id])}
+
 function vTemp(){
   const st=S.st;
-  const tiles=st.attrezzature.map(a=>{
-    const lt=st.fasce.map(f=>{const l=a.letture.filter(x=>x.fascia===f).pop();
-      return l?`<div><span class="tag ${l.conforme?'g':'r'}">${f}: ${num(l.valore)} °C · ${l.ora}</span></div>`:`<div><span class="tag w">${f}: da fare</span></div>`}).join('');
-    const corr=a.letture.filter(x=>x.fascia===st.fascia).pop();
-    const cls=!corr?'da':corr.conforme?'ok':'ko';
-    return `<button class="tile ${cls}" onclick="apriTemp('${a.id}')"><div class="n">${esc(a.nome)}</div>
-      <div class="sub">${esc(a.tipo)}${a.zona?' · '+esc(a.zona):''} · ${num(a.t_min)}/${num(a.t_max)} °C</div>${lt}</button>`}).join('');
-  const fatte=st.attrezzature.filter(a=>a.letture.some(x=>x.fascia===st.fascia)).length;
-  return `<div class="card"><div class="h2">Temperature ${st.fasce.length>1?'del turno di '+esc(st.fascia):'di oggi'}: ${fatte} su ${st.attrezzature.length}</div>
-    <div class="sub">Premi «Inizia il giro»: l'app ti porta da un frigo all'altro. Leggi il termometro, scrivi i gradi, Salva.</div>
-    ${fatte<st.attrezzature.length?`<button class="btn" style="width:100%;margin-top:10px;font-size:18px;padding:16px" onclick="apriTemp('${st.attrezzature.find(a=>!a.letture.some(x=>x.fascia===st.fascia)).id}')">▶ Inizia il giro (${st.attrezzature.length-fatte} da fare)</button>`:'<div class="tag g" style="margin-top:8px">Giro completato ✓</div>'}</div>
-    <div class="grid">${tiles}</div>`;
+  if(T.id===undefined||(T.id&&!att(T.id))){const p=st.attrezzature.find(a=>manca(a)&&!G[a.id]);T.id=p?p.id:null}
+  const righe=st.attrezzature.map(a=>{const l=lettura(a),g=G[a.id];let v='–',c='manca',s=`da ${num(a.t_min)} a ${num(a.t_max)}`;
+    if(g){v=esc(g.v)+'°';c='';if(g.visto&&(strano(g.v)||fuori(a,g.v))){c='ko';if(g.az)s=esc(g.az)}}
+    else if(l){v=num(l.valore)+'°';c=l.conforme?'fatta':'ko';if(!l.conforme&&l.azione)s=esc(l.azione)}
+    return `<button class="rt${T.id===a.id?' sel':''}" onclick="scegliRiga('${a.id}')"><span class="n"><b>${esc(a.nome)}</b><small>${s}</small></span><span class="v ${c}">${v}</span></button>`}).join('');
+  return `<div class="temp"><div class="card lista">${righe}</div>${vPan()}</div>`;
 }
-let T={id:null,v:''};
-function apriTemp(id){T={id,v:''};FOTO=[];S.modal=mTemp;render()}
-function mTemp(){
-  const a=S.st.attrezzature.find(x=>x.id===T.id);const v=parseFloat(T.v.replace(',','.'));
-  const ha=T.v!==''&&T.v!=='-'&&!isNaN(v);const fuori=ha&&(v<a.t_min||v>a.t_max);
-  const tasti=['1','2','3','4','5','6','7','8','9','−','0',','].map(k=>`<button onclick="tTasto('${k}')">${k}</button>`).join('');
-  return `<div class="ov"><div class="modal ${chiValido()?'':'wide'}"><div class="big">${esc(a.nome)}</div><div class="sub">Limiti ${num(a.t_min)} / ${num(a.t_max)} °C · ${S.st.attrezzature.filter(x=>x.letture.some(l=>l.fascia===S.st.fascia)).length+1} di ${S.st.attrezzature.length}</div>
-    <div class="${chiValido()?'':'duo'}"><div>${chiValido()?`<div class="sub" style="margin-top:8px">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="S.chi=undefined;render();return false" style="color:var(--ac)">cambia</a></div>`:vChi()}</div><div>
-    <div class="val" style="color:${!ha?'var(--mu)':fuori?'var(--ko)':'var(--ok)'}">${T.v===''?'—':esc(T.v)} °C</div>
-    <div class="pad">${tasti}</div>
-    <div class="f" style="margin-top:8px"><button class="btn sec sm" onclick="T.v=T.v.slice(0,-1);render()">⌫ Cancella</button></div>
-    ${fuori?`<label>Fuori dai limiti: cosa avete fatto?</label><div class="chips">${AZIONI.map((x,i)=>`<button onclick="$('#az').value=AZIONI[${i}]">${esc(x)}</button>`).join('')}</div><textarea id="az" placeholder="Scrivi l'azione correttiva"></textarea>${vFoto()}`:''}
-    <p class="err" id="merr"></p>
-    <div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" id="mbtn" onclick="salvaTemp()" ${ha?'':'disabled'}>Salva</button></div>
-  </div></div></div></div>`;
+function vPan(){
+  if(dopoChi)return `<div class="pan due"><div class="capo"><b>Chi registra?</b><button class="lk" onclick="annullaChi()">Indietro</button></div>${vNomi()}</div>`;
+  const a=T.id&&att(T.id),g=a&&G[a.id],n=Object.keys(G).length;
+  const pie=`<div class="pie">${vPers()}<button class="btn" id="mbtn" onclick="salvaTemp()" ${n&&!T.salvo?'':'disabled'}>${T.salvo?`Salvo ${T.salvo}…`:n>1?`Salva ${n} temperature`:'Salva'}</button></div>`;
+  if(T.modo==='azione'&&g)return `<div class="pan"><div class="capo"><div><b class="r">${esc(g.v)}° è fuori limite</b><div class="sub">Cosa avete fatto?</div></div><button class="lk" onclick="scegliRiga('${a.id}')">Correggi i gradi</button></div>
+    <div class="fatto"><div class="azioni">${AZIONI.map((x,i)=>`<button class="${g.az===x?'on':''}" onclick="scegliAz(${i})">${esc(AZ_BREVI[i])}</button>`).join('')}${tastoFoto('Foto',g.foto||[],'')}</div>
+    <div class="altro"><input id="az" placeholder="${T.err?esc(T.err):'Altro: scrivilo qui'}" value="${esc(g.txt||'')}" oninput="G[T.id].txt=this.value" onkeydown="if(event.key==='Enter')avanti()"><button class="btn sec" onclick="avanti()">Avanti</button></div></div>${pie}</div>`;
+  const capo=T.err?`<span class="err">${esc(T.err)}</span>`:a?`<b>${esc(a.nome)}</b><span class="vp">${g?esc(g.v)+'°':''}</span>`:`<span class="sub">${S.st.attrezzature.some(manca)?'Tocca un frigo.':'Temperature di oggi fatte. Per rifarne una tocca la riga.'}</span>`;
+  const off=a&&!T.salvo?'':'disabled',k=(t,c)=>`<button ${off} class="${c||''}" onclick="tasto('${t}')">${t}</button>`;
+  return `<div class="pan"><div class="capo">${capo}</div>
+    <div class="tasti">${k('1')}${k('2')}${k('3')}${k('⌫')}${k('4')}${k('5')}${k('6')}${k('−')}${k('7')}${k('8')}${k('9')}${k(',')}${k('0','due')}<button ${off} class="due av" onclick="avanti()">${a&&!prossima()&&(n>1||g)?'Fine':'Avanti'}</button></div>${pie}</div>`;
 }
-function tTasto(k){if(k==='−'){T.v=T.v.startsWith('-')?T.v.slice(1):'-'+T.v}else if(k===','){if(!T.v.includes(','))T.v=(T.v===''||T.v==='-'?T.v+'0':T.v)+','}else if(T.v.replace('-','').replace(',','').length<4)T.v+=k;
-  const az=$('#az')?$('#az').value:'';render();if($('#az'))$('#az').value=az}
-async function salvaTemp(){
-  if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
-  const b=$('#mbtn');b.disabled=true;
-  try{const r=await api('haccp_temperatura',{p_segreto:seg(),p_attrezzatura:T.id,p_valore:parseFloat(T.v.replace(',','.')),p_dipendente:S.chi,p_azione:$('#az')?$('#az').value:null});
-    if(FOTO.length)await caricaFoto('temperatura',r.id);S.chiT=Date.now();S.modal=null;await carica();const nx=S.st.attrezzature.find(a=>!a.letture.some(x=>x.fascia===S.st.fascia));if(nx&&r.conforme){apriTemp(nx.id)}else render();toast(r.conforme?'Temperatura salvata ✓':'Salvata come NON conforme: il titolare viene avvisato')}
-  catch(e){$('#merr').textContent=e.message;b.disabled=false}
+function mostraRiga(){const e=$('.rt.sel');if(e)e.scrollIntoView({block:'nearest'})}
+function scegliRiga(id){if(T.salvo)return;if(T.id&&G[T.id])G[T.id].visto=true;T.id=id;T.modo='tasti';T.nuovo=true;T.err='';dopoChi=null;tieniBozza();render();mostraRiga()}
+function tasto(k){
+  const a=T.id&&att(T.id);if(!a||T.salvo)return;T.err='';
+  let v=G[a.id]?G[a.id].v:'';if(T.nuovo&&k!=='⌫'&&k!=='−')v='';T.nuovo=false;
+  if(k==='⌫')v=v.slice(0,-1);
+  else if(k==='−')v=v[0]==='-'?v.slice(1):'-'+v;
+  else if(k===','){if(!v.includes(','))v=(v===''?(a.t_max<0?'-0':'0'):v==='-'?'-0':v)+','}
+  else{if(v===''&&a.t_max<0)v='-'; // nei freezer il meno lo mette l'app
+    const [i,d]=v.replace('-','').split(',');if(d!==undefined?d.length>=1:i.length>=2)return;v=(d===undefined&&i==='0'?v.replace('0',''):v)+k}
+  if(v===''||v==='-'&&k==='⌫')delete G[a.id];else G[a.id]={v}; // cambiati i gradi, l'azione di prima non vale più
+  tieniBozza();render();
 }
+function avanti(){
+  const a=T.id&&att(T.id),g=a&&G[a.id];if(!a||T.salvo)return;
+  if(T.modo==='azione'){const t=(g.txt||'').trim();if(t)g.az=t;if(!g.az){T.err='Scrivi cosa avete fatto';return render()}}
+  else if(g){g.visto=true;if(strano(g.v)){T.err='Controlla i gradi: da −40 a 40.';return render()}if(fuori(a,g.v)&&!g.az){T.modo='azione';T.err='';return render()}}
+  const p=prossima();
+  if(p)scegliRiga(p.id);else if(Object.keys(G).length)salvaTemp();else{T.err='Scrivi i gradi.';render()}
+}
+function scegliAz(i){const g=G[T.id];if(!g)return;g.az=AZIONI[i];g.txt='';avanti()}
+function salvaTemp(){
+  if(T.salvo)return;
+  const l=S.st.attrezzature.filter(a=>G[a.id]);if(!l.length)return;
+  if(T.modo==='azione'&&G[T.id]&&(G[T.id].txt||'').trim())G[T.id].az=G[T.id].txt.trim();
+  for(const a of l){const g=G[a.id];g.visto=true;
+    if(strano(g.v)){T.id=a.id;T.modo='tasti';T.nuovo=true;T.err='Controlla i gradi: da −40 a 40.';render();return mostraRiga()}
+    if(fuori(a,g.v)&&!g.az){T.id=a.id;T.modo='azione';T.err='';render();return mostraRiga()}}
+  conChi(async()=>{
+    let n=0,fatte=0,rosse=0,err='';T.err='';
+    for(const a of l){const g=G[a.id];T.salvo=(++n)+' di '+l.length;render();
+      try{const r=await api('haccp_temperatura',{p_segreto:seg(),p_attrezzatura:a.id,p_valore:gradi(g.v),p_dipendente:S.chi,p_azione:g.az||null});
+        if(g.foto&&g.foto.length)await caricaFoto('temperatura',r.id,g.foto);
+        delete G[a.id];tieniBozza();fatte++;if(!r.conforme)rosse++}
+      catch(e){err=e.message;break}} // quelle non salvate restano scritte: si riprova con Salva
+    T.salvo=null;T.modo='tasti';T.nuovo=true;if(fatte)S.chiT=Date.now();
+    await carica().catch(()=>{});T.id=undefined;if(err)T.err=err;render();mostraRiga();
+    if(fatte)toast((fatte===1?'1 temperatura salvata ✓':fatte+' temperature salvate ✓')+(rosse?' · fuori limite: il titolare viene avvisato':''));
+  });
+}
+document.addEventListener('keydown',e=>{ // tastiera vera, dove c'è
+  if(S.view!=='main'||S.tab!=='temp'||S.modal||dopoChi||T.modo!=='tasti'||e.ctrlKey||e.metaKey||e.altKey||(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))return;
+  const k=/^[0-9]$/.test(e.key)?e.key:e.key===','||e.key==='.'?',':e.key==='-'?'−':e.key==='Backspace'?'⌫':'';
+  if(k){e.preventDefault();tasto(k)}else if(e.key==='Enter'){e.preventDefault();avanti()}
+});
 
 /* ---------- ETICHETTE ---------- */
+const durata=p=>p.durata_ore<24?p.durata_ore+(p.durata_ore===1?' ora':' ore'):p.durata_ore===24?'1 giorno':num(+(p.durata_ore/24).toFixed(1))+' giorni';
+const elencoAll=l=>(l||[]).map(x=>ALL[x]||x).join(', ');
 function vEtic(){
-  const st=S.st,ora=Date.now();
-  const prep=st.preparazioni.map(p=>`<button class="tile" data-n="${esc(p.nome.toLowerCase())}" onclick="apriEtic('${p.id}')"><div class="n">${esc(p.nome)}</div><div class="sub">dura ${p.durata_ore>=24?(p.durata_ore/24)+' giorni':p.durata_ore+' ore'} · ${esc(p.conservazione)}</div></button>`).join('');
-  const lotti=st.lotti.map(l=>{const ms=new Date(l.scade)-ora;const cls=ms<0?'r':ms<12*3600e3?'w':'g';
-    return `<div class="row"><div><b>${esc(l.nome)}</b> <span class="tag">${esc(l.codice)}</span>${l.quantita?` <span class="sub">${esc(l.quantita)}</span>`:''}
-      <div class="sub">fatto ${fmtOra(l.prodotto)} da ${esc(l.chi||'Titolare')}${l.lotto?' · lotto '+esc(l.lotto):''}</div><span class="tag ${cls}">${ms<0?'SCADUTO':'scade'} ${fmtOra(l.scade)}</span></div>
-      <div class="f"><button class="btn sec sm" onclick="ristampa(${l.id})">Vedi</button><button class="btn ok sm" onclick="apriChiudi(${l.id},'finito')">Finito</button><button class="btn ko sm" onclick="apriChiudi(${l.id},'buttato')">Buttato</button></div></div>`}).join('');
-  return `<div class="card"><div class="h2">In frigo adesso (${st.lotti.length})</div>${lotti||'<div class="sub">Nessuna preparazione aperta.</div>'}</div>
-    <div class="card"><div class="h2">Preparazione fatta · nuova etichetta</div><div class="sub">Tocca cosa avete preparato, scrivi la quantità e quando l'avete fatta: l'app calcola la scadenza e ti dice cosa scrivere sul contenitore.</div>
-      <input id="pcerca" placeholder="🔍 Cerca (es. 4 formaggi, salsiccia…)" oninput="cercaPrep(this.value)" style="margin-top:10px">
-      ${isAdm()?`<button class="btn sec sm" style="margin-top:8px" onclick="nuovaPrep()">+ Aggiungi una preparazione che manca</button>`:`<div class="sub" style="margin-top:6px">Manca qualcosa? Dillo al titolare: la aggiunge lui.</div>`}</div>
-    <div class="grid" id="pgrid">${prep}</div>`;
+  const st=S.st,ora=Date.now(),q=(S.pq||'').toLowerCase().trim();
+  const lotti=st.lotti.map(l=>{const ms=new Date(l.scade)-ora,h=Math.floor(ms/3600e3);
+    const s=ms<0?['r','scaduta '+fmtOra(l.scade)]:ms<12*3600e3?['w','scade fra '+(h<1?'meno di un\'ora':h===1?'1 ora':h+' ore')]:['','scade '+fmtOra(l.scade)];
+    return `<button class="riga" onclick="apriLotto(${l.id})"><span><b>${esc(l.nome)}</b><span class="sub ${s[0]}">${s[1]}</span></span><span class="sub">${esc(l.quantita||'')}</span></button>`}).join('');
+  const prep=st.preparazioni.map(p=>`<button class="tile${q&&!p.nome.toLowerCase().includes(q)?' hide':''}" data-n="${esc(p.nome.toLowerCase())}" onclick="apriEtic('${p.id}')"><div class="n">${esc(p.nome)}</div><div class="sub">${durata(p)}</div></button>`).join('');
+  return `<div class="colonne"><div class="card lista"><div class="h2">In frigo (${st.lotti.length})</div>${lotti||'<div class="sub" style="padding:0 14px 14px">Nessuna preparazione aperta.</div>'}</div>
+    <div><div class="h2">Nuova etichetta: cosa avete preparato?</div>
+      <input id="pcerca" placeholder="🔍 Cerca" value="${esc(S.pq||'')}" oninput="cercaPrep(this.value)" style="margin-bottom:10px">
+      <div class="grid" id="pgrid">${prep}</div>
+      <p class="sub ${q&&!st.preparazioni.some(p=>p.nome.toLowerCase().includes(q))?'':'hide'}" id="pniente">Non c'è. ${isAdm()?'Aggiungila qui sotto.':'Dillo al titolare: la aggiunge lui.'}</p>
+      ${isAdm()?`<button class="btn sec" style="width:100%;margin-top:10px" onclick="nuovaPrep()">+ Aggiungi una preparazione</button>`:''}</div></div>`;
 }
-function cercaPrep(q){q=q.toLowerCase().trim();document.querySelectorAll('#pgrid .tile').forEach(t=>t.classList.toggle('hide',!!q&&!t.dataset.n.includes(q)))}
-async function nuovaPrep(){try{await caricaAll();S.imp=S.imp||await api('haccp_adm_impostazioni',{p_segreto:seg()});ED={tipo:'preparazione',o:{conservazione:'frigo 0/+4 °C',da_verificare:true},all:[]};S.modal=mEdit;render()}catch(e){toast(e.message)}}
+function cercaPrep(v){S.pq=v;const q=v.toLowerCase().trim();let n=0;document.querySelectorAll('#pgrid .tile').forEach(t=>{const via=!!q&&!t.dataset.n.includes(q);t.classList.toggle('hide',via);if(!via)n++});$('#pniente').classList.toggle('hide',n>0)}
+async function nuovaPrep(){try{await caricaAll();S.imp=S.imp||await api('haccp_adm_impostazioni',{p_segreto:seg()});ED={tipo:'preparazione',o:{conservazione:'frigo 0/+4 °C',da_verificare:true},all:[]};apri(mEdit)}catch(e){toast(e.message)}}
 function oraLocaleInput(d){const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,16)}
 let E={id:null};
-function apriEtic(id){E={id,qta:'',lotto:'',quando:oraLocaleInput(new Date())};S.modal=mEtic;render()}
+function apriEtic(id){E={id,qta:'',lotto:'',quando:oraLocaleInput(new Date())};apri(mEtic)}
 function scadPrev(){const p=S.st.preparazioni.find(x=>x.id===E.id),v=$('#pquando')&&$('#pquando').value;if(!p||!v)return;E.quando=v;const s=new Date(new Date(v).getTime()+p.durata_ore*3600e3);$('#pscad').textContent=fmtOra(s.toISOString())}
 function mEtic(){const p=S.st.preparazioni.find(x=>x.id===E.id);
-  return `<div class="ov"><div class="modal"><div class="big">${esc(p.nome)}</div><div class="sub">${esc(p.conservazione)} · allergeni: ${allChips(p.allergeni)}</div>
-    ${chiValido()?`<div class="sub" style="margin-top:8px">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="S.chi=undefined;render();return false" style="color:var(--ac)">cambia</a></div>`:vChi()}
-    <label>Quantità (obbligatoria)</label><input id="qta" value="${esc(E.qta||'')}" oninput="E.qta=this.value" placeholder="es. 2 vaschette, 1 kg, 30 panetti">
-    <label>Lotto (facoltativo)</label><input id="plotto" value="${esc(E.lotto||'')}" oninput="E.lotto=this.value" placeholder="lotto del prodotto usato, es. dalla confezione">
-    <label>Data e ora di produzione</label><input id="pquando" type="datetime-local" value="${E.quando}" max="${oraLocaleInput(new Date())}" onchange="scadPrev()">
-    <div class="sub" style="margin-top:4px">Lascia così se l'hai fatta adesso. Scade: <b id="pscad" style="color:var(--warn)">${fmtOra(new Date(new Date(E.quando).getTime()+p.durata_ore*3600e3).toISOString())}</b></div>
-    <p class="err" id="merr"></p>
-    <div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" id="mbtn" onclick="salvaEtic()">Crea etichetta</button></div></div></div>`}
-async function salvaEtic(){
-  if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
-  const q=$('#qta').value.trim(),v=$('#pquando').value;
-  if(!q){$('#merr').textContent='Scrivi la quantità.';return}
-  if(!v){$('#merr').textContent='Scegli data e ora di produzione.';return}
-  const b=$('#mbtn');b.disabled=true;
-  try{const l=await api('haccp_preparazione_fatta',{p_segreto:seg(),p_preparazione:E.id,p_dipendente:S.chi,p_quantita:q,p_prodotto:new Date(v).toISOString(),p_lotto:$('#plotto').value.trim()||null});
-    S.chiT=Date.now();await carica();mostraEtichetta(l)}
-  catch(e){$('#merr').textContent=e.message;b.disabled=false}
+  return finestra({t:esc(p.nome),sub:esc(p.conservazione),alta:560,
+    corpo:`<label>Quantità</label><input id="qta" value="${esc(E.qta||'')}" oninput="E.qta=this.value" placeholder="es. 2 vaschette, 1 kg, 30 panetti">
+    <label>Fatta il</label><input id="pquando" type="datetime-local" value="${E.quando}" max="${oraLocaleInput(new Date())}" onchange="scadPrev()">
+    <div style="margin-top:8px">Scade <b id="pscad" class="w">${fmtOra(new Date(new Date(E.quando).getTime()+p.durata_ore*3600e3).toISOString())}</b></div>
+    <label style="margin-top:16px">Lotto del prodotto usato (facoltativo)</label><input id="plotto" value="${esc(E.lotto||'')}" oninput="E.lotto=this.value" placeholder="dalla confezione">
+    <div class="sub" style="margin-top:14px">Allergeni: ${elencoAll(p.allergeni)||'nessuno'}</div>`,
+    tasti:`<div class="pie">${vPers()}<button class="btn" onclick="salvaEtic()">Crea etichetta</button></div>`})}
+function salvaEtic(){
+  if(!(E.qta||'').trim())return errore('Scrivi la quantità.');
+  if(!E.quando)return errore('Scegli data e ora.');
+  conChi(()=>fai(async()=>{
+    const l=await api('haccp_preparazione_fatta',{p_segreto:seg(),p_preparazione:E.id,p_dipendente:S.chi,p_quantita:E.qta.trim(),p_prodotto:new Date(E.quando).toISOString(),p_lotto:(E.lotto||'').trim()||null});
+    S.chiT=Date.now();S.pq='';await carica();S._l=l;apri(mFatta)}));
 }
-function ristampa(id){const l=S.st.lotti.find(x=>x.id===id);if(l)mostraEtichetta(l)}
-function mostraEtichetta(l){S.modal=()=>`<div class="ov"><div class="modal"><div class="sub">Scrivi sul contenitore:</div>
-  <div class="big" style="margin-top:6px">${esc(l.nome)}</div>
-  <div class="val" style="font-size:44px">${esc(l.codice)}</div>
-  <div class="card" style="font-size:20px;line-height:1.5">${l.quantita?`Quantità: <b>${esc(l.quantita)}</b><br>`:''}${l.lotto?`Lotto: <b>${esc(l.lotto)}</b><br>`:''}Fatto: <b>${fmtOra(l.prodotto)}</b><br>Scade: <b style="color:var(--warn)">${fmtOra(l.scade)}</b><br><span class="sub">${esc(l.conservazione)} · ${esc(l.chi||'Titolare')}</span></div>
-  <div class="sub">Allergeni: ${(l.allergeni||[]).map(x=>ALL[x]||x).join(', ')||'nessuno'}</div>
-  <div class="f" style="margin-top:12px"><button class="btn sec" onclick="stampaEtichetta(S._l)">Stampa</button><button class="btn" style="flex:1" onclick="chiudi()">Fatto</button></div></div></div>`;S._l=l;render()}
+// quello che si scrive a mano sul contenitore
+const vContenitore=l=>`<div class="val">${esc(l.codice)}</div>
+  <div class="card" style="font-size:19px;line-height:1.5">${l.quantita?`Quantità: <b>${esc(l.quantita)}</b><br>`:''}${l.lotto?`Lotto: <b>${esc(l.lotto)}</b><br>`:''}Fatto: <b>${fmtOra(l.prodotto)}</b><br>Scade: <b class="${new Date(l.scade)<Date.now()?'r':'w'}">${fmtOra(l.scade)}</b><br><span class="sub">${esc(l.conservazione)} · ${esc(l.chi||'Titolare')}</span></div>
+  <div class="sub">Allergeni: ${elencoAll(l.allergeni)||'nessuno'}</div>
+  <button class="lk" onclick="stampaEtichetta(S._l)">Stampa</button>`;
+function mFatta(){return finestra({t:esc(S._l.nome),sub:'Scrivi sul contenitore:',alta:560,corpo:vContenitore(S._l),tasti:`<div class="pie"><span></span><button class="btn" onclick="chiudi()">Fatto</button></div>`})}
+function apriLotto(id){S._l=S.st.lotti.find(x=>x.id===id);if(S._l)apri(mLotto)}
+function mLotto(){return finestra({t:esc(S._l.nome),alta:560,corpo:vContenitore(S._l),tasti:`<div class="pie tre">${vPers()}<button class="btn sec" onclick="chiudiLotto('buttato')">Buttato</button><button class="btn ok" onclick="chiudiLotto('finito')">Finito</button></div>`})}
+function chiudiLotto(esito){conChi(()=>fai(async()=>{const l=S._l;await api('haccp_lotto_chiudi',{p_segreto:seg(),p_lotto:l.id,p_esito:esito,p_dipendente:S.chi});
+  S.chiT=Date.now();await carica();chiudi();toast(`${l.nome}: ${esito} ✓`)}))}
 function stampaEtichetta(l){
   $('#stampa').innerHTML=`<div class="etichetta"><b>${esc(l.nome)}</b><br>Lotto ${esc(l.codice)}${l.quantita?' · '+esc(l.quantita):''}<br>${l.lotto?'Lotto prodotto: '+esc(l.lotto)+'<br>':''}
     Prodotto: ${fmtOra(l.prodotto)}<br><b>Scade: ${fmtOra(l.scade)}</b><br>${esc(l.conservazione)}<br>
-    Allergeni: ${(l.allergeni||[]).map(x=>ALL[x]||x).join(', ')||'nessuno'}<br>Operatore: ${esc(l.chi||'Titolare')}</div>`;
+    Allergeni: ${elencoAll(l.allergeni)||'nessuno'}<br>Operatore: ${esc(l.chi||'Titolare')}</div>`;
   setTimeout(()=>window.print(),100);
 }
-let CL={};
-function apriChiudi(id,esito){CL={id,esito};S.modal=mChiudi;render()}
-function mChiudi(){const l=S.st.lotti.find(x=>x.id===CL.id);
-  return `<div class="ov"><div class="modal"><div class="big">${esc(l.nome)} · ${CL.esito==='finito'?'finito':'buttato'}</div><div class="sub">${esc(l.codice)}</div>
-    ${chiValido()?`<div class="sub" style="margin-top:8px">Registra: <b>${esc(nomeChi())}</b></div>`:vChi()}
-    <p class="err" id="merr"></p><div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn ${CL.esito==='finito'?'ok':'ko'}" style="flex:1" id="mbtn" onclick="salvaChiudi()">Conferma</button></div></div></div>`}
-async function salvaChiudi(){
-  if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
-  try{await api('haccp_lotto_chiudi',{p_segreto:seg(),p_lotto:CL.id,p_esito:CL.esito,p_dipendente:S.chi});S.chiT=Date.now();S.modal=null;await carica();render();toast('Fatto ✓')}
-  catch(e){$('#merr').textContent=e.message}
-}
 
-/* ---------- PULIZIE ---------- */
+/* ---------- PULIZIE: si toccano quelle fatte, poi un solo Salva ---------- */
+let P=new Set();
 function vPul(){
-  const sez=(fr,tit)=>{const l=S.st.compiti.filter(c=>c.frequenza===fr);const ok=l.filter(c=>c.fatto).length;
-    return `<div class="card"><div class="h2">${tit}: ${ok} su ${l.length}</div>${l.map(c=>`<div class="row"><div><b>${esc(c.nome)}</b>${c.zona?` <span class="sub">${esc(c.zona)}</span>`:''}
-      ${c.fatto?`<div><span class="tag g">✓ ${esc(c.fatto.chi||'Titolare')} · ${esc(c.fatto.ora)}</span></div>`:''}</div>
-      ${c.fatto?'':`<button class="btn ok" onclick="pulVeloce('${c.id}')">Fatto</button>`}</div>`).join('')}</div>`};
-  return sez('giorno','Oggi')+sez('settimana','Questa settimana');
+  const c=S.st.compiti;P=new Set([...P].filter(id=>c.some(x=>x.id===id&&!x.fatto)));
+  const riga=x=>`<button class="riga ${P.has(x.id)?'on':''}" data-p="${x.id}" onclick="toccaPul('${x.id}')"><span><b>${esc(x.nome)}</b>${x.zona?`<span class="sub">${esc(x.zona)}</span>`:''}</span><i class="cerchio">✓</i></button>`;
+  const sez=(fr,tit)=>{const l=c.filter(x=>x.frequenza===fr&&!x.fatto);return l.length?`<div class="card lista"><div class="h2">${tit}</div>${l.map(riga).join('')}</div>`:''};
+  const da=sez('giorno','Oggi')+sez('settimana','Questa settimana'),fatte=c.filter(x=>x.fatto);
+  return `<div>${da||'<div class="semaforo ok">Pulizie tutte fatte ✓</div>'}
+    ${fatte.length?`<details class="card lista" ${S.pf?'open':''} ontoggle="S.pf=this.open"><summary>Fatte (${fatte.length})</summary>${fatte.map(x=>`<div class="riga"><span>${esc(x.nome)}</span><span class="sub">${esc((x.fatto.chi||'Titolare').split(' ')[0])} · ${esc(x.frequenza==='giorno'?x.fatto.ora.slice(-5):x.fatto.ora.slice(0,5))}</span></div>`).join('')}</details>`:''}</div>
+    ${da?`<div class="barra">${dopoChi?`<div class="capo" style="max-width:1072px;margin:0 auto 6px"><b>Chi registra?</b><button class="lk" onclick="annullaChi()">Indietro</button></div><div style="max-width:1072px;margin:0 auto">${vNomi()}</div>`:`<div class="pie">${vPers()}<button class="btn" id="pbtn" onclick="salvaPul()" ${P.size?'':'disabled'}>${testoPul()}</button></div>`}</div>`:''}`;
 }
-async function pulVeloce(id){if(!chiValido()){toast('Prima tocca il tuo nome in alto');window.scrollTo(0,0);return}
-  try{await api('haccp_pulizia',{p_segreto:seg(),p_compito:id,p_dipendente:S.chi});S.chiT=Date.now();await carica();render();toast('Segnata ✓')}catch(e){toast(e.message)}}
-let PU={};
-function apriPul(id){PU={id};S.modal=mPul;render()}
-function mPul(){const c=S.st.compiti.find(x=>x.id===PU.id);
-  return `<div class="ov"><div class="modal"><div class="big">${esc(c.nome)}</div>
-    ${chiValido()?`<div class="sub" style="margin-top:8px">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="S.chi=undefined;render();return false" style="color:var(--ac)">cambia</a></div>`:vChi()}
-    <label>Nota (facoltativa)</label><input id="pnota" placeholder="es. usato sgrassatore">
-    <p class="err" id="merr"></p><div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn ok" style="flex:1" id="mbtn" onclick="salvaPul()">Segna fatto</button></div></div></div>`}
-async function salvaPul(){
-  if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
-  const b=$('#mbtn');b.disabled=true;
-  try{await api('haccp_pulizia',{p_segreto:seg(),p_compito:PU.id,p_dipendente:S.chi,p_nota:$('#pnota').value});S.chiT=Date.now();S.modal=null;await carica();render();toast('Pulizia segnata ✓')}
-  catch(e){$('#merr').textContent=e.message;b.disabled=false}
-}
+const testoPul=()=>P.size>1?`Salva ${P.size} pulizie`:'Salva';
+function toccaPul(id){P.has(id)?P.delete(id):P.add(id);const e=document.querySelector(`[data-p="${id}"]`);if(e)e.classList.toggle('on',P.has(id));const b=$('#pbtn');if(b){b.disabled=!P.size;b.textContent=testoPul()}}
+function salvaPul(){if(!P.size)return;conChi(()=>fai(async()=>{const l=[...P];let n=0,err='';
+  for(const id of l){try{await api('haccp_pulizia',{p_segreto:seg(),p_compito:id,p_dipendente:S.chi});P.delete(id);n++}catch(e){err=e.message;break}}
+  if(n)S.chiT=Date.now();await carica().catch(()=>{});render();toast(err||(n===1?'1 pulizia salvata ✓':n+' pulizie salvate ✓'))}))}
 
 /* ---------- MERCI ---------- */
-let M={imballo:true,etichetta:true,accettata:true};
+let M={};
+const nuovaMerce=o=>({imballo:true,etichetta:true,accettata:true,fornitore:'',prodotti:'',temperatura:'',lotto:'',nota:'',...o});
 function vMerci(){
-  const l=S.st.merci.map(m=>`<div class="row"><div><b>${esc(m.fornitore)}</b>${m.fornitore==='Da leggere dalla bolla'?' <span class="tag w">la legge l\'AI stasera</span>':' · '+esc(m.prodotti)}<div class="sub">${m.ora} · ${esc(m.chi||'Titolare')}${m.temperatura!=null?' · '+num(m.temperatura)+' °C':''}${m.lotto?' · lotto '+esc(m.lotto):''}${m.nota?' · '+esc(m.nota):''}</div></div>
-    <div class="f"><span class="tag ${m.accettata?'g':'r'}">${m.accettata?'accettata':'rifiutata'}</span>${isAdm()?`<button class="btn sec sm" onclick="vediFoto('merce',${m.id})">📷</button>`:''}</div></div>`).join('');
-  const at=(S.attese||[]).map(a=>`<div class="row"><div><b>${esc(a.fornitore)}</b> <span class="sub">fattura ${esc(a.numero||'')} del ${a.data?a.data.split('-').reverse().join('/'):''}</span><div class="sub">${esc(a.prodotti)}</div></div>
-    <div class="f"><button class="btn ok sm" onclick="daAttesa(${a.id})">Controlla</button><button class="btn sec sm" onclick="scartaAttesa(${a.id})">Non serve</button></div></div>`).join('');
-  return `${at?`<div class="card"><div class="h2">Dalle fatture: da controllare (${S.attese.length})</div><div class="sub">Merce già fatturata: conferma temperatura e imballo, oppure «Non serve» se l'avete già registrata o non è roba da frigo.</div>${at}</div>`:''}
-    <div class="card"><div class="h2">Nuova consegna</div>
-    <button class="btn" style="width:100%;font-size:18px;padding:16px" onclick="M={imballo:true,etichetta:true,accettata:true};FOTO=[];S.modal=mMerce;render()">📷 Registra merce arrivata (foto bolla ed etichette)</button></div>
-    <div class="card"><div class="h2">Arrivate oggi</div>${l||'<div class="sub">Nessuna consegna registrata oggi.</div>'}</div>`;
+  const l=S.st.merci.map(m=>{const s=[m.ora,m.temperatura!=null?num(m.temperatura)+' °C':'',m.lotto?'lotto '+m.lotto:'',m.nota||''].filter(Boolean).join(' · ');
+    const c=`<span><b>${esc(m.fornitore==='Da leggere dalla bolla'?'Bolla: la legge l\'AI stasera':m.fornitore)}</b>${m.accettata?'':' <span class="tag r">rifiutata</span>'}<span class="sub">${esc(m.prodotti||'')}</span><span class="sub">${esc(s)}</span></span>`;
+    return isAdm()?`<button class="riga" onclick="vediFoto('merce',${m.id})">${c}<span class="sub">foto</span></button>`:`<div class="riga">${c}</div>`}).join('');
+  const at=(S.attese||[]).map(a=>`<button class="riga" onclick="daAttesa(${a.id})"><span><b>${esc(a.fornitore)}</b><span class="sub">${esc(a.prodotti)}</span></span><span class="sub">${a.data?a.data.split('-').reverse().slice(0,2).join('/'):''}</span></button>`).join('');
+  return `<button class="btn" style="width:100%;font-size:18px;min-height:60px;margin-bottom:12px" onclick="M=nuovaMerce();FOTO=[];apri(mMerce)">📷 È arrivata merce</button>
+    ${at?`<div class="card lista"><div class="h2">Dalle fatture, da controllare (${S.attese.length})</div>${at}</div>`:''}
+    ${l?`<div class="card lista"><div class="h2">Arrivata oggi</div>${l}</div>`:''}`;
 }
-function daAttesa(id){const a=S.attese.find(x=>x.id===id);M={imballo:true,etichetta:true,accettata:true,attesa:id,fornitore:a.fornitore,prodotti:a.prodotti};FOTO=[];S.modal=mMerce;render()}
-async function scartaAttesa(id){if(!confirm('Togliere questa consegna dalla lista?'))return;try{await api('haccp_attesa_chiudi',{p_segreto:seg(),p_attesa:id,p_motivo:'non serve'});await carica();render()}catch(e){toast(e.message)}}
-function sw(k,t){return `<label>${t}</label><div class="sw"><button class="${M[k]?'si':''}" onclick="M[k]=true;tieniMerce()">Sì</button><button class="${M[k]?'':'no'}" onclick="M[k]=false;tieniMerce()">No</button></div>`.replace(/M\[k\]/g,'M.'+k)}
-function mMerce(){return `<div class="ov"><div class="modal"><div class="big">Merce arrivata</div>
-  <div class="card" style="border-color:var(--ac);margin:10px 0"><b>Hai la bolla?</b> Fotografala e lascia vuoti fornitore e prodotti: li legge l'AI stasera. Puoi fotografare anche le etichette dei prodotti (massimo 4 foto).${vFoto('Fotografa bolla o etichette')}</div>
-  ${chiValido()?`<div class="sub">Registra: <b>${esc(nomeChi())}</b> <a href="#" onclick="tieniMerce(()=>{S.chi=undefined});return false" style="color:var(--ac)">cambia</a></div>`:vChi()}
-  <label>Fornitore</label><input id="mfor" list="lfor" value="${esc(M.fornitore||'')}"><datalist id="lfor">${S.st.fornitori.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
-  <label>Prodotti</label><input id="mpro" value="${esc(M.prodotti||'')}" placeholder="es. mozzarella, prosciutto cotto">
-  <label>Temperatura dei freschi/surgelati (°C, se ci sono)</label><input id="mtem" inputmode="decimal" value="${esc(M.temperatura||'')}" placeholder="es. 3 oppure -18">
-  ${sw('imballo','Imballi integri e puliti?')}${sw('etichetta','Etichette e scadenze a posto?')}
-  <label>Lotto (facoltativo)</label><input id="mlot" value="${esc(M.lotto||'')}">
-  ${sw('accettata','Merce accettata?')}
-  <label>Nota ${M.imballo&&M.etichetta&&M.accettata?'(facoltativa)':'(obbligatoria: cosa non andava?)'}</label><input id="mnot" value="${esc(M.nota||'')}">
-  <p class="err" id="merr"></p><div class="f"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" id="mbtn" onclick="salvaMerce()">Salva</button></div></div></div>`}
-function tieniMerce(fn){M.fornitore=$('#mfor').value;M.prodotti=$('#mpro').value;M.temperatura=$('#mtem').value;M.lotto=$('#mlot').value;M.nota=$('#mnot').value;if(fn)fn();render()}
-async function salvaMerce(){
-  tieniMerce();if(!chiValido()){$('#merr').textContent='Tocca il tuo nome prima di salvare.';return}
-  if((!M.fornitore.trim()||!M.prodotti.trim())&&!FOTO.length){$('#merr').textContent='Scrivi fornitore e prodotti, oppure fai la foto della bolla.';return}
+function daAttesa(id){const a=S.attese.find(x=>x.id===id);M=nuovaMerce({attesa:id,fornitore:a.fornitore,prodotti:a.prodotti});FOTO=[];apri(mMerce)}
+function scartaAttesa(){fai(async()=>{await api('haccp_attesa_chiudi',{p_segreto:seg(),p_attesa:M.attesa,p_motivo:'non serve'});await carica();chiudi();toast('Tolta dalla lista')})}
+function sino(k,t){return `<div class="sino"><span>${t}</span><button class="${M[k]?'si':''}" onclick="M.${k}=true;render()">Sì</button><button class="${M[k]?'':'no'}" onclick="M.${k}=false;render()">No</button></div>`}
+function mMerce(){const c=(k,t,x='')=>`<label>${t}</label><input id="m_${k}" value="${esc(M[k])}" oninput="M.${k}=this.value" ${x}>`;
+  return finestra({t:'Merce arrivata',alta:720,
+    corpo:`${tastoFoto('Fotografa la bolla',FOTO,'fotob')}<div class="sub" style="margin-top:6px">Con la foto puoi lasciare vuoti fornitore e prodotti.</div>
+    ${c('fornitore','Fornitore','list="lfor"')}<datalist id="lfor">${S.st.fornitori.filter(f=>f!=='Da leggere dalla bolla').map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
+    ${c('prodotti','Prodotti','placeholder="es. mozzarella, prosciutto cotto"')}
+    ${c('temperatura','Temperatura, se è roba da frigo (°C)','inputmode="decimal" placeholder="es. 3 oppure -18"')}
+    ${sino('imballo','Imballi integri e puliti?')}${sino('etichetta','Etichette e scadenze a posto?')}${sino('accettata','Merce accettata?')}
+    ${c('nota',M.imballo&&M.etichetta&&M.accettata?'Nota (facoltativa)':'<span class="r">Cosa non andava?</span>')}
+    ${c('lotto','Lotto (facoltativo)')}
+    ${M.attesa?'<button class="lk" style="margin-top:8px" onclick="scartaAttesa()">Non serve: togli dalla lista</button>':''}`,
+    tasti:`<div class="pie">${vPers()}<button class="btn" onclick="salvaMerce()">Salva</button></div>`})}
+function salvaMerce(){
+  if((!M.fornitore.trim()||!M.prodotti.trim())&&!FOTO.length)return errore('Scrivi fornitore e prodotti, oppure fai la foto della bolla.');
   const t=M.temperatura.trim()===''?null:parseFloat(M.temperatura.replace(',','.'));
-  if(t!==null&&isNaN(t)){$('#merr').textContent='Temperatura non valida.';return}
-  try{const r=await api('haccp_merce',{p_segreto:seg(),p_dipendente:S.chi,p_fornitore:M.fornitore,p_prodotti:M.prodotti,p_temperatura:t,p_imballo:M.imballo,p_etichetta:M.etichetta,p_lotto:M.lotto,p_accettata:M.accettata,p_nota:M.nota});
-    const fotoBolla=r.bolla?[...FOTO]:[];
-    if(FOTO.length)await caricaFoto('merce',r.id);if(fotoBolla.length)leggiBolla(r.id,fotoBolla);if(M.attesa)await api('haccp_attesa_chiudi',{p_segreto:seg(),p_attesa:M.attesa,p_merce:r.id}).catch(()=>{});
-    S.chiT=Date.now();S.modal=null;await carica();render();toast(r.bolla?'Registrata ✓ La bolla la legge l\'AI stasera':'Consegna registrata ✓')}
-  catch(e){$('#merr').textContent=e.message}
+  if(t!==null&&isNaN(t))return errore('Temperatura non valida.');
+  if(!(M.imballo&&M.etichetta&&M.accettata)&&!M.nota.trim())return errore('Scrivi nella nota cosa non andava.');
+  conChi(()=>fai(async()=>{const r=await api('haccp_merce',{p_segreto:seg(),p_dipendente:S.chi,p_fornitore:M.fornitore,p_prodotti:M.prodotti,p_temperatura:t,p_imballo:M.imballo,p_etichetta:M.etichetta,p_lotto:M.lotto,p_accettata:M.accettata,p_nota:M.nota});
+    const foto=FOTO;FOTO=[];if(foto.length)await caricaFoto('merce',r.id,foto);if(r.bolla&&foto.length)leggiBolla(r.id,foto);if(M.attesa)await api('haccp_attesa_chiudi',{p_segreto:seg(),p_attesa:M.attesa,p_merce:r.id}).catch(()=>{});
+    S.chiT=Date.now();await carica();chiudi();toast(r.bolla?'Registrata ✓ La bolla la legge l\'AI stasera':'Consegna registrata ✓')}));
 }
 
 async function leggiBolla(id,foto){
@@ -389,54 +505,64 @@ async function leggiBolla(id,foto){
 /* ---------- ALLERGENI ---------- */
 function allProdotto(p){const ing=p.ingredienti.map(n=>S.al.ingredienti.find(i=>i.nome===n)||{nome:n,allergeni:[],da_verificare:true});
   const a=[...new Set(ing.flatMap(i=>i.allergeni))];return {ing,a,ver:ing.some(i=>i.da_verificare)}}
+function filtraAll(){const q=S.q.toLowerCase();return S.al.prodotti.filter(p=>(S.cat==='Tutti'||p.categoria===S.cat)&&(!q||p.nome.toLowerCase().includes(q)||p.ingredienti.join(' ').includes(q)))}
 function vAll(){
   if(!S.al)return '<p class="sub">Carico…</p>';
   const cats=['Tutti',...new Set(S.al.prodotti.map(p=>p.categoria))];
-  const q=S.q.toLowerCase();
-  const l=S.al.prodotti.filter(p=>(S.cat==='Tutti'||p.categoria===S.cat)&&(!q||p.nome.toLowerCase().includes(q)||p.ingredienti.join(' ').includes(q)));
-  return `<div class="card"><input id="aq" placeholder="Cerca un prodotto o un ingrediente…" value="${esc(S.q)}" oninput="S.q=this.value;cerca()">
-    <div class="chips">${cats.map(c=>`<button class="${S.cat===c?'on':''}" onclick="S.cat='${esc(c)}';render()">${esc(c)}</button>`).join('')}</div>
-    <div class="sub">Al cliente si dice sempre che in laboratorio usiamo farina, latte e frutta a guscio: possibili tracce in tutti i prodotti.</div></div>
-    <div id="alista">${listaAll(l)}</div>`;
+  return `<input id="aq" placeholder="🔍 Prodotto o ingrediente" value="${esc(S.q)}" oninput="S.q=this.value;cerca()">
+    <div class="chips fila">${cats.map(c=>`<button class="${S.cat===c?'on':''}" data-c="${esc(c)}" onclick="catAll(this)">${esc(c)}</button>`).join('')}</div>
+    <p class="sub" style="margin:4px 0 12px">Al cliente si dice sempre che in laboratorio usiamo farina, latte e frutta a guscio: possibili tracce in tutti i prodotti.</p>
+    <div id="alista">${listaAll()}</div>`;
 }
-function listaAll(l){return l.map(p=>{const r=allProdotto(p);
-  return `<div class="card" onclick="apriProd('${p.id}')" style="cursor:pointer"><div class="row" style="padding:0;border:0"><b>${esc(p.nome)}</b><span class="sub">${esc(p.categoria)}</span></div>
-    <div style="margin-top:6px">${allChips(r.a)}${r.ver?'<span class="tag r">da verificare</span>':''}</div></div>`}).join('')||'<p class="sub">Nessun prodotto trovato.</p>'}
-function cerca(){const q=S.q.toLowerCase();$('#alista').innerHTML=listaAll(S.al.prodotti.filter(p=>(S.cat==='Tutti'||p.categoria===S.cat)&&(!q||p.nome.toLowerCase().includes(q)||p.ingredienti.join(' ').includes(q))))}
-function apriProd(id){S.modal=()=>{const p=S.al.prodotti.find(x=>x.id===id),r=allProdotto(p);
-  return `<div class="ov" onclick="if(event.target===this)chiudi()"><div class="modal"><div class="big">${esc(p.nome)}</div><div class="sub">${esc(p.categoria)}</div>
-    <label>Allergeni</label>${allChips(r.a)}
-    <label>Ingredienti</label>${r.ing.map(i=>`<div class="row"><div>${esc(i.nome)}${i.nota?`<div class="sub">${esc(i.nota)}</div>`:''}</div><div>${(i.allergeni||[]).map(x=>`<span class="tag w">${esc(ALL[x]||x)}</span>`).join('')}${i.da_verificare?'<span class="tag r">verificare</span>':''}</div></div>`).join('')}
-    ${r.ver?'<p class="sub">⚠ Alcuni ingredienti vanno controllati sull\'etichetta del fornitore o sulla ricetta: nel dubbio, dillo al cliente.</p>':''}
-    <button class="btn sec" style="width:100%;margin-top:10px" onclick="chiudi()">Chiudi</button></div></div>`};render()}
+function listaAll(){const l=filtraAll();return l.length?`<div class="card lista">${l.map(p=>{const r=allProdotto(p);
+  return `<button class="riga" onclick="apriProd('${p.id}')"><span><b>${esc(p.nome)}</b><span class="sub">${esc(elencoAll(r.a))||'nessun allergene'}</span></span>${r.ver?'<span class="tag r">da verificare</span>':''}</button>`}).join('')}</div>`:'<p class="sub">Nessun prodotto trovato.</p>'}
+function catAll(b){S.cat=b.dataset.c;document.querySelectorAll('.chips.fila button').forEach(x=>x.classList.toggle('on',x===b));cerca()}
+function cerca(){$('#alista').innerHTML=listaAll()}
+function apriProd(id){apri(()=>{const p=S.al.prodotti.find(x=>x.id===id),r=allProdotto(p);
+  return `<div class="ov" onclick="if(event.target===this)chiudi()"><div class="modal fin" style="--alta:560px"><div class="mt"><div><div class="big">${esc(p.nome)}</div><div class="sub">${esc(p.categoria)}</div></div><button class="x" aria-label="Chiudi" onclick="chiudi()">✕</button></div><div class="mc">
+    <label>Allergeni</label><b style="font-size:18px">${esc(elencoAll(r.a))||'nessuno'}</b>
+    ${r.ver?'<p class="sub r">Alcuni ingredienti sono da controllare sull\'etichetta: nel dubbio, dillo al cliente.</p>':''}
+    <label style="margin-top:14px">Ingredienti</label>${r.ing.map(i=>`<div class="row"><div>${esc(i.nome)}${i.nota?`<div class="sub">${esc(i.nota)}</div>`:''}</div><div class="sub">${i.da_verificare?'<span class="tag r">da verificare</span>':esc(elencoAll(i.allergeni))}</div></div>`).join('')}
+    </div></div></div>`})}
 
-/* ---------- CONTROLLO (titolare) ---------- */
+/* ---------- CONTROLLO (titolare): si carica tutto, poi si disegna una volta sola ---------- */
+async function caricaCtrl(){const g=S.ctrlGiorno,oggi=g===S.st.giorno;S.ctrlVa=g;
+  try{const [rep,foto,ver]=await Promise.all([oggi?null:api('haccp_adm_report',{p_segreto:seg(),p_dal:g,p_al:g}),
+      api('haccp_foto_conta',{p_segreto:seg(),p_dal:g,p_al:g}).catch(()=>({})),S.ver||api('haccp_adm_verifiche',{p_segreto:seg()}).catch(()=>[])]);
+    if(S.ctrlGiorno!==g)return; // nel frattempo ha scelto un altro giorno
+    S.ver=ver;S.ctrl={problemi:[],info:[],...(oggi?{}:rep.giorni[0]),giorno:g,oggi,foto}}
+  finally{if(S.ctrlVa===g)S.ctrlVa=null}}
+function scegliGiorno(g){if(!g||g>S.st.giorno)return;S.ctrlGiorno=g;const p=caricaCtrl();render();p.then(render).catch(e=>{toast(e.message);render()})}
+function giornoPiu(n){const d=new Date(S.ctrlGiorno+'T12:00:00');d.setDate(d.getDate()+n);scegliGiorno(new Intl.DateTimeFormat('en-CA').format(d))}
+const GRUPPI=[[/^Temperatura (\w+) mancante: /,'1 temperatura mancante','temperature mancanti','temp'],[/^Pulizia non segnata: /,'1 pulizia non segnata','pulizie non segnate','pul'],
+  [/^Pulizia settimanale non fatta: /,'1 pulizia della settimana non fatta','pulizie della settimana non fatte','pul'],[/^Preparazione scaduta ancora in frigo: /,'1 preparazione scaduta ancora in frigo','preparazioni scadute ancora in frigo','etic']];
+function raggruppa(l){const resto=[],g=GRUPPI.map(()=>[]);
+  for(const x of l){const i=GRUPPI.findIndex(y=>y[0].test(x));i<0?resto.push(x):g[i].push(x.replace(GRUPPI[i][0],''))}
+  return [...resto.map(x=>({t:x})),...g.map((v,i)=>v.length&&{t:v.length===1?GRUPPI[i][1]:v.length+' '+GRUPPI[i][2],s:v.join(', '),tab:GRUPPI[i][3]}).filter(Boolean)]}
 function vCtrl(){
-  const c=S.ctrl&&S.ctrl.giorno===S.ctrlGiorno?S.ctrl:(S.ctrlGiorno===S.st.giorno?S.st.controllo:null);
-  if(!c){caricaCtrl();return '<p class="sub">Carico…</p>'}
-  const np=c.problemi.length;
-  return `<div class="card f"><label style="margin:0">Giorno</label><input type="date" style="max-width:200px" value="${S.ctrlGiorno}" max="${S.st.giorno}" onchange="S.ctrlGiorno=this.value;S.ctrl=null;render()"></div>
-    <div class="semaforo ${np?'ko':'ok'}">${np?`${np} cose da sistemare`:'Tutto in regola ✓'}${S.ctrlGiorno===S.st.giorno?' (oggi: il turno di cena si chiude stasera)':''}</div>
-    ${np?`<div class="card">${c.problemi.map(x=>`<div class="row"><span>${esc(x)}</span></div>`).join('')}</div>`:''}
-    ${vVerifiche()}
-    ${vFotoGiorno()}
-    ${c.info.length?`<div class="card"><div class="h2">Da sapere</div>${c.info.map(x=>`<div class="row">${esc(x)}</div>`).join('')}</div>`:''}`;
+  const k=S.ctrl;if(!k)return '<p class="sub">Carico…</p>';
+  const c=k.oggi&&k.giorno===S.st.giorno?S.st.controllo:k,np=c.problemi.length,chiuso=c.attivita===false&&np<2;
+  const righe=chiuso?'':raggruppa(c.problemi).map(x=>{const t=`<span><b>${esc(x.t)}</b>${x.s?`<span class="sub">${esc(x.s)}</span>`:''}</span>`;
+    return x.tab&&k.oggi?`<button class="riga" onclick="vai('${x.tab}')">${t}<span class="sub">›</span></button>`:`<div class="riga">${t}</div>`}).join('');
+  return `<div style="display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;margin-bottom:12px"><button class="btn sec" style="padding:0" aria-label="Giorno prima" onclick="giornoPiu(-1)">‹</button>
+      <input type="date" style="text-align:center" aria-label="Giorno" value="${S.ctrlGiorno}" max="${S.st.giorno}" onchange="scegliGiorno(this.value)"><button class="btn sec" style="padding:0" aria-label="Giorno dopo" onclick="giornoPiu(1)" ${S.ctrlGiorno>=S.st.giorno?'disabled':''}>›</button></div>
+    <div style="${S.ctrlVa?'opacity:.45':''}">
+    ${chiuso?'<div class="semaforo">Nessuna registrazione. Se eravate aperti, manca tutto.</div>':np?`<div class="semaforo ko">${np===1?'1 cosa da sistemare':np+' cose da sistemare'}</div><div class="card lista">${righe}</div>`:'<div class="semaforo ok">Tutto in regola ✓</div>'}
+    ${vVerifiche()}${vFotoGiorno()}
+    ${c.info.length?`<div class="card lista"><div class="h2">Da sapere</div>${c.info.map(x=>`<div class="riga"><span>${esc(x)}</span></div>`).join('')}</div>`:''}</div>`;
 }
 function vVerifiche(){
-  if(!S.ver){if(!S.verCar){S.verCar=1;api('haccp_adm_verifiche',{p_segreto:seg()}).then(r=>{S.ver=r;render()}).catch(()=>{S.ver=[]})}return ''}
-  const v=S.ver.find(x=>!x.confermata);if(!v)return '';const c=v.contenuto,gg=d=>d.split('-').reverse().slice(0,2).join('/');
-  return `<div class="card" style="border-color:var(--warn)"><div class="h2">Verifica settimanale ${gg(v.dal)} – ${gg(v.al)}: da confermare</div>
-    <div class="sub">${c.letture} temperature · ${c.pulizie} pulizie · ${c.etichette} etichette · ${c.consegne} consegne · giorni con mancanze: ${c.giorni_con_mancanze} su 7</div>
+  const v=(S.ver||[]).find(x=>!x.confermata);if(!v)return '';const c=v.contenuto,gg=d=>d.split('-').reverse().slice(0,2).join('/');
+  return `<div class="card" style="border-color:var(--warn)"><div class="h2">Verifica della settimana ${gg(v.dal)} – ${gg(v.al)}, da confermare</div>
+    <div class="sub">${c.letture} temperature · ${c.pulizie} pulizie · ${c.etichette} etichette · ${c.consegne} consegne · mancanze in ${c.giorni_con_mancanze} giorni su 7</div>
     ${c.fuori_range.length?`<label>Fuori dai limiti</label>${c.fuori_range.map(f=>`<div class="sub">${gg(f.giorno)} ${esc(f.attrezzatura)} ${num(f.valore)} °C → ${esc(f.azione||'')}</div>`).join('')}`:''}
     ${c.buttate.length?`<label>Preparazioni buttate</label><div class="sub">${c.buttate.map(esc).join(', ')}</div>`:''}
     ${c.rifiutate.length?`<label>Consegne rifiutate</label>${c.rifiutate.map(x=>`<div class="sub">${esc(x)}</div>`).join('')}`:''}
-    <label>Nota (facoltativa)</label><input id="vnota" placeholder="es. parlato con Gabriel delle pulizie della piastra">
-    <button class="btn ok" style="width:100%;margin-top:10px" onclick="confermaVer(${v.id})">Ho controllato: confermo</button></div>`}
-async function confermaVer(id){try{await api('haccp_adm_verifica_conferma',{p_segreto:seg(),p_id:id,p_nota:$('#vnota').value});S.ver=null;S.verCar=0;render();toast('Verifica confermata ✓')}catch(e){toast(e.message)}}
-function vFotoGiorno(){if(!S.fotoG||S.fotoG.g!==S.ctrlGiorno){if(!S.fotoCar){S.fotoCar=1;api('haccp_foto_conta',{p_segreto:seg(),p_dal:S.ctrlGiorno,p_al:S.ctrlGiorno}).then(r=>{S.fotoG={g:S.ctrlGiorno,r};S.fotoCar=0;render()}).catch(()=>{S.fotoCar=0})}return ''}
-  const k=Object.entries(S.fotoG.r);if(!k.length)return '';
-  return `<div class="card"><div class="h2">Foto</div>${k.map(([x,n])=>{const [t,id]=x.split(':');return `<div class="row"><span>${t==='merce'?'Consegna':'Temperatura fuori range'} #${id} · ${n} foto</span><button class="btn sec sm" onclick="vediFoto('${t}',${id})">Vedi</button></div>`}).join('')}</div>`}
-async function caricaCtrl(){try{const r=await api('haccp_adm_report',{p_segreto:seg(),p_dal:S.ctrlGiorno,p_al:S.ctrlGiorno});S.ctrl=r.giorni[0]||{giorno:S.ctrlGiorno,problemi:[],info:[]};S.ctrl.giorno=S.ctrlGiorno;render()}catch(e){toast(e.message)}}
+    <label>Nota (facoltativa)</label><input id="vnota" value="${esc(S.vn||'')}" oninput="S.vn=this.value">
+    <button class="btn ok" style="width:100%;margin-top:10px;min-height:54px" onclick="confermaVer(${v.id})">Ho controllato: confermo</button></div>`}
+async function confermaVer(id){try{await api('haccp_adm_verifica_conferma',{p_segreto:seg(),p_id:id,p_nota:S.vn||''});S.vn='';S.ver=await api('haccp_adm_verifiche',{p_segreto:seg()});render();toast('Verifica confermata ✓')}catch(e){toast(e.message)}}
+function vFotoGiorno(){const k=Object.entries((S.ctrl&&S.ctrl.foto)||{});if(!k.length)return '';
+  return `<div class="card lista"><div class="h2">Foto</div>${k.map(([x,n])=>{const [t,id]=x.split(':');return `<button class="riga" onclick="vediFoto('${t}',${id})"><span>${t==='merce'?'Consegna':'Temperatura fuori limite'} #${id}</span><span class="sub">${n} foto ›</span></button>`}).join('')}</div>`}
 
 /* ---------- REPORT ---------- */
 function vRep(){
@@ -531,23 +657,26 @@ async function salvaDoc(){const f=$('#dfile').files[0],tit=$('#dtit').value.trim
 /* ---------- IMPOSTAZIONI (titolare) ---------- */
 function vImp(){
   if(!S.imp||!S.al)return '<p class="sub">Carico…</p>';
-  const I=S.imp;
-  const att=I.attrezzature.map(a=>`<div class="row"><div><b>${esc(a.nome)}</b> <span class="sub">${esc(a.tipo)} · ${num(a.t_min)}/${num(a.t_max)} °C${a.attivo?'':' · spenta'}</span></div><button class="btn sec sm" onclick="edit('attrezzatura','${a.id}')">Modifica</button></div>`).join('');
-  const com=I.compiti.map(c=>`<div class="row"><div><b>${esc(c.nome)}</b> <span class="sub">${c.frequenza==='giorno'?'ogni giorno':'ogni settimana'}${c.attivo?'':' · tolta'}</span></div><button class="btn sec sm" onclick="edit('compito','${c.id}')">Modifica</button></div>`).join('');
-  const pre=I.preparazioni.map(p=>`<div class="row"><div><b>${esc(p.nome)}</b> <span class="sub">${p.durata_ore} ore${p.da_verificare?' · <span class="tag r">da confermare</span>':''}${p.attivo?'':' · tolta'}</span></div><button class="btn sec sm" onclick="edit('preparazione','${p.id}')">Modifica</button></div>`).join('');
+  const I=S.imp;S.ap=S.ap||new Set();
+  const riga=(tipo,o,sotto,tag)=>`<button class="riga" onclick="edit('${tipo}','${o.id}')"><span><b>${esc(o.nome)}</b><span class="sub">${sotto}</span></span>${tag?`<span class="tag r">${tag}</span>`:''}</button>`;
+  const sez=(k,tit,tipo,righe,nota)=>`<details class="card lista" ${S.ap.has(k)?'open':''} ontoggle="S.ap[this.open?'add':'delete']('${k}')"><summary>${tit}</summary>${nota?`<div class="sub" style="padding:10px 14px 2px">${nota}</div>`:''}${righe}<div style="padding:12px 14px"><button class="btn sec" style="width:100%" onclick="edit('${tipo}',null)">+ Aggiungi</button></div></details>`;
+  const att=I.attrezzature.map(a=>riga('attrezzatura',a,`${esc(a.tipo)} · da ${num(a.t_min)} a ${num(a.t_max)} °C${a.attivo?'':' · spenta'}`)).join('');
+  const com=I.compiti.map(c=>riga('compito',c,`${c.frequenza==='giorno'?'ogni giorno':'ogni settimana'}${c.attivo?'':' · tolta'}`)).join('');
+  const pv=I.preparazioni.filter(p=>p.da_verificare).length,tutte=pv===I.preparazioni.length;
+  const pre=I.preparazioni.map(p=>riga('preparazione',p,durata(p)+(p.attivo?'':' · tolta'),p.da_verificare&&!tutte?'da confermare':'')).join('');
   const ver=S.al.ingredienti.filter(i=>i.da_verificare).length;
-  const ing=S.al.ingredienti.map(i=>`<div class="row"><div><b>${esc(i.nome)}</b> ${(i.allergeni||[]).map(x=>`<span class="tag w">${esc(ALL[x]||x)}</span>`).join('')}${i.da_verificare?'<span class="tag r">verificare</span>':''}${i.nota?`<div class="sub">${esc(i.nota)}</div>`:''}</div><button class="btn sec sm" onclick="edit('ingrediente','${i.id}')">Modifica</button></div>`).join('');
+  const ing=[...S.al.ingredienti].sort((a,b)=>(b.da_verificare?1:0)-(a.da_verificare?1:0)).map(i=>riga('ingrediente',i,[elencoAll(i.allergeni)||'nessun allergene',i.nota||''].filter(Boolean).map(esc).join(' · '),i.da_verificare?'da verificare':'')).join('');
   const avv=I.avvisi.filter(a=>!a.letto);
-  return `${avv.length?`<div class="card"><div class="h2">Avvisi non letti (${avv.length})</div>${avv.map(a=>`<div class="row">${esc(a.testo)} <span class="sub">${fmtOra(a.creato)}</span></div>`).join('')}<button class="btn sec sm" onclick="salva('avvisi_letti',{})">Segna letti</button></div>`:''}
-    <div class="card"><div class="h2">Frigoriferi e freezer</div>${att}<button class="btn sm" style="margin-top:8px" onclick="edit('attrezzatura',null)">+ Aggiungi</button></div>
-    <div class="card"><div class="h2">Pulizie</div>${com}<button class="btn sm" style="margin-top:8px" onclick="edit('compito',null)">+ Aggiungi</button></div>
-    <div class="card"><div class="h2">Preparazioni e durata</div><div class="sub">Durate di partenza: confermale con il consulente HACCP.</div>${pre}<button class="btn sm" style="margin-top:8px" onclick="edit('preparazione',null)">+ Aggiungi</button></div>
-    <div class="card"><div class="h2">Ingredienti e allergeni</div><div class="sub">${ver} ingredienti da verificare sull'etichetta del fornitore o sulla ricetta. Quando li controlli, togli «da verificare».</div>${ing}<button class="btn sm" style="margin-top:8px" onclick="edit('ingrediente',null)">+ Aggiungi</button></div>`;
+  return `${avv.length?`<div class="card"><div class="h2">Avvisi non letti (${avv.length})</div>${avv.map(a=>`<div class="row"><span>${esc(a.testo)}</span><span class="sub">${fmtOra(a.creato)}</span></div>`).join('')}<button class="btn sec" style="width:100%;margin-top:8px" onclick="salva('avvisi_letti',{})">Segna letti</button></div>`:''}
+    ${sez('att',`Frigoriferi e freezer (${I.attrezzature.length})`,'attrezzatura',att)}
+    ${sez('com',`Pulizie (${I.compiti.length})`,'compito',com)}
+    ${sez('pre',`Preparazioni e durata (${I.preparazioni.length})`,'preparazione',pre,pv?`${tutte?'Tutte le durate sono':pv===1?'1 durata è':pv+' durate sono'} da confermare con il consulente HACCP.`:'')}
+    ${sez('ing',`Ingredienti e allergeni (${S.al.ingredienti.length}${ver?', '+ver+' da verificare':''})`,'ingrediente',ing,ver?'Controlla l\'etichetta del fornitore o la ricetta, poi togli «da verificare».':'')}`;
 }
 let ED={};
 function edit(tipo,id){
   const src={attrezzatura:S.imp.attrezzature,compito:S.imp.compiti,preparazione:S.imp.preparazioni,ingrediente:S.al.ingredienti}[tipo];
-  const o=id?src.find(x=>x.id===id):{};ED={tipo,o:JSON.parse(JSON.stringify(o)),all:[...(o.allergeni||[])]};S.modal=mEdit;render()}
+  const o=id?src.find(x=>x.id===id):{};ED={tipo,o:JSON.parse(JSON.stringify(o)),all:[...(o.allergeni||[])]};apri(mEdit)}
 function mEdit(){const {tipo,o}=ED;let f='';
   const inp=(k,t,extra='')=>`<label>${t}</label><input id="e_${k}" value="${esc(o[k]??'')}" ${extra}>`;
   const att=k=>`<label><input type="checkbox" id="e_${k}" style="width:auto" ${o[k]===false?'':'checked'}> attiva</label>`;
@@ -556,9 +685,8 @@ function mEdit(){const {tipo,o}=ED;let f='';
   if(tipo==='attrezzatura')f=inp('nome','Nome')+`<label>Tipo</label><select id="e_tipo">${['frigo','freezer','abbattitore','vetrina'].map(t=>`<option ${o.tipo===t?'selected':''}>${t}</option>`).join('')}</select>`+inp('zona','Dove sta')+inp('t_min','Minimo °C','inputmode="decimal"')+inp('t_max','Massimo °C','inputmode="decimal"')+(o.id?att('attivo'):'');
   if(tipo==='compito')f=inp('nome','Cosa pulire')+inp('zona','Zona')+`<label>Ogni</label><select id="e_frequenza"><option value="giorno" ${o.frequenza!=='settimana'?'selected':''}>giorno</option><option value="settimana" ${o.frequenza==='settimana'?'selected':''}>settimana</option></select>`+(o.id?att('attivo'):'');
   if(tipo==='preparazione')f=inp('nome','Nome')+inp('durata_ore','Dura (ore)','inputmode="numeric"')+inp('conservazione','Conservazione')+allSel+ver+(o.id?att('attivo'):'');
-  if(tipo==='ingrediente')f=(o.id?`<div class="big">${esc(o.nome)}</div>`:inp('nome','Nome ingrediente'))+allSel+ver+inp('nota','Nota');
-  return `<div class="ov"><div class="modal"><div class="h2">${o.id?'Modifica':'Aggiungi'}</div>${f}<p class="err" id="merr"></p>
-    <div class="f" style="margin-top:10px"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" style="flex:1" onclick="salvaEdit()">Salva</button></div></div></div>`}
+  if(tipo==='ingrediente')f=(o.id?'':inp('nome','Nome ingrediente'))+allSel+ver+inp('nota','Nota');
+  return finestra({t:o.id?esc(o.nome):'Aggiungi',alta:680,corpo:f,tasti:`<div class="pie"><button class="btn sec" onclick="chiudi()">Annulla</button><button class="btn" onclick="salvaEdit()">Salva</button></div>`})}
 function togAll(k){const v=['nome','zona','t_min','t_max','durata_ore','conservazione','nota'];v.forEach(x=>{const e=$('#e_'+x);if(e)ED.o[x]=e.value});
   const ve=$('#e_ver');if(ve)ED.o.da_verificare=ve.checked;
   ED.all=ED.all.includes(k)?ED.all.filter(x=>x!==k):[...ED.all,k];render()}
@@ -569,8 +697,8 @@ async function salvaEdit(){
   if(ED.tipo==='ingrediente'&&ED.o.id)d.nome=ED.o.nome;
   if(g('attivo')!==undefined)d.attivo=g('attivo');
   if(ED.tipo==='preparazione'||ED.tipo==='ingrediente'){d.allergeni=ED.all;d.da_verificare=g('ver')}
-  if(!d.nome){$('#merr').textContent='Scrivi il nome.';return}
-  try{await salva(ED.tipo,d);S.modal=null;render()}catch(e){$('#merr').textContent=e.message}
+  if(!d.nome)return errore('Scrivi il nome.');
+  try{await salva(ED.tipo,d);chiudi()}catch(e){errore(e.message)}
 }
 async function salva(tipo,d){
   try{await api('haccp_adm_salva',{p_segreto:seg(),p_tipo:tipo,p_dati:d});S.al=null;await Promise.all([carica(),caricaAll()]);S.imp=await api('haccp_adm_impostazioni',{p_segreto:seg()});render();toast('Salvato ✓')}
