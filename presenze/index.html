@@ -39,10 +39,9 @@ input,select{font:inherit;color:var(--tx);background:var(--card2);border:1px sol
 .dots i.f{background:var(--tx);border-color:var(--tx)}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .pad button{background:var(--card2);border-radius:16px;font-size:28px;font-weight:700;padding:16px 0}
-.azioni{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.azioni{display:grid;gap:12px;margin-top:6px}
 .azioni button{padding:26px 10px;border-radius:18px;font-size:22px;font-weight:800;color:#fff}
 .az-in{background:var(--ok)}.az-out{background:var(--ac)}
-.azioni .spento{opacity:.35}
 .esito{font-size:56px;line-height:1}
 .err{color:var(--ko);min-height:22px;font-weight:600}
 .shake{animation:sh .35s}@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
@@ -58,7 +57,12 @@ input,select{font:inherit;color:var(--tx);background:var(--card2);border:1px sol
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
 th{color:var(--mu);font-weight:600}
-.r{text-align:right}
+.r{text-align:right;white-space:nowrap}
+/* Le 4 regole delle app Dodi: etichette solo sui problemi, si tocca tutta la riga, niente si sposta, poche parole. */
+.lista{padding:0;overflow:hidden}
+.riga{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;padding:9px 16px;background:none;text-align:left;border-bottom:1px solid var(--line)}
+.riga:last-child{border-bottom:0}.riga>span:first-child{min-width:0;flex:1}.riga>span+*{margin-left:12px;flex:none}
+.riga .sub{display:block}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:12px 18px;border-radius:12px;z-index:40}
 .codice{font-size:34px;font-weight:800;letter-spacing:4px;margin:10px 0}
 .center{text-align:center}
@@ -144,7 +148,7 @@ function kRender(){
    <div class="top"><div><div class="logo">Presenze <b>Dodi</b></div><div class="sub">${K.off?'<span style="color:var(--ko)">⚠ senza connessione</span>':'Tocca il tuo nome per timbrare'} · in servizio: ${inn}</div></div>
    <div class="clock" id="clock" ondblclick="kMenu()">${ora(Date.now())}</div></div>
    <div class="grid">${K.pers.map(p=>`<button class="pers ${p.dentro?'in':''}" onclick="kApri('${p.id}')"><span class="n">${esc(p.nome)}</span>
-     <span class="sub"><span class="dot"></span>${p.dentro?'dentro dalle '+ora(p.dal):'fuori'}</span></button>`).join('')||'<p class="sub">Nessun dipendente attivo.</p>'}</div>
+     <span class="sub">${p.dentro?'<span class="dot"></span>dentro dalle '+ora(p.dal):'&nbsp;'}</span></button>`).join('')||'<p class="sub">Nessun dipendente attivo.</p>'}</div>
   </div>${K.sel?kModal():''}`;
 }
 function kMenu(){if(confirm('Scollegare la cassa da Presenze Dodi?'))esci()}
@@ -155,8 +159,7 @@ function kModal(){
   const p=K.sel;let h='';
   if(K.fase==='azione'){
     h=`<div class="sub">${p.dentro?'Dentro dalle '+ora(p.dal):'Ora sei fuori'}</div><div class="big">${esc(p.nome)}</div>
-    <div class="azioni"><button class="az-in ${p.dentro?'spento':''}" onclick="kAz('entrata')">▶ Entrata</button>
-    <button class="az-out ${p.dentro?'':'spento'}" onclick="kAz('uscita')">■ Uscita</button></div>
+    <div class="azioni">${p.dentro?`<button class="az-out" onclick="kAz('uscita')">■ Uscita</button>`:`<button class="az-in" onclick="kAz('entrata')">▶ Entrata</button>`}</div>
     <button class="btn sec" style="margin-top:16px;width:100%" onclick="kChiudi()">Annulla</button>`;
   }else if(K.fase==='pin'){
     h=`<div class="sub">${K.azione==='entrata'?'Entrata':'Uscita'}</div><div class="big">${esc(p.nome)}</div>
@@ -217,17 +220,23 @@ function aRender(){
   const T=[['oggi','Oggi'],['conferme','Da sistemare'+(n?`<span class="badge">${n}</span>`:'')],['ore','Ore del mese'],['persone','Dipendenti'],['altro','Altro']];
   let body='';
   if(A.tab==='oggi')body=aOggi();else if(A.tab==='conferme')body=aConf();else if(A.tab==='ore')body=aOre();else if(A.tab==='persone')body=aPers();else body=aAltro();
+  const tb=$('.tabs'),sx=tb?tb.scrollLeft:0;
   $('#app').innerHTML=`<div class="wrap"><div class="top"><div class="logo">Presenze <b>Dodi</b></div><span class="sub">Titolare</span></div>
   <div class="tabs">${T.map(([k,l])=>`<button class="${A.tab===k?'on':''}" onclick="aTab('${k}')">${l}</button>`).join('')}</div>${body}</div>${A.modal||''}`;
+  const t2=$('.tabs');if(t2)t2.scrollLeft=sx;
 }
-function statoTag(s){return s==='dentro'?'<span class="tag g">dentro</span>':s==='uscito'?'<span class="tag">uscito</span>':'<span class="tag">assente</span>'}
 function aOggi(){const o=A.oggi;if(!o)return '<p class="sub">Carico…</p>';
-  const den=o.persone.filter(p=>p.stato==='dentro');
-  return `<div class="card"><div class="f" style="justify-content:space-between"><b>${giorno(o.oggi)}</b><span class="sub">In servizio adesso: <b style="color:var(--tx)">${den.length}</b></span></div></div>
-  <div class="card">${o.persone.map(p=>{const min=p.turni.filter(t=>t.entrata_stato!=='rifiutata').reduce((s,t)=>s+(t.minuti||((t.uscita?0:(Date.now()-new Date(t.entrata))/60000))),0);
-    return `<div class="row"><div><div><span class="dot ${p.stato==='dentro'?'on':''}"></span><b>${esc(p.nome)}</b></div>
-    <div class="sub">${p.turni.map(t=>ora(t.entrata)+'–'+(t.uscita?ora(t.uscita):'…')).join(' · ')||'nessuna timbratura'}</div></div>
-    <div class="r">${statoTag(p.stato)}<div class="sub">${p.turni.length?hm(min):''}</div></div></div>`}).join('')}</div>`}
+  const den=o.persone.filter(p=>p.stato==='dentro'),usc=o.persone.filter(p=>p.stato!=='dentro'&&p.turni.length),no=o.persone.filter(p=>p.stato!=='dentro'&&!p.turni.length);
+  const riga=p=>{const min=p.turni.filter(t=>t.entrata_stato!=='rifiutata').reduce((s,t)=>s+(t.minuti||((t.uscita?0:(Date.now()-new Date(t.entrata))/60000))),0);
+    return `<button class="riga" onclick="aPersona('${p.id}')"><span><b>${p.stato==='dentro'?'<span class="dot on"></span>':''}${esc(p.nome)}</b><span class="sub">${p.turni.map(t=>ora(t.entrata)+'–'+(t.uscita?ora(t.uscita):'…')).join(' · ')}</span></span><span>${hm(min)}</span></button>`};
+  return `<div class="card f" style="justify-content:space-between"><b>${giorno(o.oggi)}</b><span class="sub">In servizio adesso: <b style="color:var(--tx)">${den.length}</b></span></div>
+  ${den.length||usc.length?`<div class="card lista">${den.concat(usc).map(riga).join('')}</div>`:''}
+  ${no.length?`<p class="sub" style="margin:0 4px">Non hanno timbrato: ${no.map(p=>esc(p.nome)).join(', ')}</p>`:''}`}
+// toccando un nome si corregge il turno di oggi; se i turni sono più d'uno, prima si sceglie quale
+function aPersona(id){const p=A.oggi.persone.find(x=>x.id===id);if(!p||!p.turni.length)return;if(p.turni.length===1)return aModTurno(p.turni[0].id);
+  A.modal=`<div class="ov"><div class="modal" style="text-align:left"><div class="big" style="font-size:20px">${esc(p.nome)}: quale turno?</div>
+   ${p.turni.map(t=>`<button class="riga" style="padding:9px 0" onclick="aModTurno('${t.id}')"><span><b>${ora(t.entrata)}–${t.uscita?ora(t.uscita):'…'}</b></span><span class="sub">${t.minuti?hm(t.minuti):''}</span></button>`).join('')}
+   <button class="btn sec" style="width:100%;margin-top:14px" onclick="A.modal=null;aRender()">Chiudi</button></div></div>`;aRender()}
 function aConf(){if(!A.pend.length)return '<div class="card center sub">Niente da sistemare 👍</div>';
   return A.pend.map(x=>{const t=x.turno;const lab=x.tipo==='mancante'?'<span class="tag r">uscita mancante</span>':x.tipo==='entrata'?'<span class="tag w">entrata da confermare</span>':'<span class="tag w">uscita da confermare</span>';
     return `<div class="card"><div class="f" style="justify-content:space-between"><b>${esc(x.nome)}</b>${lab}</div>
@@ -248,10 +257,10 @@ function aOre(){
   if(!L.length)return h+'<div class="card center sub">Nessuna timbratura in questo mese.</div>';
   h+=`<div class="card"><table><tr><th>Dipendente</th><th class="r">Giorni</th><th class="r">Ore</th><th class="r">Da sistemare</th></tr>
    ${L.map(([id,P])=>`<tr onclick="A.sel=A.sel==='${id}'?null:'${id}';aRender()" style="cursor:pointer"><td><b>${esc(P.nome)}</b></td><td class="r">${P.gg.size}</td><td class="r">${hm(P.min)}</td><td class="r">${P.aperti?'<span class="tag w">'+P.aperti+'</span>':''}</td></tr>
-   ${A.sel===id?`<tr><td colspan="4" style="background:var(--card2)">${P.turni.map(t=>`<div class="row"><span>${giorno(t.giorno)} · ${ora(t.entrata)}–${t.uscita?ora(t.uscita):'…'} ${t.minuti?'<span class="sub">('+hm(t.minuti)+')</span>':''}
-     ${t.entrata_stato==='attesa'||t.uscita_stato==='attesa'?'<span class="tag w">da confermare</span>':''}${t.nota?'<div class="sub">«'+esc(t.nota)+'»</div>':''}</span>
-     <button class="btn sec sm" onclick="event.stopPropagation();aModTurno('${t.id}')">Modifica</button></div>`).join('')}</td></tr>`:''}`).join('')}</table>
-   <p class="sub">Contano solo i turni completi e confermati. Tocca un nome per vedere e correggere i turni.</p></div>`;
+   ${A.sel===id?`<tr><td colspan="4" style="background:var(--card2)">${P.turni.map(t=>`<button class="riga" style="padding:9px 4px;min-height:50px" onclick="event.stopPropagation();aModTurno('${t.id}')"><span>${giorno(t.giorno)} · ${ora(t.entrata)}–${t.uscita?ora(t.uscita):'…'}
+     ${!t.uscita?'<span class="tag r">uscita mancante</span>':t.entrata_stato==='attesa'||t.uscita_stato==='attesa'?'<span class="tag w">da confermare</span>':''}${t.nota?'<span class="sub">«'+esc(t.nota)+'»</span>':''}</span>
+     <span class="sub">${t.minuti?hm(t.minuti):''}</span></button>`).join('')}</td></tr>`:''}`).join('')}</table>
+   <p class="sub">Contano solo i turni completi e confermati.</p></div>`;
   return h;
 }
 function trovaTurno(id){return A.rep.find(t=>t.id===id)||(A.pend.find(x=>x.turno.id===id)||{}).turno||(A.oggi?A.oggi.persone.flatMap(p=>p.turni).find(t=>t.id===id):null)}
@@ -287,11 +296,9 @@ function aCSV(){
 
 function aPers(){
   return `<div class="card f" style="justify-content:space-between"><b>Dipendenti</b><button class="btn sm" onclick="aDip(null)">+ Nuovo</button></div>
-  <div class="card">${A.dip.map(d=>`<div class="row"><div><b style="${d.attivo?'':'opacity:.5'}">${esc(d.nome)}</b>
-   <div class="sub">${d.attivo?'':'disattivato · '}${d.attivo?'compare alla cassa':''}${d.fine_turno?' · fine turno '+d.fine_turno:''}</div></div>
-   <div class="f">${d.attivo?``:''}<button class="btn sec sm" onclick="aDip('${d.id}')">Modifica</button></div></div>`).join('')}</div>`}
+  <div class="card lista">${A.dip.map(d=>`<button class="riga" onclick="aDip('${d.id}')"><span><b style="${d.attivo?'':'opacity:.5'}">${esc(d.nome)}</b>${d.fine_turno?`<span class="sub">fine turno ${d.fine_turno}</span>`:''}</span>${d.attivo?'':'<span class="sub">tolto dalla cassa</span>'}</button>`).join('')}</div>`}
 function aDip(id){const d=id?A.dip.find(x=>x.id===id):{nome:'',fine_turno:'',attivo:true};
-  A.modal=`<div class="ov"><div class="modal" style="text-align:left"><div class="big" style="font-size:20px">${id?'Modifica':'Nuovo dipendente'}</div>
+  A.modal=`<div class="ov"><div class="modal" style="text-align:left"><div class="big" style="font-size:20px">${id?esc(d.nome):'Nuovo dipendente'}</div>
   <label>Nome e cognome</label><input id="dn" value="${esc(d.nome)}">
   <label>Fine turno di solito (facoltativo)</label><input type="time" id="df" value="${d.fine_turno||''}">
   ${id?`<label><input type="checkbox" id="da" style="width:auto" ${d.attivo?'checked':''}> Attivo (se lo togli non compare più alla cassa)</label>`:''}
