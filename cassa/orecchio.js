@@ -122,6 +122,8 @@
     puntiDebole: 0.6, puntiCliente: 1.6, puntiSenzaFrase: 2,
     massimo: 420,          // un ordine non dura più di 7 minuti
     sicura: 0.8,           // sotto questa sicurezza (media della frase) una frase non conta per aprire
+    fraseForte: 0.8, fraseDebole: 0.7,       // quanto dev'essere sicura la frase della ragazza
+    sicuraCliente: 0.87, sicuraSenza: 0.95,  // …e una frase del cliente, quando quella della ragazza non si è sentita (solo diario)
     sicuraDentro: 0.86,    // …e non conta come «si sta ancora ordinando». Le chiacchiere sentite come menu stanno quasi sempre sotto
     lontano: 12,           // dB sotto la voce della ragazza: è qualcuno in sala, non il cliente
     ricrea: 45 * 60,       // ogni 45 minuti di audio l'orecchio si rifà da capo (memoria pulita)
@@ -644,7 +646,7 @@
       var q = cerca(pp, f.tok);
       if (!q) continue;
       var dentro = pp.slice(q.da, q.a + 1), c = sicurezzaDi(dentro);
-      if (c < (f.forte ? 0.8 : 0.7)) continue;
+      if (c < (f.forte ? N.fraseForte : N.fraseDebole)) continue;
       // le frasi deboli valgono solo se aprono il discorso: «…e poi dimmi pure se…» non è la ragazza che prende un ordine
       if (!f.forte && q.da > 3) continue;
       if (!f.forte && pp[q.a + 1] && pp[q.a + 1].s - pp[q.a].e < 0.4 && (ALTRO_DISCORSO.indexOf(pp[q.a + 1].p) >= 0 || (pp[q.a + 2] && pp[q.a + 2].p === "cosa"))) continue;
@@ -706,9 +708,9 @@
     // un ordine senza la frase: nel diario si apre lo stesso, così si conta quante volte manca
     if ((opz.diario || opz.ancheCliente) && finita && !ord) {
       var ps = punti(pp), cs = sicurezzaDi(pp), dati = { fonte: timbroDi(pp) === "telefono" ? "telefono" : "banco", frase: null, come: "parole del menu", liv: livelloDi(pp) };
-      if (ps >= N.puntiCliente && cs >= 0.87 && ha(pp, T.cliente)) { dati.sicurezza = 0.5; dati.da = f.s - 0.02; dati.inizio = f.s; apri(dati); return; }
+      if (ps >= N.puntiCliente && cs >= N.sicuraCliente && ha(pp, T.cliente)) { dati.sicurezza = 0.5; dati.da = f.s - 0.02; dati.inizio = f.s; apri(dati); return; }
       if (!opz.diario) return;
-      senza.push({ s: f.s, e: f.e, p: cs >= 0.95 ? ps : 0 });
+      senza.push({ s: f.s, e: f.e, p: cs >= N.sicuraSenza ? ps : 0 });
       senza = senza.filter(function (x) { return x.e > f.e - N.finestra; });
       var tot = 0, prima = null;
       senza.forEach(function (x) { tot += x.p; if (x.p > 0 && prima == null) prima = x.s; });

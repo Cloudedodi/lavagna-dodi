@@ -32,6 +32,12 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
 #principale.sicuro{background:var(--ko);color:#fff}
 #copia{margin-left:12px;flex:1;background:var(--card);border:1px solid var(--line);color:var(--tx)}
 #tutto{display:none;white-space:pre-wrap;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mu);margin:20px 0 0;max-height:38vh;overflow:auto;border-top:1px solid var(--line);padding-top:12px;overflow-wrap:anywhere}
+#sente{position:fixed;top:64px;right:clamp(12px,2vw,36px);width:min(47vw,900px);max-height:calc(100vh - 190px);overflow:hidden;font:clamp(15px,1.15vw,21px)/1.45 ui-monospace,Menlo,Consolas,monospace;color:var(--mu)}
+#sente b{display:block;color:var(--tx);font-weight:700;margin:0 0 6px}
+#sente div{border-top:1px solid var(--line);padding:5px 0;overflow-wrap:anywhere}
+#sente i{font-style:normal;color:var(--tx)}
+#sente p{margin:10px 0 0}
+@media (max-width:900px){#sente{position:static;width:auto;max-height:none;margin-top:18px}}
 #tocca{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5;display:none;background:rgba(22,18,15,.94);color:var(--tx);font-weight:800;font-size:clamp(34px,6vw,72px);padding:40px;text-align:center}
 @media (max-height:640px){#barra{margin-bottom:12px}#conti{min-height:84px}#patto{margin-top:8px}main{padding-top:10px;padding-bottom:8px}#messaggio{min-height:1.4em}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -45,10 +51,11 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   <div id="conti"><span id="quanti">0</span><span id="quantiT">ordini sentiti</span><p id="ultimo"></p></div>
   <p id="patto">Il computer ascolta e scrive gli ordini. Le voci non vengono registrate.</p>
   <div id="tutto"></div>
+  <div id="sente"></div>
 </main>
 <footer><button id="principale" type="button">Comincia</button><button id="copia" type="button">Copia il diario</button></footer>
 <button id="tocca" type="button">Tocca lo schermo per ricominciare ad ascoltare</button>
-<script src="orecchio.js"></script>
+<script src="orecchio.js?v=65206835"></script>
 <script>
 /* Il diario della serata. La pagina resta aperta e scrive solo testo: quando, telefonata o banco, che ordine ha capito, che cosa non era chiaro.
    Mai audio, mai nomi, mai numeri di telefono (al loro posto NOME e NUMERO). Tutto resta su questo apparecchio; quando nel database ci sarà la funzione
@@ -60,6 +67,10 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   var URL_API = "https://mwebwmxmtxsgeoktmhkc.supabase.co/rest/v1/rpc/", FUNZIONE = "cassa_diario_aggiungi";
   var CHIAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13ZWJ3bXhtdHhzZ2Vva3RtaGtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMjcxNjIsImV4cCI6MjEwNjYwMzE2Mn0.dpHkU74-N-_tFRhBT4PT54IAaiedBtCoCyfX_tGPQm8";
   var GIORNI = 30, PREFISSO = "dodi-diario-", VIVO = "dodi-diario-vivo", APERTA = "dodi-diario-aperta";
+  var PAGINA = "diario-2";
+  /* Con le voci vere del locale l'orecchio è meno sicuro che con quelle finte: il 28/12, primo giorno, 3 ordini presi e nessuno segnato. Nel diario conviene
+     segnare anche quelli dubbi («forse»): qui non stampa niente nessuno. La cassa usa i numeri di orecchio.js, più severi. */
+  var LARGO = { sicura: 0.6, sicuraDentro: 0.65, sicuraSenza: 0.7, sicuraCliente: 0.7, fraseForte: 0.6, fraseDebole: 0.55, puntiDebole: 0.4, puntiCliente: 1, puntiSenzaFrase: 1.4, lontano: 18 };
   var param = function (n) { var m = new RegExp("[?&]" + n + "=([^&]*)").exec(location.search); return m ? decodeURIComponent(m[1]) : null; };
   var FINTA = param("finta") === "1";
   function leggi(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -91,14 +102,14 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     if (accesa) return;
     accesa = true; Q = apriQuaderno(giornoDi(Date.now()));
     metti(APERTA, FINTA ? null : "1");
-    scrivi("serata", Date.now(), { che: ripresa ? "ripresa" : "comincia", pagina: O.VERSIONE, apparecchio: apparecchio(), schermo: innerWidth + "x" + innerHeight });
+    scrivi("serata", Date.now(), { che: ripresa ? "ripresa" : "comincia", pagina: PAGINA + " " + O.VERSIONE, apparecchio: apparecchio(), schermo: innerWidth + "x" + innerHeight });
     disegna(); sveglia();
     if (FINTA) { finta(); return; }
     accendi();
   }
   function accendi() {
     var t0 = Date.now(); segnaBuco(true, "si stava accendendo", t0);
-    O.accendi({ diario: true, orecchi: Number(param("orecchi")) || 0 }).then(function (i) {
+    O.accendi({ diario: true, orecchi: Number(param("orecchi")) || 0, spia: spia, numeri: param("severo") === "1" ? {} : LARGO }).then(function (i) {
       riprove = 0; inizioAscolto = Date.now();
       scrivi("serata", Date.now(), { che: "orecchio pronto", velocita: i.velocita, orecchi: i.orecchi, secondi: Math.round((Date.now() - t0) / 1000) });
     }).catch(function (e) {
@@ -116,6 +127,42 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     disegna(); mostra("Finito", "Il diario di stasera è salvato su questo apparecchio. Tocca «Copia il diario» e incollalo a Claude.", "");
     $("barra").firstChild.style.width = "0"; $("tutto").textContent = racconto(); $("tutto").style.display = "block";
   }
+
+  // ---------- quello che sente anche quando non apre un ordine: serve a capire perché ----------
+  // Le frasi col menù dentro si tengono (testo, senza nomi e numeri di telefono); le altre si vedono qui un attimo e basta.
+  var sentite = [], frasi = { tutte: 0, bene: 0, menu: 0 }, S = null, sDaSalvare = false;
+  function apriSentito(g) { var x = null; try { x = JSON.parse(leggi("dodi-sentito-" + g) || "null"); } catch (e) {} return x && x.righe ? x : { giorno: g, righe: [] }; }
+  function spia(f) {
+    var t, m = false; try { t = O.prova.copriNomi(f.testo.replace(/\[unk\]/g, "…")); var c = window.DodiCervello.capisci(f.testo, {}); m = c.righe.length > 0 || !!c.ora; } catch (e) { return; }
+    var q = quando(f.s), r = { q: oraDi(q, true), t: t, c: Math.round(f.c * 100), l: Math.round(f.liv), p: Math.round(f.punti * 10) / 10, f: f.frase || "" };
+    frasi.tutte++; if (f.c >= 0.8) frasi.bene++;
+    sentite.unshift(r); if (sentite.length > 9) sentite.length = 9;
+    if (m || r.f) {
+      frasi.menu++; if (!S || S.giorno !== Q.giorno) S = apriSentito(Q.giorno);
+      S.righe.push([r.q, r.c, r.l, r.p, r.f ? 1 : 0, r.t].join("|")); if (S.righe.length > 4000) S.righe.splice(0, 500); sDaSalvare = true;
+    }
+    disegnaSente();
+  }
+  setInterval(function () { if (sDaSalvare && !FINTA) { sDaSalvare = false; if (!metti("dodi-sentito-" + S.giorno, JSON.stringify(S))) { S.righe.splice(0, 1000); metti("dodi-sentito-" + S.giorno, JSON.stringify(S)); } } }, 20000);
+  function testo(e, t) { e.textContent = t; return e; }
+  function disegnaSente() {
+    var d = $("sente"); if (!accesa || FINTA) { d.textContent = ""; return; }
+    var m = O.misure(), min = function (s) { return Math.round(s / 60); }, dal = inizioAscolto ? (Date.now() - inizioAscolto) / 1000 : 0;
+    d.textContent = ""; d.appendChild(testo(document.createElement("b"), "Cosa sente"));
+    sentite.forEach(function (r) { var x = document.createElement("div"); if (r.ordine) { x.appendChild(testo(document.createElement("i"), r.q + "  ▶ ORDINE  " + (r.f ? "«" + r.f + "»  " : "") + r.t)); x.appendChild(document.createTextNode(r.come ? "  " + r.come : "")); d.appendChild(x); return; } x.appendChild(document.createTextNode(r.q + "  " + r.c + "%  " + r.l + " dB  " + (r.p ? "p" + r.p + "  " : "") + (r.f ? "★ " : ""))); x.appendChild(testo(document.createElement("i"), r.t)); d.appendChild(x); });
+    d.appendChild(testo(document.createElement("p"), "suono " + min(O.prova.adesso()) + " min su " + min(dal) + " · voce " + min(m.ascoltati) + " min · frasi " + frasi.tutte + ", chiare " + frasi.bene + ", col menù " + frasi.menu + " · orecchi " + m.orecchi + " a " + m.velocita + " · indietro " + m.ritardo + " s · buttati " + min(m.buttati) + " min · rumore " + m.rumore + " · " + PAGINA));
+  }
+  setInterval(function () { if (accesa) disegnaSente(); }, 5000);
+
+  // ---------- la pagina si aggiorna da sola: ogni minuto guarda se nel sito ce n'è una nuova, e cambia quando nessuno sta ordinando ----------
+  setInterval(function () {
+    if (!accesa || FINTA || inOrdine) return;
+    fetch("diario.html?nuova=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+      var n = /var PAGINA = "([^"]+)"/.exec(t); if (!n || n[1] === PAGINA || inOrdine || !accesa) return;
+      if (leggi("dodi-diario-provata") === n[1]) return; metti("dodi-diario-provata", n[1]);      // una volta sola per ogni versione: se torna la vecchia non gira in tondo
+      if (S && sDaSalvare) metti("dodi-sentito-" + S.giorno, JSON.stringify(S)); metti(VIVO, String(Date.now())); location.reload();
+    }).catch(function () { /* senza rete: fra un minuto */ });
+  }, 60000);
 
   // ---------- quando non ascoltava, e perché ----------
   function segnaBuco(si, perche, da) {
@@ -144,8 +191,11 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     $("tocca").style.display = /^Tocca lo schermo/.test(s.messaggio) ? "block" : "none";
     disegna();
   });
-  O.quando("inizio", function () { inOrdine = true; testoOra = ""; disegna(); });
-  O.quando("fine", function () { inOrdine = false; disegna(); });
+  // l'ordine aperto si vede anche nel riquadro, con come si è aperto e perché si è chiuso
+  var qui = null;
+  O.quando("inizio", function (d) { inOrdine = true; testoOra = ""; qui = { q: oraDi(Date.now(), true), ordine: true, t: "", f: d.frase || "", come: d.frase ? "" : "senza frase", c: Math.round(d.sicurezza * 100) }; sentite.unshift(qui); if (sentite.length > 9) sentite.length = 9; disegna(); disegnaSente(); });
+  O.quando("parole", function (d) { if (!qui) return; try { qui.t = O.prova.copriNomi(d.testo.replace(/\[unk\]/g, "…")); } catch (e) { return; } disegnaSente(); });
+  O.quando("fine", function (d) { inOrdine = false; if (qui) { qui.come = (qui.come ? qui.come + ", " : "") + "chiuso: " + d.motivo + (d.perche ? " (" + d.perche + ")" : ""); qui = null; } disegna(); disegnaSente(); });
   O.quando("episodio", function (e) {
     var a = quando(e.inizio), b = quando(e.fine);
     scrivi("episodio", a, { a: iso(b), durata: Math.max(1, Math.round((b - a) / 1000)), tipo: e.tipo, sicurezza: e.sicurezza, aperto: e.aperto, frase: e.frase, comanda: e.comanda, righe: e.righe, conta: e.conta, ora: e.ora, nome: e.nome || "", dubbi: e.dubbi, domande: e.domande,
@@ -232,7 +282,8 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   function mostra(grande, sotto, classe) { $("stato").textContent = grande; $("messaggio").textContent = sotto; document.body.className = classe || ""; }
   function disegna() {
     var ordini = Q ? righeDi("episodio").filter(function (r) { return r.dati.righe && r.dati.righe.length; }) : [], u = ordini[ordini.length - 1];
-    $("quanti").textContent = ordini.length; $("quantiT").textContent = ordini.length === 1 ? "ordine sentito" : "ordini sentiti";
+    var forse = ordini.filter(function (r) { return r.dati.aperto !== "frase"; }).length, certi = ordini.length - forse;
+    $("quanti").textContent = certi; $("quantiT").textContent = (certi === 1 ? "ordine sentito" : "ordini sentiti") + (forse ? " · forse altri " + forse : "");
     $("ultimo").textContent = u ? "L'ultimo alle " + u.quando.slice(11, 16) + (u.dati.tipo === "telefonata" ? ", al telefono: " : ", al banco: ") + u.dati.comanda.replace(/ \| /g, " · ritiro ") : "";
     var p = $("principale"); if (!p.onclick) { p.textContent = accesa ? (fermaChiesto ? "Tocca ancora per fermare" : "Ferma") : "Comincia"; p.className = accesa ? (fermaChiesto ? "sicuro" : "ferma") : ""; }
     if (!accesa) return;
@@ -262,7 +313,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
       c.battiti++; if (r.dati.ok) c.sentiva++; c.ritardoMax = Math.max(c.ritardoMax, r.dati.ritardo || 0); c.livello += r.dati.livello; c.rumore += r.dati.rumore; ["ascoltati", "lavoro", "buttati", "rifatti", "memoria"].forEach(function (x) { c[x] = r.dati[x]; });
     });
     Object.keys(q15).forEach(function (k) { q15[k].livello = Math.round(q15[k].livello / q15[k].battiti); q15[k].rumore = Math.round(q15[k].rumore / q15[k].battiti); });
-    return "DIARIO CASSA DODI " + Q.giorno + (FINTA ? " · DATI INVENTATI" : "") + "\n" + JSON.stringify({ diario: "cassa-dodi", v: 1, finto: FINTA || undefined, giorno: Q.giorno, apparecchio: apparecchio(), rete: rete.stato, quarti: q15, righe: altre });
+    return "DIARIO CASSA DODI " + Q.giorno + (FINTA ? " · DATI INVENTATI" : "") + "\n" + JSON.stringify({ diario: "cassa-dodi", v: 1, finto: FINTA || undefined, giorno: Q.giorno, apparecchio: apparecchio(), rete: rete.stato, quarti: q15, righe: altre, sentito: apriSentito(Q.giorno).righe });
   }
   $("copia").addEventListener("click", function () {
     if (!Q) Q = ultimoQuaderno();
