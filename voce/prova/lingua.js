@@ -40,7 +40,7 @@
     { n: "ATOMICA", d: ["atomica", "+atomiche"], peso: 1, c: "POMODORO, MOZZARELLA, COTTO, FUNGHI, CARCIOFI, SALSICCIA, UOVA, GRANA" },
     { n: "BIZZARRA", d: ["bizzarra", "+bizzarre"], peso: 1, c: "POMODORO, MOZZARELLA, ZOLA, PORCINI, SALAME PICCANTE" },
     { n: "BOSCAIOLA", d: ["boscaiola", "~boscaiolo"], peso: 2, c: "MOZZARELLA, COTTO, PORCINI, GRANA, PANNA" },
-    { n: "CIME DI RAPA E ACCIUGHE", d: ["cime di rapa e acciughe"], peso: 1, c: "POMODORO, MOZZARELLA, CIME DI RAPA, ACCIUGHE" },
+    { n: "CIME DI RAPA E ACCIUGHE", d: ["cime di rapa e acciughe", "~cime di rapa acciughe"], peso: 1, c: "POMODORO, MOZZARELLA, CIME DI RAPA, ACCIUGHE" },
     { n: "CONTADINA", d: ["contadina"], peso: 1, c: "POMODORO, MOZZARELLA, PANCETTA, UOVA, GRANA" },
     { n: "GAGLIARDA", d: ["gagliarda"], peso: 1, c: "POMODORO, MOZZARELLA, PANCETTA, ZOLA, GRANA, SPINACI" },
     { n: "GUSTOSA", d: ["gustosa"], peso: 1, c: "MOZZARELLA, PANCETTA, FRIARIELLI, STRACCHINO" },
@@ -62,8 +62,8 @@
     { n: "TONI", d: ["toni"], peso: 1, c: "POMODORO, MOZZARELLA, SALAME PICCANTE, SALSICCIA, POMODORINI, ORIGANO" },
     { n: "VECCHIA MODENA", d: ["vecchia modena"], peso: 1, c: "MOZZARELLA, POMODORINI, PANCETTA, RADICCHIO, ACETO BALSAMICO" },
     { n: "VERDURE GRIGLIATE", d: ["verdure grigliate", "verdure"], peso: 2, agg: "VERDURE GRIGLIATE", ingTardi: true, c: "POMODORO, MOZZARELLA, MELANZANE, ZUCCHINE, PEPERONI" },
-    { n: "ZOLA E NOCI", d: ["zola e noci", "gorgonzola e noci"], peso: 1, c: "POMODORO, MOZZARELLA, ZOLA, NOCI" },
-    { n: "ZOLA E SALAMINO", d: ["zola e salamino", "gorgonzola e salamino"], peso: 1, c: "POMODORO, MOZZARELLA, ZOLA, SALAME PICCANTE" },
+    { n: "ZOLA E NOCI", d: ["zola e noci", "gorgonzola e noci", "~zola noci"], peso: 1, c: "POMODORO, MOZZARELLA, ZOLA, NOCI" },
+    { n: "ZOLA E SALAMINO", d: ["zola e salamino", "gorgonzola e salamino", "~zola salamino"], peso: 1, c: "POMODORO, MOZZARELLA, ZOLA, SALAME PICCANTE" },
     { n: "CALZONE", d: ["calzone", "+calzoni"], peso: 2, cat: "calzone", m: true },
     { n: "CALZONE FARCITO", d: ["calzone farcito"], peso: 1, cat: "calzone", m: true }
   ];
@@ -92,6 +92,7 @@
     { n: "OLIVE", d: ["olive"], peso: 1 },
     { n: "POMODORINI", d: ["pomodorini"], peso: 1 },
     { n: "PORCINI", d: ["funghi porcini", "porcini"], peso: 1 },
+    { n: "PEPERONI", d: ["peperoni"], peso: 2 },
     { n: "RADICCHIO", d: ["radicchio"], peso: 1 },
     { n: "RUCOLA", d: ["rucola"], peso: 2 },
     { n: "SALMONE", d: ["salmone"], peso: 1 },
@@ -114,7 +115,6 @@
     { n: "ORIGANO", d: ["origano"], peso: 2 },
     { n: "PANNA", d: ["panna"], peso: 1 },
     { n: "PEPERONCINO", d: ["peperoncino"], peso: 1 },
-    { n: "PEPERONI", d: ["peperoni"], peso: 2 },
     { n: "UOVA", d: ["uovo", "uova"], peso: 1 },
     { n: "BASILICO", d: ["basilico"], peso: 1 },
     { n: "FRIARIELLI", d: ["friarielli"], peso: 1 },
@@ -169,7 +169,7 @@
     { n: "PATATE FRITTE", d: ["patate fritte", "patatine fritte", "~patate"], peso: 8, f: true },
     { n: "NUGGETS", d: ["nuggets", "nuggets di pollo", "nugget"], peso: 3 },
     { n: "MOZZARELLINE FRITTE", d: ["mozzarelline fritte", "mozzarelline"], peso: 2, f: true },
-    { n: "ANELLI DI CIPOLLA", d: ["anelli di cipolla"], peso: 2 },
+    { n: "ANELLI DI CIPOLLA", d: ["anelli di cipolla", "~anelli cipolla"], peso: 2 },
     { n: "CROCCHETTE DI PATATE", d: ["crocchette di patate", "crocchette"], peso: 2, f: true },
     { n: "ALETTE DI POLLO ALLA PAPRICA", d: ["alette di pollo alla paprica", "alette di pollo", "alette"], peso: 1, f: true }
   ];

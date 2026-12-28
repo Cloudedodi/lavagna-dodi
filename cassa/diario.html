@@ -56,7 +56,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
 </main>
 <footer><button id="principale" type="button">Comincia</button><button id="copia" type="button">Copia il diario</button></footer>
 <button id="tocca" type="button">Tocca lo schermo per ricominciare ad ascoltare</button>
-<script src="orecchio.js?v=37f7c046"></script>
+<script src="orecchio.js?v=cf3241f2"></script>
 <script>
 /* Il diario della serata. La pagina resta aperta e scrive solo testo: quando, telefonata o banco, che ordine ha capito, che cosa non era chiaro.
    Mai audio, mai nomi, mai numeri di telefono (al loro posto NOME e NUMERO). Resta su questo apparecchio e, se il suo codice è stato acceso nel nostro
@@ -68,7 +68,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   var URL_API = "https://mwebwmxmtxsgeoktmhkc.supabase.co/rest/v1/rpc/", FUNZIONE = "cassa_filo";
   var CHIAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13ZWJ3bXhtdHhzZ2Vva3RtaGtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMjcxNjIsImV4cCI6MjEwNjYwMzE2Mn0.dpHkU74-N-_tFRhBT4PT54IAaiedBtCoCyfX_tGPQm8";
   var GIORNI = 30, PREFISSO = "dodi-diario-", VIVO = "dodi-diario-vivo", APERTA = "dodi-diario-aperta";
-  var PAGINA = "diario-7";
+  var PAGINA = "diario-8";
   /* Con le voci vere del locale l'orecchio è meno sicuro che con quelle finte: il 28/12, primo giorno, 3 ordini presi e nessuno segnato. Nel diario conviene
      segnare anche quelli dubbi («forse»): qui non stampa niente nessuno. La cassa usa i numeri di orecchio.js, più severi. */
   var LARGO = { sicura: 0.6, sicuraDentro: 0.65, sicuraSenza: 0.7, sicuraCliente: 0.7, fraseForte: 0.6, fraseDebole: 0.55, puntiDebole: 0.4, puntiCliente: 1, puntiSenzaFrase: 1.4, lontano: 18 };
@@ -98,6 +98,8 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   var accesa = false, inizioAscolto = 0, buco = null, dietro = null, ultimoGiro = Date.now(), ultimoVivo = 0, ultimoBattito = 0, livelli = [], ritardoMax = 0, fermaChiesto = 0, riprove = 0;
   // i tempi dell'orecchio sono secondi di audio: qui diventano ore
   function quando(sec) { return O.oraVera(sec); }
+  // coi due lati del microfono gli ascolti sono due, e ognuno conta i suoi secondi
+  function quandoDi(d, sec) { return d && d.vera ? d.vera(sec) : quando(sec); }
 
   function comincia(ripresa) {
     if (accesa) return;
@@ -110,7 +112,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   }
   function accendi() {
     var t0 = Date.now(); segnaBuco(true, "si stava accendendo", t0);
-    O.accendi({ diario: true, orecchi: Number(param("orecchi")) || 0, spia: spia, numeri: param("severo") === "1" ? {} : LARGO, strada: param("strada") || "diretta" }).then(function (i) {
+    O.accendi({ diario: true, orecchi: Number(param("orecchi")) || 0, spia: spia, numeri: param("severo") === "1" ? {} : LARGO, strada: param("strada") || "diretta", lati: param("lati") !== "0" }).then(function (i) {
       riprove = 0; inizioAscolto = Date.now();
       scrivi("serata", Date.now(), { che: "orecchio pronto", velocita: i.velocita, orecchi: i.orecchi, secondi: Math.round((Date.now() - t0) / 1000) });
     }).catch(function (e) {
@@ -135,12 +137,12 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   function apriSentito(g) { var x = null; try { x = JSON.parse(leggi("dodi-sentito-" + g) || "null"); } catch (e) {} return x && x.righe ? x : { giorno: g, righe: [] }; }
   function spia(f) {
     var t, m = false; try { t = O.prova.copriNomi(f.testo.replace(/\[unk\]/g, "…")); var c = window.DodiCervello.capisci(f.testo, {}); m = c.righe.length > 0 || !!c.ora; } catch (e) { return; }
-    var q = quando(f.s), r = { q: oraDi(q, true), t: t, c: Math.round(f.c * 100), l: Math.round(f.liv), p: Math.round(f.punti * 10) / 10, f: f.frase || "" };
+    var q = quandoDi(f, f.s), r = { lato: f.lato || "", q: oraDi(q, true), t: t, c: Math.round(f.c * 100), l: Math.round(f.liv), p: Math.round(f.punti * 10) / 10, f: f.frase || "" };
     frasi.tutte++; if (f.c >= 0.8) frasi.bene++;
     sentite.unshift(r); if (sentite.length > 9) sentite.length = 9;
     if (m || r.f) {
       frasi.menu++; if (!S || S.giorno !== Q.giorno) S = apriSentito(Q.giorno);
-      daMandare.push({ id: nuovoId(), tipo: "sentito", quando: iso(q), dati: { t: r.t, c: r.c, l: r.l, p: r.p, f: r.f, s: f.sopra } }); if (daMandare.length > 1500) daMandare.splice(0, 300);
+      daMandare.push({ id: nuovoId(), tipo: "sentito", quando: iso(q), dati: { t: r.t, c: r.c, l: r.l, p: r.p, f: r.f, s: f.sopra, lato: r.lato || undefined } }); if (daMandare.length > 1500) daMandare.splice(0, 300);
       S.righe.push([r.q, r.c, r.l, r.p, r.f ? 1 : 0, r.t].join("|")); if (S.righe.length > 4000) { S.righe.splice(0, 500); S.mandati = Math.max(0, (S.mandati || 0) - 500); } sDaSalvare = true;
     }
     disegnaSente();
@@ -151,7 +153,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     var d = $("sente"); if (!accesa || FINTA) { d.textContent = ""; return; }
     var m = O.misure(), min = function (s) { return Math.round(s / 60); }, dal = inizioAscolto ? (Date.now() - inizioAscolto) / 1000 : 0;
     d.textContent = ""; d.appendChild(testo(document.createElement("b"), "Cosa sente"));
-    sentite.forEach(function (r) { var x = document.createElement("div"); if (r.ordine) { x.appendChild(testo(document.createElement("i"), r.q + "  ▶ ORDINE  " + (r.f ? "«" + r.f + "»  " : "") + r.t)); x.appendChild(document.createTextNode(r.come ? "  " + r.come : "")); d.appendChild(x); return; } x.appendChild(document.createTextNode(r.q + "  " + r.c + "%  " + r.l + " dB  " + (r.p ? "p" + r.p + "  " : "") + (r.f ? "★ " : ""))); x.appendChild(testo(document.createElement("i"), r.t)); d.appendChild(x); });
+    sentite.forEach(function (r) { var x = document.createElement("div"); if (r.ordine) {  x.appendChild(testo(document.createElement("i"), r.q + "  ▶ ORDINE  " + (r.lato ? "[" + r.lato + "]  " : "") + (r.f ? "«" + r.f + "»  " : "") + r.t)); x.appendChild(document.createTextNode(r.come ? "  " + r.come : "")); d.appendChild(x); return; } x.appendChild(document.createTextNode(r.q + "  " + (r.lato ? "[" + r.lato + "]  " : "") + r.c + "%  " + r.l + " dB  " + (r.p ? "p" + r.p + "  " : "") + (r.f ? "★ " : ""))); x.appendChild(testo(document.createElement("i"), r.t)); d.appendChild(x); });
     d.appendChild(testo(document.createElement("p"), "suono " + min(O.prova.adesso()) + " min su " + min(dal) + " · voce " + min(m.ascoltati) + " min · frasi " + frasi.tutte + ", chiare " + frasi.bene + ", col menù " + frasi.menu + " · orecchi " + m.orecchi + " a " + m.velocita + " · indietro " + m.ritardo + " s · buttati " + min(m.buttati) + "  min · rumore " + m.rumore + " · suono " + O.salute().strada + ", buchi " + O.salute().buchi + " · filo " + (rete.stato || "…") + " · " + PAGINA));
   }
   setInterval(function () { if (accesa) disegnaSente(); }, 5000);
@@ -194,17 +196,20 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     disegna();
   });
   // l'ordine aperto si vede anche nel riquadro, con come si è aperto e perché si è chiuso
-  var qui = null;
-  O.quando("inizio", function (d) { inOrdine = true; testoOra = ""; qui = { q: oraDi(Date.now(), true), ordine: true, t: "", f: d.frase || "", come: d.frase ? "" : "senza frase", c: Math.round(d.sicurezza * 100) }; sentite.unshift(qui); if (sentite.length > 9) sentite.length = 9; disegna(); disegnaSente(); });
-  O.quando("parole", function (d) { if (!qui) return; try { qui.t = O.prova.copriNomi(d.testo.replace(/\[unk\]/g, "…")); } catch (e) { return; } disegnaSente(); });
-  O.quando("fine", function (d) { inOrdine = false; if (qui) { qui.come = (qui.come ? qui.come + ", " : "") + "chiuso: " + d.motivo + (d.perche ? " (" + d.perche + ")" : ""); qui = null; } disegna(); disegnaSente(); });
+  var vivi = {}, qui = null;
+  O.quando("inizio", function (d) { inOrdine = true; testoOra = ""; vivi[d.id] = qui = { lato: d.lato || "", q: oraDi(Date.now(), true), ordine: true, t: "", f: d.frase || "", come: d.frase ? "" : "senza frase", c: Math.round(d.sicurezza * 100) }; sentite.unshift(qui); if (sentite.length > 9) sentite.length = 9; disegna(); disegnaSente(); });
+  O.quando("parole", function (d) { var v = vivi[d.id]; if (!v) return; try { v.t = O.prova.copriNomi(d.testo.replace(/\[unk\]/g, "…")); } catch (e) { return; } disegnaSente(); });
+  O.quando("fine", function (d) { var v = vivi[d.id]; delete vivi[d.id]; inOrdine = Object.keys(vivi).length > 0; if (v) v.come = (v.come ? v.come + ", " : "") + "chiuso: " + d.motivo + (d.perche ? " (" + d.perche + ")" : ""); disegna(); disegnaSente(); });
+  // la manopola del microfono è andata su «stereo» (o ne è uscita): appena nessuno sta ordinando la pagina si riapre con due ascolti (o con uno)
+  var daRiaprire = false;
+  O.quando("lati", function (d) { scrivi("serata", Date.now(), { che: "lati", testo: d.diversi ? "Lati diversi" : "Lati uguali" }); if (d.diversi !== O.inDue()) daRiaprire = true; });
   O.quando("episodio", function (e) {
-    var a = quando(e.inizio), b = quando(e.fine);
-    scrivi("episodio", a, { a: iso(b), durata: Math.max(1, Math.round((b - a) / 1000)), tipo: e.tipo, sicurezza: e.sicurezza, aperto: e.aperto, frase: e.frase, comanda: e.comanda, righe: e.righe, conta: e.conta, ora: e.ora, nome: e.nome || "", dubbi: e.dubbi, domande: e.domande,
+    var a = quandoDi(e, e.inizio), b = quandoDi(e, e.fine);
+    scrivi("episodio", a, { a: iso(b), durata: Math.max(1, Math.round((b - a) / 1000)), tipo: e.tipo, lato: e.lato || undefined, testo: e.testo, c: e.c, sicurezza: e.sicurezza, aperto: e.aperto, frase: e.frase, comanda: e.comanda, righe: e.righe, conta: e.conta, ora: e.ora, nome: e.nome || "", dubbi: e.dubbi, domande: e.domande,
       chiuso: e.motivo, ripreso: e.riaperto, ritardo: e.ritardo, rumore: e.rumore, livello: e.livello == null ? null : e.livello, telefono: e.telefono == null ? null : e.telefono });
     disegna(); manda();
   });
-  O.quando("domanda", function (d) { scrivi("domanda", quando(d.a), { che: d.id }); });
+  O.quando("domanda", function (d) { scrivi("domanda", quandoDi(d, d.a), { che: d.id, lato: d.lato || undefined }); });
 
   // ---------- ogni secondo ----------
   setInterval(function () {
@@ -219,7 +224,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     if (ora - ultimoBattito >= 60000) {
       ultimoBattito = ora;
       var mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
-      scrivi("battito", ora, { ok: stato.ok, livello: Math.round(livelli.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, livelli.length)), rumore: m.rumore, ritardo: ritardoMax, ascoltati: m.ascoltati, lavoro: m.lavoro, buttati: m.buttati, rifatti: m.rifatti, memoria: mem, errore: m.errore || "", suono: O.salute(true), lati: misuraLati(), frasi: [frasi.tutte, frasi.bene, frasi.menu], modo: nativo("modo"), foglio: nativo("foglio").slice(0, 3000) });
+      scrivi("battito", ora, { ok: stato.ok, livello: Math.round(livelli.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, livelli.length)), rumore: m.rumore, ritardo: ritardoMax, ascoltati: m.ascoltati, lavoro: m.lavoro, buttati: m.buttati, rifatti: m.rifatti, memoria: mem, pulizia: m.pulizia, velocita: m.velocita, orecchi: m.orecchi, errore: m.errore || "", suono: O.salute(true), lati: m.lati, due: m.inDue || undefined, altro: m.altro, frasi: [frasi.tutte, frasi.bene, frasi.menu], modo: nativo("modo"), foglio: nativo("foglio").slice(0, 3000) });
       ritardoMax = 0; manda();
       if (giornoDi(ora) !== Q.giorno && !inOrdine) { Q = apriQuaderno(giornoDi(ora)); scrivi("serata", ora, { che: "continua dal giorno prima" }); }
     }
@@ -258,25 +263,12 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
 
   function nativo(che) { try { return window.DodiNativo && window.DodiNativo[che] ? String(window.DodiNativo[che]()) : ""; } catch (e) { return ""; } }
 
-  // ---------- i due lati del microfono (app versione 7, manopola su stereo): quanto è forte ognuno quando qualcuno parla. Solo numeri ----------
-  var lati = { n: 0, s: 0, d: 0, sf: 0, df: 0, nf: 0, diff: [] };
+  // ---------- i due lati del microfono: li legge l'orecchio, qui si dice solo se sono uguali o diversi ----------
   setInterval(function () {
-    if (!accesa || nativo("lati") !== "2") return;
-    var b; try { b = atob(window.DodiNativo.leggiDue()); } catch (e) { return; }
-    var n = b.length >> 2, P = 1600;                                   // pezzi da un decimo di secondo
-    for (var a = 0; a + P <= n; a += P) {
-      var s = 0, d = 0; for (var i = a; i < a + P; i++) { var u = b.charCodeAt(4 * i) | (b.charCodeAt(4 * i + 1) << 8), v = b.charCodeAt(4 * i + 2) | (b.charCodeAt(4 * i + 3) << 8); if (u > 32767) u -= 65536; if (v > 32767) v -= 65536; s += u * u; d += v * v; }
-      var ds = 10 * Math.log10(s / P / 1073741824 + 1e-12), dd = 10 * Math.log10(d / P / 1073741824 + 1e-12); lati.n++;
-      if (Math.max(ds, dd) > -50) { vicini.push(ds - dd); if (vicini.length > 25) vicini.shift(); }
-      if (Math.max(ds, dd) > -45) { lati.nf++; lati.sf += ds; lati.df += dd; lati.diff.push(Math.round((ds - dd) * 10) / 10); }
-    }
-    if (vicini.length > 7) {
-      var q = vicini.map(Math.abs).sort(function (x, y) { return x - y; }), forte = q[Math.floor(q.length * 0.7)], q2 = vicini.slice().sort(function (x, y) { return x - y; }), mezzo = q2[q2.length >> 1], div = forte > 0.8, t = div ? "Lati diversi: più forte a " + (mezzo > 0 ? "sinistra" : "destra") + " di " + Math.abs(mezzo).toFixed(1) + " dB" : "Lati uguali";
-      $("lati").textContent = t; if (div !== latiDiversi) { latiDiversi = div; scrivi("serata", Date.now(), { che: "lati", testo: t }); }
-    }
-  }, 250);
-  var vicini = [], latiDiversi = null;
-  function misuraLati() { var l = lati, q = l.diff.sort(function (a, b) { return a - b; }), p = function (k) { return q.length ? q[Math.min(q.length - 1, Math.floor(k * q.length))] : null; }; lati = { n: 0, s: 0, d: 0, sf: 0, df: 0, nf: 0, diff: [] }; return l.n ? { decimi: l.n, forti: l.nf, sinistra: l.nf ? Math.round(l.sf / l.nf) : null, destra: l.nf ? Math.round(l.df / l.nf) : null, diff10: p(0.1), diff50: p(0.5), diff90: p(0.9) } : null; }
+    var m = accesa && !FINTA ? O.misure() : null, l = m && m.lati;
+    $("lati").textContent = !l || l.diversi == null ? "" : l.diversi ? "Lati diversi: " + (m.inDue ? "ascolto telefono e banco separati" : "fra poco ascolto telefono e banco separati") : "Lati uguali: un ascolto solo";
+    if (daRiaprire && accesa && !inOrdine) { var u = Number(leggi("dodi-diario-lati") || 0); if (Date.now() - u > 120000) { metti("dodi-diario-lati", String(Date.now())); if (S && sDaSalvare) metti("dodi-sentito-" + S.giorno, JSON.stringify(S)); metti(VIVO, String(Date.now())); location.reload(); } }
+  }, 1000);
 
   // ---------- in rete, sul nostro database ----------
   // L'apparecchio si presenta con un codice suo. Finché quel codice non viene acceso a mano nel database non parte nemmeno una riga: solo il saluto.

@@ -19,7 +19,87 @@
    Tutti i tempi delle decisioni si contano sull'audio, non sull'orologio: così una prova accelerata si comporta come una serata vera. */
 (function (root) {
   "use strict";
-  var VERSIONE = "orecchio-1";
+  var QUI_DOVE = (function () { try { return root.document && root.document.currentScript ? root.document.currentScript.src : ""; } catch (e) { return ""; } })();
+  // =====================================================================================================================
+  // 0. I DUE LATI DEL MICROFONO (chiesto da Dorjan il 28/12: una ragazza al telefono e una al banco ordinano insieme, e finiva tutto in un ordine solo)
+  // Un microfono stereo in mezzo sente da una parte il telefono e dall'altra il banco. Le due voci arrivano su tutti e due i lati, ma una più forte
+  // dell'altra: si guarda ogni fettina di suono (32 millesimi di secondo) nota per nota, e ogni nota va al lato dove è più forte.
+  // Escono due voci separate, anche quando parlano insieme. Se i due lati sono uguali (manopola non su «stereo») resta un ascolto solo.
+  // =====================================================================================================================
+  var LN = 512, LH = 256;
+  function creaLati(su) {
+    var cos = new Float32Array(LN / 2), sen = new Float32Array(LN / 2), rov = new Uint16Array(LN), fin = new Float32Array(LN), i, j;
+    for (i = 0; i < LN / 2; i++) { cos[i] = Math.cos(2 * Math.PI * i / LN); sen[i] = -Math.sin(2 * Math.PI * i / LN); }
+    for (i = 0; i < LN; i++) { var r = 0; for (j = 0; j < 9; j++) if (i & (1 << j)) r |= 1 << (8 - j); rov[i] = r; fin[i] = Math.sqrt(0.5 - 0.5 * Math.cos(2 * Math.PI * i / LN)); }
+    function fft(re, im, indietro) {
+      var a, b, q, len, passo, t;
+      for (a = 0; a < LN; a++) { b = rov[a]; if (b > a) { t = re[a]; re[a] = re[b]; re[b] = t; t = im[a]; im[a] = im[b]; im[b] = t; } }
+      for (len = 2; len <= LN; len <<= 1) {
+        passo = LN / len;
+        for (a = 0; a < LN; a += len) for (q = 0; q < len / 2; q++) {
+          var c = cos[q * passo], s = indietro ? -sen[q * passo] : sen[q * passo], p = a + q, z = p + len / 2, xr = re[z] * c - im[z] * s, xi = re[z] * s + im[z] * c;
+          re[z] = re[p] - xr; im[z] = im[p] - xi; re[p] += xr; im[p] += xi;
+        }
+      }
+    }
+    var K = LN / 2 + 1, codaS = new Float32Array(LN), codaD = new Float32Array(LN), n = 0, usS = new Float32Array(LN), usD = new Float32Array(LN), re = new Float32Array(LN), im = new Float32Array(LN),
+      pS = new Float32Array(K), pD = new Float32Array(K), lS = new Float32Array(K), lD = new Float32Array(K), vere = null, diff = [], uguali = 0, diversi = 0, eS = 0, eD = 0;
+    var ESP = 1.6, FONDO = Math.pow(10, -24 / 20);
+    // un giro ogni 16 millesimi di secondo: entra mezza finestra nuova, esce mezza finestra pronta
+    function giro() {
+      var k, h, sS = 0, sD = 0, outS = new Float32Array(LH), outD = new Float32Array(LH);
+      for (k = LN - LH; k < LN; k++) { sS += codaS[k] * codaS[k]; sD += codaD[k] * codaD[k]; }
+      eS = 0.9 * eS + 0.1 * sS / LH; eD = 0.9 * eD + 0.1 * sD / LH;
+      if (sS + sD > 2 * LH * 1e-5) {      // sopra i -50 dB: qui si vede se i lati sono davvero due
+        var d = 10 * Math.log((sS + 1e-9) / (sD + 1e-9)) / Math.LN10; if (Math.abs(d) > 0.4) diversi++; else uguali++;
+        diff.push(d); if (diff.length > 600) diff.splice(0, 200);
+        if (diversi + uguali >= 120) { vere = diversi > 0.3 * (diversi + uguali); diversi *= 0.5; uguali *= 0.5; }
+      }
+      for (k = 0; k < LN; k++) { re[k] = codaS[k] * fin[k]; im[k] = codaD[k] * fin[k]; }
+      fft(re, im, false);
+      // due segnali veri in una trasformata sola: si separano, si misura quanto è forte ogni nota di qua e di là
+      for (k = 0; k < K; k++) {
+        h = k ? LN - k : 0; var ar = (re[k] + re[h]) / 2, ai = (im[k] - im[h]) / 2, br = (im[k] + im[h]) / 2, bi = (re[h] - re[k]) / 2;
+        pS[k] = 0.5 * pS[k] + 0.5 * (ar * ar + ai * ai); pD[k] = 0.5 * pD[k] + 0.5 * (br * br + bi * bi);
+      }
+      for (k = 0; k < K; k++) { var a0 = pS[k ? k - 1 : 0], a2 = pS[k < K - 1 ? k + 1 : k], b0 = pD[k ? k - 1 : 0], b2 = pD[k < K - 1 ? k + 1 : k]; lS[k] = a0 + 2 * pS[k] + a2 + 1e-10; lD[k] = b0 + 2 * pD[k] + b2 + 1e-10; }
+      for (k = 0; k < K; k++) {
+        h = k ? LN - k : 0; var q = Math.pow(lD[k] / lS[k], ESP), mS = Math.max(FONDO, 1 / (1 + q)), mD = Math.max(FONDO, q / (1 + q));
+        ar = (re[k] + re[h]) / 2 * mS; ai = (im[k] - im[h]) / 2 * mS; br = (im[k] + im[h]) / 2 * mD; bi = (re[h] - re[k]) / 2 * mD;
+        re[k] = ar - bi; im[k] = ai + br; if (h !== k && k) { re[h] = ar + bi; im[h] = br - ai; }
+      }
+      fft(re, im, true);
+      for (k = 0; k < LN; k++) { usS[k] += re[k] * fin[k] / LN; usD[k] += im[k] * fin[k] / LN; }
+      for (k = 0; k < LH; k++) { outS[k] = usS[k]; outD[k] = usD[k]; }
+      usS.copyWithin(0, LH); usD.copyWithin(0, LH); usS.fill(0, LN - LH); usD.fill(0, LN - LH);
+      codaS.copyWithin(0, LH); codaD.copyWithin(0, LH);
+      su(outS, outD);
+    }
+    return {
+      dai: function (S, D) { for (var k = 0; k < S.length; k++) { codaS[LN - LH + n] = S[k]; codaD[LN - LH + n] = D[k]; if (++n === LH) { n = 0; giro(); } } },
+      // null finché non lo sa; true se i due lati sono davvero due; false se sono uguali
+      diversi: function () { return vere; },
+      piuForte: function () { return eS >= eD ? "sinistra" : "destra"; },
+      misura: function () { var q = diff.slice().sort(function (x, y) { return x - y; }), p = function (f) { return q.length ? Math.round(q[Math.min(q.length - 1, Math.floor(f * q.length))] * 10) / 10 : null; }; return { diversi: vere, quanti: q.length, p10: p(0.1), p50: p(0.5), p90: p(0.9) }; }
+    };
+  }
+
+  // Tutto quello che segue è UN ascolto. Coi due lati del microfono ce ne sono due, che non si toccano: uno per il telefono e uno per il banco.
+  // Il motore che toglie il rumore: uno solo, anche con due ascolti (ognuno ha il suo stato)
+  var cassetta = null;
+  function caricaPulitore(byte, indirizzo) {
+    if (cassetta) return cassetta;
+    cassetta = Promise.resolve(byte || root.fetch(indirizzo("voce/motore/gtcrn.wasm?v=1")).then(function (r) { if (!r.ok) throw new Error("gtcrn " + r.status); return r.arrayBuffer(); })).then(function (b) {
+      var mem = null;
+      return root.WebAssembly.instantiate(b, { a: { a: function () { throw new Error("gtcrn"); }, b: function (n) { try { mem.grow(Math.max(1, Math.ceil((n - mem.buffer.byteLength) / 65536))); return 1; } catch (e) { return 0; } } } }).then(function (w) {
+        var U = w.instance.exports; mem = U.c; U.d(); return { U: U, mem: mem };
+      });
+    });
+    cassetta.catch(function () { cassetta = null; });
+    return cassetta;
+  }
+  function creaAscolto(secondo) {
+  var VERSIONE = "orecchio-2";
 
   // =====================================================================================================================
   // 1. LE FRASI — si cambiano qui. Ogni parola deve essere conosciuta dal modello: lo controlla cassa/prove/orecchio-lingua.test.js
@@ -125,6 +205,7 @@
     fraseForte: 0.8, fraseDebole: 0.7,       // quanto dev'essere sicura la frase della ragazza
     sicuraCliente: 0.87, sicuraSenza: 0.95,  // …e una frase del cliente, quando quella della ragazza non si è sentita (solo diario)
     sicuraDentro: 0.86,    // …e non conta come «si sta ancora ordinando». Le chiacchiere sentite come menu stanno quasi sempre sotto
+    sicuraFrase: 0.7,      // …ma se l'ordine l'ha aperto la ragazza (con la frase o col tasto) una quantità con un prodotto sentito bene basta anche col rumore
     lontano: 12,           // dB sotto la voce della ragazza: è qualcuno in sala, non il cliente
     ricrea: 45 * 60,       // ogni 45 minuti di audio l'orecchio si rifà da capo (memoria pulita)
     ritardoAttesa: 8       // fuori da un ordine non si accumulano più di 8 secondi: il resto si butta
@@ -142,7 +223,7 @@
   // 3. ATTREZZI
   // =====================================================================================================================
   var w = root, doc = root.document || null;
-  var QUI = (function () { try { return doc && doc.currentScript ? doc.currentScript.src : ""; } catch (e) { return ""; } })();
+  var QUI = QUI_DOVE;
   var opz = {}, L = null, C = null;
   var orologio = function () { return (root.performance && root.performance.now) ? root.performance.now() : Date.now(); };
   function arr(n, d) { var p = Math.pow(10, d == null ? 1 : d); return Math.round(n * p) / p; }
@@ -212,7 +293,7 @@
     function se(manca, rel) { if (manca) c = c.then(function () { return caricaPezzo(rel); }); }
     se(!opz.motore && !w.Vosk, "voce/motore/vosk.js?v=7");
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
-    se(!w.DodiLingua, "voce/prova/lingua.js?v=7");
+    se(!w.DodiLingua, "voce/prova/lingua.js?v=8");
     se(!w.DodiCervello, "voce/prova/cervello.js?v=7");
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
@@ -346,7 +427,8 @@
     if (nastro.daScaldare && ord && orecchi.length > 1) {    // comincia un ordine: gli altri orecchi ne ascoltano il primo secondo per prendere le misure
       nastro.daScaldare = false;
       nastro.scaldo = { P0: P, fino: da + camp(P_PRE + P_SCALDA), chi: [] };
-      orecchi.forEach(function (q) { if (q !== o) nastro.scaldo.chi.push({ o: q, dato: da, P: finto() }); });
+      // (non chi sta ancora finendo il suo pezzo: il suo «finale» finiva alla prova e la frase del cliente spariva. Visto in cassa il 28/12, con tre orecchi)
+      orecchi.forEach(function (q) { if (q !== o && !nastro.chiusure.some(function (Q) { return Q.o === q; })) nastro.scaldo.chi.push({ o: q, dato: da, P: finto() }); });
     }
   }
   function scalda() {
@@ -486,7 +568,10 @@
   var rumore = -60, storia = [], ultimoCampione = 0, livelloOra = -120, ultimoBlocco = 0, ultimaRisposta = 0;
   // Un microfono vero non dà mai zeri perfetti in mezzo al rumore: 2 millesimi di secondo di zeri di fila (32) sono un pezzo di suono perso per strada.
   var salute = null;
-  function saluteNuova() { return { da: orologio(), campioni: 0, buchi: 0, vuoti: 0, tosati: 0, picco: 0, fila: 0 }; }
+  function saluteNuova() { return { da: orologio(), campioni: 0, buchi: 0, vuoti: 0, tosati: 0, picco: 0, fila: 0, bande: [] }; }
+  // Com'è fatto il rumore del locale: quanto suono c'è in 8 fasce, nei momenti più quieti e in quelli più forti dell'ultimo minuto. Sono 16 numeri, nessuna voce
+  var FASCE = [70, 150, 300, 600, 1200, 2400, 4000, 6000, 7900];
+  function bandeDi(h) { if (!h.bande.length) return null; var q = [], f = []; for (var k = 0; k < FASCE.length - 1; k++) { var c = h.bande.map(function (b) { return b[k]; }); q.push(arr(quantile(c, 0.2), 0)); f.push(arr(quantile(c, 0.9), 0)); } return { quiete: q, forti: f }; }
   function guardaSuono(x) {
     if (!salute) salute = saluteNuova();
     var h = salute, i, v; h.campioni += x.length;
@@ -496,12 +581,13 @@
       h.fila = 0; if (v < 0) v = -v; if (v > h.picco) h.picco = v; if (v > 0.985) h.tosati++;
     }
   }
-  function suAudio(x) {
-    guardaSuono(x);
+  // x: quello che va all'orecchio · crudo: com'era dal microfono · y: quello su cui si cercano le pause
+  function suAudio(x, crudo, y) {
+    guardaSuono(crudo);
     var i, basso = 0, alto = -120, prec = ultimoCampione, livelli = [], s = 0;
     for (var a = 0; a + PEZZETTO <= x.length; a += PEZZETTO) {
       var sp = 0;
-      for (i = a; i < a + PEZZETTO; i++) { var d = x[i] - 0.97 * prec; prec = x[i]; sp += d * d; s += x[i] * x[i]; }
+      for (i = a; i < a + PEZZETTO; i++) { var d = y[i] - 0.97 * prec; prec = y[i]; sp += d * d; s += crudo[i] * crudo[i]; }
       var lp = db(Math.sqrt(sp / PEZZETTO));
       if (lp < basso) basso = lp;
       if (lp > alto) alto = lp;
@@ -553,6 +639,7 @@
       trasforma(re, im);
       var v = { t: t + (i + FFT_N / 2) / hz, m: fascia(re, im, hz, 400, 3000), a: fascia(re, im, hz, 4200, 7000), s: hz > 24000 ? fascia(re, im, hz, 7600, Math.min(11500, hz * 0.46)) : null };
       nastro.timbri.push(v);
+      if (salute && salute.bande.length < 1100) { var bb = []; for (var fb = 0; fb < FASCE.length - 1; fb++) bb.push(fascia(re, im, hz, FASCE[fb], FASCE[fb + 1])); salute.bande.push(bb); }
       ["m", "a", "s"].forEach(function (f) { if (v[f] == null) return; fondo[f].push(v[f]); if (fondo[f].length > 250) fondo[f].shift(); });
     }
     while (nastro.timbri.length && nastro.timbri[0].t < t - 45) nastro.timbri.splice(0, 200);
@@ -599,14 +686,47 @@
     resto = tutto.slice(usati); restoPos = pos - usati;
     return out;
   }
-  var mucchio = new Float32Array(BLOCCO), nMucchio = 0;
+  var mucchio = new Float32Array(BLOCCO), pulito = new Float32Array(BLOCCO), pause = new Float32Array(BLOCCO), nMucchio = 0;
   function aBlocchi(x) {
     var i = 0;
     while (i < x.length) {
-      var n = Math.min(BLOCCO - nMucchio, x.length - i);
+      var n = Math.min(BLOCCO - nMucchio, x.length - i, pul ? PASSO - nMucchio % PASSO : BLOCCO);
       mucchio.set(x.subarray(i, i + n), nMucchio); nMucchio += n; i += n;
-      if (nMucchio === BLOCCO) { suAudio(new Float32Array(mucchio)); nMucchio = 0; }
+      if (pul && nMucchio % PASSO === 0) pulisciPasso(nMucchio - PASSO);
+      if (nMucchio === BLOCCO) { var crudo = new Float32Array(mucchio); nMucchio = 0; suAudio(pul ? new Float32Array(pulito) : crudo, crudo, pul ? pause : crudo); }
     }
+  }
+
+  // ---------- il rumore del locale: si toglie prima di dare il suono all'orecchio ----------
+  // Una rete piccola (GTCRN, licenza MIT, di Xiaobin Rong; voce/motore/gtcrn.wasm viene da @sapphi-red/web-noise-suppressor) tiene la voce e abbassa cappa,
+  // forno e ventole. Provata il 28/12 con una voce vera e il rumore di una cappa: i numeri sono in LEGGIMI.md. Lavora a passi di 256 campioni e
+  // rende il suono un passo dopo. Si rimettono dentro tre decimi del suono com'era: il fondo resta uguale e le pause si trovano (0,3 è il meglio fra 0 e 0,5). Se non parte, o se
+  // l'apparecchio è troppo lento, l'orecchio ascolta il suono com'è.
+  var PASSO = 256, pul = null, RESTA = 0.3, RESTA_PAUSE = 0.2;
+  function pulisciPasso(k) {
+    var t = orologio(), v = new Float32Array(pul.mem.buffer, pul.entra, PASSO), i;
+    v.set(mucchio.subarray(k, k + PASSO));
+    try { pul.U.i(pul.stato, pul.entra, pul.esce); } catch (e) { infoOrecchio.pulizia = "si è fermata: " + String((e && e.message) || e).slice(0, 80); pul = null; pulito.set(mucchio); pause.set(mucchio); return; }
+    v = new Float32Array(pul.mem.buffer, pul.esce, PASSO);
+    for (i = 0; i < PASSO; i++) { pulito[k + i] = (1 - RESTA) * v[i] + RESTA * pul.prima[i]; pause[k + i] = (1 - RESTA_PAUSE) * v[i] + RESTA_PAUSE * pul.prima[i]; pul.prima[i] = mucchio[k + i]; }
+    pul.ms += orologio() - t; pul.passi++;
+  }
+  function accendiPulitore() {
+    pul = null; if (opz.pulisci === false || !root.WebAssembly) return Promise.resolve();
+    if (opz.resta != null) RESTA = opz.resta;
+    if (opz.restaPause != null) RESTA_PAUSE = opz.restaPause;
+    return caricaPulitore(opz.gtcrn, indirizzo).then(function (c) {
+      var U = c.U, p = { U: U, mem: c.mem, stato: U.e(), entra: U.k(4 * PASSO), esce: U.k(4 * PASSO), prima: new Float32Array(PASSO), ms: 0, passi: 0 }, k, t;
+      if (!p.stato || !p.entra || !p.esce) throw new Error("memoria");
+      // quanto ci mette qui? Mezzo secondo di suono per volta: i primi giri sono lenti perché il browser lo sta ancora preparando, si tiene il migliore
+      if (!opz.senzaMicrofono) {
+        var inizio = orologio(), meglio = 9;
+        do { t = orologio(); for (k = 0; k < 31; k++) U.i(p.stato, p.entra, p.esce); meglio = Math.min(meglio, (orologio() - t) / 496); } while (orologio() - inizio < 1200 || (meglio > 0.3 && orologio() - inizio < 3000));
+        infoOrecchio.pulizia = arr(meglio, 2);
+        if (meglio > 0.45) { U.g(p.stato); infoOrecchio.pulizia = "troppo lenta: " + arr(meglio, 2); return; }
+      }
+      pul = p;
+    }).catch(function (e) { infoOrecchio.pulizia = "non parte: " + String((e && e.message) || e).slice(0, 80); });
   }
   function dalMicrofono(x, hz) { if (!nastro) return; timbro(x, hz); aBlocchi(a16k(x, hz)); }
 
@@ -639,9 +759,9 @@
   // Quanto una frase assomiglia a un ordine: 1 punto per ogni «quantità + prodotto» sentito bene, meno per un prodotto da solo,
   // mezzo o uno per «vorrei», «per le otto». Le chiacchiere fanno sentire parole del menu a caso, ma con poca sicurezza:
   // nella serata finta la metà delle frasi d'ordine vere sta sopra 0,98, la metà delle chiacchiere sotto 0,80.
-  function punti(pp) {
+  function punti(pp, soglia) {
     var c = sicurezzaDi(pp), p = 0;
-    if (pp.length < 2 || c < N.sicura) return 0;
+    if (pp.length < 2 || c < (soglia || N.sicura)) return 0;
     var buone = pp.map(function (q) { return q.c >= 0.7 ? q.w : "[unk]"; }).join(" "), r, menu = 0;
     try { r = C.capisci(buone, {}); } catch (e) { return 0; }
     r.righe.forEach(function (x) { if (x.cat === "menu") { menu += x.qtaDetta ? 1 : 0.4; return; } p += (x.qtaDetta || x.gusti) ? 1 : 0.4; if (x.dubbio) p -= 0.3; });
@@ -692,6 +812,21 @@
     }
     if (ord) guardaDentro();
   }
+  // Si erano salutati e l'ordine era completo (prodotti, e l'ora o il nome): chi parla subito dopo è il cliente di prima solo se lo dice («aspetta», «anzi»,
+  // «aggiungi»…) o se non ha fatto in tempo a finire. Se no è un altro cliente: sul banco del 28/12, con ordini di fila, finivano tutti in uno.
+  var RIPRENDE = ["aspetta", "aspetti", "anzi", "aggiungi", "aggiungo", "aggiunga", "aggiungiamo", "aggiunta", "cambia", "cambiamo", "cambi", "togli", "tolga", "scusa", "scusi", "dimenticavo", "dimenticato", "anche", "ancora", "pure", "invece"];
+  function eUnAltro(f, pp) {
+    var o = chiuso.ord; if (o.motivo !== "saluto" || f.s - chiuso.fine < 2) return false;
+    var r; try { r = C.capisci(o.testo || "", {}); } catch (e) { return false; }
+    if (!r.righe.length || !(r.ora || r.nome)) return false;
+    return !pp.slice(0, 6).some(function (q) { return RIPRENDE.indexOf(q.p) >= 0; });
+  }
+  // chiuso coi prodotti ma senza l'ora o senza il nome (un «grazie, ciao» detto da un altro lì vicino): l'ora o il nome che arrivano subito dopo sono i suoi
+  function loCompleta(pp) {
+    if (sicurezzaDi(pp) < N.sicuraDentro) return false;
+    var a, b; try { a = C.capisci(chiuso.ord.testo || "", {}); b = C.capisci(pp.map(function (q) { return q.c >= 0.7 ? q.w : "[unk]"; }).join(" "), {}); } catch (e) { return false; }
+    return a.righe.length > 0 && ((!a.ora && !!b.ora) || (!a.nome && !!b.nome && !!cerca(pp, ["a", "nome"])));
+  }
   function guardaFuori(f, finita) {
     var pp = f.parole, t = trovaFrase(pp, false);
     if (!t && precedente && f.s - precedente.e < 1.4 && precedente.e <= f.s) {
@@ -706,7 +841,7 @@
     }
     // chi ricomincia subito dopo aver chiuso riapre lo stesso ordine
     if (chiuso && finita && f.s >= chiuso.fine - 0.5 && f.s - chiuso.fine <= (chiuso.ord.motivo === "saluto" ? N.riapreSaluto : N.riapre) && !(attesa && attesa.e > chiuso.fine)) {
-      if (punti(pp) >= 1 && sicurezzaDi(pp) >= 0.9 && livelloDi(pp) >= chiuso.ord.vicino - N.lontano) { riapri(f); return; }
+      if (((punti(pp) >= 1 && sicurezzaDi(pp) >= 0.9) || loCompleta(pp)) && livelloDi(pp) >= chiuso.ord.vicino - N.lontano && !eUnAltro(f, pp)) { riapri(f); return; }
     }
     if (attesa && f.e > attesa.e) {
       if (f.s - attesa.e > N.attesaDebole) attesa = null;
@@ -753,9 +888,10 @@
   // «Si sta ancora ordinando»: una frase sentita bene, detta vicino al microfono, che parla di prodotti, ore, nomi, o è una domanda della ragazza
   var CONVERSA = ["per che ora", "a che ora", "a che nome", "che nome", "a nome", "poi altro", "basta così", "è tutto", "a posto così", "nient'altro", "altro", "un attimo", "aspetta", "da portare via"].map(pezzetti);
   function utile(f) {
-    var pp = f.parole, c = sicurezzaDi(pp);
-    if (c < N.sicuraDentro) return false;
+    var pp = f.parole, c = sicurezzaDi(pp), aperto = ord.come === "frase" || ord.come === "tasto";
+    if (c < (aperto ? N.sicuraFrase : N.sicuraDentro)) return false;
     if (ord.vicino > -110 && livelloDi(pp) < ord.vicino - N.lontano) return false;
+    if (c < N.sicuraDentro) return punti(pp, N.sicuraFrase) >= 0.55;      // (punti vale 0,6 per ogni «quantità + prodotto» quando la frase non è sicurissima)
     if (ha(pp, CONVERSA)) return true;
     if (pp.length === 1) return c >= 0.95 && (T.numeri[pp[0].p] != null || !!T.nomi[pp[0].p] || pp[0].p === "si" || pp[0].p === "ok");
     var r; try { r = C.capisci(pp.map(function (q) { return q.c >= 0.7 ? q.w : "[unk]"; }).join(" "), {}); } catch (e) { return false; }
@@ -765,23 +901,21 @@
     var dentro = ord.parole, ultima = dentro.length ? dentro[dentro.length - 1].e : ord.da;
     parole.forEach(function (q) { if ((q.s + q.e) / 2 > Math.max(ultima, ord.da)) dentro.push(q); });
     parole = [];
-    var frasi = inFrasi(dentro), k, f;
-    // un'altra telefonata mentre questo ordine è ancora aperto: si chiude questo e se ne apre un altro
-    for (k = 0; k < frasi.length; k++) {
+    var frasi = inFrasi(dentro), k, f, nuovo = null, resto2 = null;
+    // un'altra telefonata mentre questo ordine è ancora aperto: si chiude questo e se ne apre un altro. Col rumore le pause non si sentono, e l'ora, i saluti
+    // e il «pronto» di dopo arrivano tutti insieme: prima si guarda fin dove arriva questo ordine, poi si chiude
+    for (k = 0; k < frasi.length && !nuovo; k++) {
       f = frasi[k];
-      if (f.s < ord.da + 4) continue;
+      if (f.e < ord.da + 4) continue;
       var t = trovaFrase(f.parole, true);
-      if (t && t.frase.dove === "telefono" && t.da <= 3 && t.c >= 0.75) {
-        var resto2 = dentro.filter(function (q) { return q.s >= t.s - 0.01; });
-        ord.parole = dentro.filter(function (q) { return q.s < t.s - 0.01; });
-        chiudi("silenzio", "un altro ordine", ord.saluto != null ? ord.saluto : Math.max(ord.ultimoUtile, ord.da));
-        archivia(); parole = resto2;
-        apri({ fonte: "telefono", sicurezza: 0.6 + 0.3 * t.c, frase: t.frase, da: t.e, inizio: t.s, come: "frase", liv: t.liv, c: t.c });
-        return;
-      }
+      if (t && t.s >= ord.da + 4 && t.frase.dove === "telefono" && t.c >= 0.75 && (t.da <= 3 || trovaSaluto({ parole: f.parole.slice(0, t.da), e: t.s }))) nuovo = t;
+    }
+    if (nuovo) {
+      resto2 = dentro.filter(function (q) { return q.s >= nuovo.s - 0.01; });
+      ord.parole = dentro = dentro.filter(function (q) { return q.s < nuovo.s - 0.01; }); frasi = inFrasi(dentro);
     }
     // l'ultima frase utile, e il saluto dopo di lei
-    if (!ord.conRighe) ord.conRighe = frasi.some(function (f1) { return utile(f1) && punti(f1.parole) >= 0.4; });
+    if (!ord.conRighe) ord.conRighe = frasi.some(function (f1) { return utile(f1) && punti(f1.parole, N.sicuraFrase) >= 0.4; });
     ord.saluto = null; ord.poi = null;
     frasi.forEach(function (f2) {
       var s = f2.s >= (ord.riapertoDa || 0) - 0.01 ? trovaSaluto(f2) : null, u = utile(f2);
@@ -790,7 +924,13 @@
       if (s && s.forte) { if (ord.saluto == null) ord.saluto = s.e; else ord.saluto = Math.min(s.e, ord.saluto + 4); }
       else if (s) ord.poi = s.e;
     });
-    if (opz.diario) frasi.forEach(function (f3) { if (f3.e > visto && (fronte() - f3.e >= P_PAUSA)) { diarioFrase(f3, ord); visto = f3.e; } });
+    if (opz.diario) frasi.forEach(function (f3) { if (f3.e > visto && (nuovo || fronte() - f3.e >= P_PAUSA)) { diarioFrase(f3, ord); visto = f3.e; } });
+    if (nuovo) {
+      chiudi("silenzio", "un altro ordine", ord.saluto != null ? ord.saluto : Math.max(ord.ultimoUtile, ord.da));
+      archivia(); parole = resto2;
+      apri({ fonte: "telefono", sicurezza: 0.6 + 0.3 * nuovo.c, frase: nuovo.frase, da: nuovo.e, inizio: nuovo.s, come: "frase", liv: nuovo.liv, c: nuovo.c });
+      return;
+    }
     scrivi(false);
     controllaFine();
   }
@@ -962,6 +1102,8 @@
     if (c.avvisi.length) dubbi.push("allergie o intolleranze nominate");
     var vera = c.righe.length > 0;
     avvisa("episodio", {
+      // quello che si è sentito dentro l'ordine, coi nomi e i numeri coperti: serve a capire perché una riga manca
+      testo: copriNomi((o.testo || "").replace(/\[unk\]/g, "…")).slice(0, 700), c: arr(sicurezzaDi(o.parole.length ? o.parole : [{ c: 0 }]), 2),
       id: o.id, tipo: o.fonte === "telefono" ? "telefonata" : vera ? "banco" : "altro", sicurezza: arr(o.sicurezza, 2), aperto: o.come, frase: o.frase, inizio: o.inizio, fine: o.fine,
       comanda: copriNomi(C.riassunto({ righe: c.righe, oraTesto: c.oraTesto, nome: "" }).replace(/ \| - \| -$/, "").replace(/ \| -$/, "")),
       righe: c.righe.filter(function (r) { return r.cat !== "menu"; }).map(function (r) { var y = { q: r.qta, n: r.n, c: r.cat }; if (r.mod.length) y.m = r.mod.slice(); if (r.note.length) y.t = r.note.slice(); if (r.gusti) y.g = r.gusti.map(function (g) { return g.n; }); return y; }),
@@ -979,9 +1121,22 @@
   // Passando dai due motori audio della pagina, sulla cassa, il suono arrivava spezzato: misurati il 28/12 sulla T2s 79 buchi in 20 secondi, 12 secondi di
   // vuoto infilati in mezzo alle parole (e zero ordini in tutta la serata, col microfono sano). Dal serbatoio: zero buchi, e il primo ordine scritto giusto.
   var pompa = null;
+  function latiDelMicrofono() { try { return root.DodiNativo && root.DodiNativo.lati && root.DodiNativo.leggiDue ? Number(root.DodiNativo.lati()) : 0; } catch (e) { return 0; } }
   function diretta() { return !!(root.DodiNativo && root.DodiNativo.leggi && opz.strada !== "vecchia"); }
+  // i campioni di un lato, a blocchi come se venissero da un microfono suo
+  function versaPezzo(P, y) {
+    for (var i = 0; i < y.length; i++) { P.x[P.n++] = y[i]; if (P.n === BLOCCO) { P.n = 0; var x = P.x; P.x = new Float32Array(BLOCCO); misuraMic(x); dalMicrofono(x, HZ); if (pompa !== P) return; } }
+  }
+  function versaDue(P) {
+    var s, b, n, i, u, v; try { s = root.DodiNativo.leggiDue(); } catch (e) { return; }
+    if (!s) return;
+    b = root.atob(s); n = b.length >> 2; var S = new Float32Array(n), D = new Float32Array(n);
+    for (i = 0; i < n; i++) { u = b.charCodeAt(4 * i) | (b.charCodeAt(4 * i + 1) << 8); v = b.charCodeAt(4 * i + 2) | (b.charCodeAt(4 * i + 3) << 8); S[i] = (u > 32767 ? u - 65536 : u) / 32768; D[i] = (v > 32767 ? v - 65536 : v) / 32768; }
+    opz.lati.arriva(S, D, function (y) { if (pompa === P) versaPezzo(P, y); });
+  }
   function versa() {
     var P = pompa, s, b, n, i, v; if (!P || !acceso) return;
+    if (P.due) { versaDue(P); return; }
     try { s = root.DodiNativo.leggi(); } catch (e) { return; }
     if (!s) return;
     b = root.atob(s); n = b.length >> 1;
@@ -995,7 +1150,7 @@
     if (!root.DodiNativo.pronto()) { var e = new Error("Il microfono dell'app non è pronto"); e.name = "NotReadableError"; throw e; }
     resto = new Float32Array(0); restoPos = 0; pesiPer = 0; nMucchio = 0; salute = saluteNuova();
     root.DodiNativo.vuota();
-    pompa = { x: new Float32Array(BLOCCO), n: 0, giro: setInterval(versa, 100), lavoratore: null };
+    pompa = { x: new Float32Array(BLOCCO), n: 0, giro: setInterval(versa, 100), lavoratore: null, due: !!opz.lati && latiDelMicrofono() === 2 };
     // un secondo orologio, in un lavoratore: quando la pagina sta dietro a DISH il suo può essere rallentato
     try { var W = new root.Worker(root.URL.createObjectURL(new root.Blob(["setInterval(function(){postMessage(1)},100)"], { type: "text/javascript" }))); W.onmessage = versa; pompa.lavoratore = W; } catch (e2) {}
   }
@@ -1165,7 +1320,7 @@
       if (quanti > 1) memoria("dodi-orecchio-tre", "accendo");
       for (var q = 1; q < quanti; q++) altri.push(apriModello().then(nuovoOrecchio, function () { return null; }));
       return Promise.all(altri);
-    }).then(function () {
+    }).then(accendiPulitore).then(function () {
       if (orecchi.length > 1) memoria("dodi-orecchio-tre", "ok");
       infoOrecchio.orecchi = orecchi.length;
       azzeraAscolto();
@@ -1178,7 +1333,7 @@
         try { root.navigator.mediaDevices.addEventListener("devicechange", cambiatoIngresso); } catch (e) {}
         if (doc) doc.addEventListener("visibilitychange", sorveglia);
         sorveglia();
-      } else dillo(true, "Ascolto", "");
+      } else { dillo(true, "Ascolto", ""); if (secondo) guardia = setInterval(sorveglia, 1000); }
       return infoOrecchio;
     }).catch(function (e) { acceso = false; dillo(false, "L'orecchio non parte: " + ((e && e.message) || e), "l'orecchio non partiva"); throw e; });
   }
@@ -1200,6 +1355,7 @@
     if (doc) doc.removeEventListener("visibilitychange", sorveglia);
     try { root.navigator.mediaDevices.removeEventListener("devicechange", cambiatoIngresso); } catch (e) {}
     mic = null; stacca(); nastro = null;
+    if (pul) { try { pul.U.g(pul.stato); pul.U.f(pul.entra); pul.U.f(pul.esce); } catch (e) {} pul = null; }
     modelli.forEach(function (m) { try { m.terminate(); } catch (e) {} }); modelli = []; orecchi = [];
     ultimoStato = null; dillo(false, "Spento", "spento");
   }
@@ -1223,20 +1379,81 @@
   }
   function finisci() { if (ord) chiudi("tasto", ""); }
 
-  root.DodiOrecchio = {
+  return {
     VERSIONE: VERSIONE, AVVISO: AVVISO, FRASI: FRASI, SALUTI: SALUTI, DOMANDE: DOMANDE, NUMERI: N,
     accendi: accendi, spegni: spegni, inizia: inizia, finisci: finisci, quando: quando, stato: function () { return ultimoStato; },
     acceso: function () { return acceso; },
-    misure: function () { return { velocita: velocita, orecchi: orecchi.length, ascoltati: arr(conti.dato, 0), lavoro: arr(conti.lavoro, 0), buttati: arr(conti.buttati, 0), rifatti: conti.rifatti, pezzi: nastro ? nastro.n : 0, forzati: nastro ? nastro.forzati : 0, ritardo: arr(ritardo(), 1), rumore: arr(rumore, 0), livello: arr(livelloOra, 0), errore: infoOrecchio.errore || "", minuti: nastro ? arr(adesso() / 60, 1) : 0 }; },
+    misure: function () { return { velocita: velocita, pulizia: pul && pul.passi ? arr(pul.ms / pul.passi / 16, 2) : infoOrecchio && infoOrecchio.pulizia || "", orecchi: orecchi.length, ascoltati: arr(conti.dato, 0), lavoro: arr(conti.lavoro, 0), buttati: arr(conti.buttati, 0), rifatti: conti.rifatti, pezzi: nastro ? nastro.n : 0, forzati: nastro ? nastro.forzati : 0, ritardo: arr(ritardo(), 1), rumore: arr(rumore, 0), livello: arr(livelloOra, 0), errore: infoOrecchio.errore || "", minuti: nastro ? arr(adesso() / 60, 1) : 0 }; },
     oraVera: oraVera,
     ripara: function () { if (ctx && ctx.state !== "running" && ctx.resume) ctx.resume(); },
     // com'è arrivato il suono da quando si è aperto il microfono (o dall'ultima volta che lo si è chiesto): buchi, secondi vuoti, tosature
-    salute: function (azzera) { var h = salute || saluteNuova(), sec = (orologio() - h.da) / 1000, r = { strada: pompa ? "diretta" : "vecchia", passati: arr(sec, 1), arrivati: arr(h.campioni / HZ, 1), buchi: h.buchi, vuoti: arr(h.vuoti / HZ, 2), tosati: h.tosati, picco: arr(db(h.picco), 0) }; if (azzera) salute = saluteNuova(); return r; },
+    salute: function (azzera) { var h = salute || saluteNuova(), sec = (orologio() - h.da) / 1000, r = { strada: pompa ? "diretta" : "vecchia", passati: arr(sec, 1), arrivati: arr(h.campioni / HZ, 1), buchi: h.buchi, vuoti: arr(h.vuoti / HZ, 2), tosati: h.tosati, picco: arr(db(h.picco), 0), bande: bandeDi(h) }; if (azzera) salute = saluteNuova(); return r; },
     strada: function (quale) { opz.strada = quale; if (acceso && mic && !mic.cambio) riapriMicrofono(orologio()); },
     // per le prove: audio dato a mano, senza microfono (accendi({ senzaMicrofono: true }))
     prova: { dai: dalMicrofono, adesso: function () { return nastro ? adesso() : 0; }, fronte: function () { return fronte(); }, inCoda: function () { return !tuttoTornato(); }, frasiNuove: function (o) { opz = o || {}; return frasiNuove(); },
       rompi: function () { modelli.forEach(function (m) { if (m.worker) m.worker.terminate(); }); },
       copriNomi: function (t) { if (!T) { L = w.DodiLingua; preparaFrasi(); } return copriNomi(t); }, dentro: function () { return { ord: ord, chiuso: chiuso, attesa: attesa, parole: parole.length, lista: nastro ? nastro.lista.length : 0, audio: nastro ? nastro.audio.length : 0 }; } }
   };
+  }
+
+  // =====================================================================================================================
+  // 11. UNO O DUE ASCOLTI: window.DodiOrecchio è sempre uno solo per chi lo usa
+  // accendi({ lati: true }): se l'app dà i due lati e la manopola del microfono è su «stereo», partono due ascolti. Ogni evento porta «lato»
+  // ("sinistra" | "destra", "" se l'ascolto è uno) e «fonte» dice telefono o banco secondo il lato. quando("lati", fn): { diversi } quando si scopre
+  // che i lati sono diventati due (o non lo sono più): la pagina, appena nessuno sta ordinando, si riapre.
+  // =====================================================================================================================
+  var primo = creaAscolto(false), altro = null, iscritti = [], spartiacque = null, inDue = false, fonti = { sinistra: "telefono", destra: "banco" }, detto = null, codaAltro = null;
+  function ricorda(k, v) { try { if (v === undefined) return root.localStorage.getItem(k); if (v === null) root.localStorage.removeItem(k); else root.localStorage.setItem(k, v); } catch (e) { return null; } }
+  function conLato(chi, lato, fn, nome) {
+    return function (d) {
+      if (nome === "stato" && chi === altro) return;                    // il microfono è uno solo: di come sta lo dice il primo
+      if (d && typeof d === "object") { d.lato = inDue ? lato : ""; d.vera = chi.oraVera; if (inDue && (d.fonte === "telefono" || d.fonte === "banco")) d.fonte = fonti[lato]; if (inDue && nome === "episodio" && (d.tipo === "telefonata" || d.tipo === "banco")) d.tipo = fonti[lato] === "telefono" ? "telefonata" : "banco"; }
+      fn(d);
+    };
+  }
+  function avvisaLati(diversi) { if (detto === diversi) return; detto = diversi; iscritti.forEach(function (q) { if (q.nome === "lati") try { q.fn({ diversi: diversi }); } catch (e) {} }); }
+  function creaSpartiacque() {
+    var pronti = [], L = creaLati(function (s, d) { pronti.push(s, d); });
+    return {
+      misura: L.misura, piuForte: L.piuForte, diversi: L.diversi,
+      arriva: function (S, D, alPrimo) {
+        L.dai(S, D); var v = L.diversi(), k;
+        if (v !== null && v !== inDue) { ricorda("dodi-lati", v ? "due" : null); avvisaLati(v); }
+        if (!inDue || !altro) { pronti.length = 0; var m = new Float32Array(S.length); for (k = 0; k < m.length; k++) m[k] = (S[k] + D[k]) / 2; alPrimo(m); return; }
+        var p = pronti; pronti = [];
+        for (k = 0; k < p.length; k += 2) { alPrimo(p[k]); alSecondo(p[k + 1]); }
+      }
+    };
+  }
+  function alSecondo(y) { if (!codaAltro) codaAltro = { x: new Float32Array(4096), n: 0 }; for (var i = 0; i < y.length; i++) { codaAltro.x[codaAltro.n++] = y[i]; if (codaAltro.n === 4096) { var x = codaAltro.x; codaAltro = { x: new Float32Array(4096), n: 0 }; altro.prova.dai(x, 16000); } } }
+  function lati() { try { return root.DodiNativo && root.DodiNativo.lati && root.DodiNativo.leggiDue ? Number(root.DodiNativo.lati()) : 0; } catch (e) { return 0; } }
+  var O = {}, nome;
+  for (nome in primo) O[nome] = primo[nome];
+  O.quando = function (che, fn) {
+    var q = { nome: che, fn: fn, via: [] }; iscritti.push(q); if (che !== "lati") { q.via.push(primo.quando(che, conLato(primo, "sinistra", fn, che))); if (altro) q.via.push(altro.quando(che, conLato(altro, "destra", fn, che))); }
+    return function () { q.via.forEach(function (f) { f(); }); iscritti = iscritti.filter(function (x) { return x !== q; }); };
+  };
+  O.accendi = function (o) {
+    if (primo.acceso()) return primo.accendi(o);
+    o = o || {}; var p = {}, k; for (k in o) p[k] = o[k];
+    if (o.fonti) fonti = o.fonti;
+    var dueLati = !!o.lati && lati() === 2; inDue = dueLati && ricorda("dodi-lati") === "due"; detto = null; codaAltro = null;
+    spartiacque = p.lati = dueLati ? creaSpartiacque() : null;
+    if (o.spia) p.spia = function (f) { f.lato = inDue ? "sinistra" : ""; f.vera = primo.oraVera; o.spia(f); };
+    if (!inDue) return primo.accendi(p);
+    // due ascolti con due orecchi l'uno: in tutto quattro, invece dei tre di quando è solo
+    p.orecchi = o.orecchi || 2;
+    altro = creaAscolto(true); iscritti.forEach(function (q) { if (q.nome !== "lati") q.via.push(altro.quando(q.nome, conLato(altro, "destra", q.fn, q.nome))); });
+    var s = {}; for (k in p) s[k] = p[k]; s.senzaMicrofono = true; s.lati = null; if (o.spia) s.spia = function (f) { f.lato = "destra"; f.vera = altro.oraVera; o.spia(f); };
+    return primo.accendi(p).then(function (i) { return altro.accendi(s).then(function (j) { i.orecchi += j.orecchi; i.lati = 2; return i; }, function (e) { altro = null; inDue = false; i.erroreLati = String((e && e.message) || e); return i; }); });
+  };
+  O.spegni = function () { if (altro) { altro.spegni(); altro = null; } inDue = false; primo.spegni(); };
+  function diChi(id) { var d; if (altro && id) { d = altro.prova.dentro().ord; if (d && d.id === id) return altro; } return primo; }
+  O.inizia = function (come, extra) { var chi = altro && inDue && (extra && extra.lato ? extra.lato === "destra" : spartiacque && spartiacque.piuForte() === "destra") ? altro : primo; return chi.inizia(come, extra); };
+  O.finisci = function (id) { if (id) { diChi(id).finisci(); return; } primo.finisci(); if (altro) altro.finisci(); };
+  O.misure = function () { var m = primo.misure(); if (altro) { var a = altro.misure(); m.altro = { ascoltati: a.ascoltati, lavoro: a.lavoro, buttati: a.buttati, rifatti: a.rifatti, ritardo: a.ritardo, orecchi: a.orecchi, rumore: a.rumore, errore: a.errore }; m.orecchi += a.orecchi; m.ritardo = Math.max(m.ritardo, a.ritardo); } m.lati = spartiacque ? spartiacque.misura() : null; m.inDue = inDue; return m; };
+  O.inDue = function () { return inDue; };
+  O.prova.lati = creaLati;
+  root.DodiOrecchio = O;
   if (typeof module !== "undefined" && module.exports) module.exports = root.DodiOrecchio;
 })(typeof window !== "undefined" ? window : typeof self !== "undefined" ? self : this);
