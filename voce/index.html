@@ -73,7 +73,7 @@ audio{width:100%;margin-top:10px}
     <div class="conto nasc" id="t-voce"></div>
     <button class="btn" id="b-voce">Prova la voce</button>
     <div class="msg" id="m-voce"></div>
-    <div class="nota nasc" id="n-esterno">Se hai degli auricolari col filo e il microfono, o un microfono USB, attaccali al tablet e premi di nuovo: la pagina se ne accorge da sola.</div>
+    <div class="nota nasc" id="n-esterno">Se hai degli auricolari col filo e il microfono, o un microfono USB, attaccali e premi di nuovo. Il cavo USB deve passare anche i dati: quelli da caricabatterie spesso portano solo la corrente.</div>
   </div>
 
   <div class="card nasc" id="c-viva">
@@ -99,16 +99,20 @@ audio{width:100%;margin-top:10px}
   </div>
 </div>
 
+<script src="microfono.js?v=8"></script>
 <script>
 (function () {
   "use strict";
-  var VERSIONE = "voce-controllo-4";
+  var VERSIONE = "voce-controllo-5";
   var $ = function (id) { return document.getElementById(id); };
   var dati = { versione: VERSIONE, quando: "", tablet: {}, mic: {}, ingressi: [], voce: null, voceAltro: null, viva: null, potenza: {} };
   var ctx = null, flusso = null, sorgente = null;
   var modo = "grezzo";      // grezzo = senza filtri del tablet; normale = con i filtri del tablet
   var ingressoScelto = "";  // deviceId scelto a mano, "" = quello predefinito
   var occupato = false;
+  var M = window.DodiMic;   // chiede il microfono nel modo che funziona su questo apparecchio (vedi microfono.js)
+  M.inUso = function () { return occupato; };
+  M.lascia = rilascia;
 
   function mostra(id) { $(id).classList.remove("nasc"); }
   function nascondi(id) { $(id).classList.add("nasc"); }
@@ -174,20 +178,23 @@ audio{width:100%;margin-top:10px}
   }
 
   // ---------- microfono ----------
-  function richiesta(m, id) {
-    var a = m === "grezzo" ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : {};
-    if (id) a.deviceId = { exact: id };
-    return { audio: (m === "grezzo" || id) ? a : true, video: false };
+  // Il microfono si tiene solo mentre serve: con Android 9 può ascoltare una pagina sola alla volta, e se questa lo tenesse
+  // aperto la pagina della comanda resterebbe sorda.
+  function rilascia() {
+    if (sorgente) { try { sorgente.disconnect(); } catch (e) {} sorgente = null; }
+    if (flusso) { try { flusso.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} flusso = null; }
   }
   // apre (o riapre) il microfono nel modo chiesto e lo collega al misuratore
   function apriMicrofono(m, id) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       return Promise.reject(new Error("questo browser non dà accesso al microfono"));
     }
-    if (flusso) { try { flusso.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} flusso = null; }
-    if (sorgente) { try { sorgente.disconnect(); } catch (e) {} sorgente = null; }
-    return navigator.mediaDevices.getUserMedia(richiesta(m, id)).catch(function (e) {
-      if (m === "grezzo" && e && (e.name === "OverconstrainedError" || e.name === "TypeError")) { m = "normale"; return navigator.mediaDevices.getUserMedia(richiesta(m, id)); }
+    rilascia();
+    return M.chiedi().then(function (libero) {
+      if (!libero) throw { name: "OccupatoQui" };
+      return navigator.mediaDevices.getUserMedia(M.richiesta(m, id));
+    }).catch(function (e) {
+      if (m === "grezzo" && e && (e.name === "OverconstrainedError" || e.name === "TypeError")) { m = "normale"; return navigator.mediaDevices.getUserMedia(M.richiesta(m, id)); }
       throw e;
     }).then(function (s) {
       flusso = s; modo = m;
@@ -211,6 +218,7 @@ audio{width:100%;margin-top:10px}
         lista.push({ id: d.deviceId, nome: d.label || ("ingresso " + (lista.length + 1)) });
       });
       dati.ingressi = lista.map(function (x) { return x.nome; });
+      dati.usb = !!M.usb(lista);
       var veri = lista.filter(function (x) { return x.id !== "default"; });
       var sel = $("ingresso");
       if (veri.length > 1) {
@@ -224,9 +232,10 @@ audio{width:100%;margin-top:10px}
   }
   function spiegaErrore(e) {
     var n = e && e.name;
+    if (n === "OccupatoQui") return "Il microfono lo sta usando la pagina della comanda: vai lì, premi «Fine telefonata» e riprova.";
     if (n === "NotAllowedError" || n === "SecurityError") return "Microfono bloccato: il permesso è stato negato. Tocca il lucchetto vicino all'indirizzo, consenti il microfono e riprova.";
     if (n === "NotFoundError" || n === "DevicesNotFoundError") return "Questo tablet non ha un microfono (o non lo fa vedere al browser).";
-    if (n === "NotReadableError" || n === "TrackStartError") return "Il microfono c'è ma è occupato da un'altra app. Chiudi le altre app e riprova.";
+    if (n === "NotReadableError" || n === "TrackStartError") return "Il microfono c'è ma è occupato. Chiudi le altre schede e le app che lo usano, poi riprova.";
     return "Microfono non disponibile: " + ((e && (e.message || e.name)) || "errore sconosciuto");
   }
 
@@ -298,13 +307,13 @@ audio{width:100%;margin-top:10px}
   // ---------- esito ----------
   function scriviEsito() {
     var t = dati.tablet, p = dati.potenza, mic = dati.mic, r = [];
-    r.push("DODI VOCE · controllo tablet · " + dati.quando + " · v4");
+    r.push("DODI VOCE · controllo tablet · " + dati.quando + " · v5");
     r.push("TABLET: " + (t.modello || "?") + " · Android " + (t.android || "?") + " · " + (t.browser || "?"));
     r.push("SCHERMO: " + t.schermo + " · CORE: " + t.core + " · RAM: " + t.ram);
     r.push("POTENZA: prova " + p.ms + " ms · wasm " + (p.wasm ? "sì" : "NO") + " · simd " + (p.simd ? "sì" : "no") + " · worker " + (p.worker ? "sì" : "NO"));
     r.push("ARCHIVIO: " + p.libero + " liberi · memoria pagina " + (p.idb ? "sì" : "NO") + " · rete " + (t.rete || t.linea));
     r.push("MICROFONO: " + (mic.ok ? "SÌ" : "NO") + (mic.nome ? " · " + mic.nome : "") + (mic.hz ? " · " + mic.hz + " Hz" : "") + (mic.errore ? " · " + mic.errore : ""));
-    if (dati.ingressi.length) r.push("INGRESSI (" + dati.ingressi.length + "): " + dati.ingressi.join(" | "));
+    if (dati.ingressi.length) r.push("INGRESSI (" + dati.ingressi.length + "): " + dati.ingressi.join(" | ") + " · col cavo " + (dati.usb ? "SÌ" : "NO"));
     if (dati.voce) r.push(rigaMisura("VOCE VICINA", dati.voce));
     if (dati.voceAltro) r.push(rigaMisura("VOCE, ALTRO MODO", dati.voceAltro));
     if (dati.viva) r.push(rigaMisura("VIVAVOCE", dati.viva) + " · taglio " + dati.viva.taglio + "%");
@@ -336,6 +345,10 @@ audio{width:100%;margin-top:10px}
       if (!t.sicura) throw new Error("pagina non sicura: apri l'indirizzo che inizia con https://");
       return apriMicrofono("grezzo", "");
     }).then(function () {
+      // su Android un microfono USB si sente solo col modo «normale»
+      if (M.android && dati.usb) return apriMicrofono("normale", "");
+    }).then(function () {
+      rilascia();
       var motore = dati.potenza.wasm && dati.potenza.worker;
       punto("d-avvio", motore ? "ok" : "warn");
       msg("m-avvio", motore ? "Il tablet dichiara un ingresso audio. La prova della voce qui sotto dice se sente davvero." : "Ingresso audio trovato, ma questo browser non fa girare il motore locale.", motore ? "ok" : "warn");
@@ -355,6 +368,7 @@ audio{width:100%;margin-top:10px}
     ingressoScelto = this.value;
     msg("m-avvio", "Cambio ingresso…");
     apriMicrofono(modo, ingressoScelto).then(function () {
+      rilascia();
       msg("m-avvio", "Ingresso scelto: " + (dati.mic.nome || "ok") + ". Rifai la prova della voce.", "ok");
       scriviEsito();
     }).catch(function (e) { msg("m-avvio", spiegaErrore(e), "ko"); });
@@ -362,21 +376,24 @@ audio{width:100%;margin-top:10px}
 
   if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
     navigator.mediaDevices.addEventListener("devicechange", function () {
-      if (!flusso || occupato) return;
+      if (occupato || !dati.mic.ok) return;
       var prima = dati.ingressi.join("|");
-      // riapro sull'ingresso predefinito: Android di solito ci mette il microfono appena attaccato
       ingressoScelto = "";
-      apriMicrofono(modo, "").then(function () {
-        if (dati.ingressi.join("|") !== prima) msg("m-voce", "È cambiato qualcosa negli ingressi audio (ora: " + (dati.mic.nome || "predefinito") + "). Premi di nuovo «Prova la voce».", "warn");
+      elencaIngressi().then(function () {
+        if (dati.ingressi.join("|") !== prima) msg("m-voce", "È cambiato qualcosa negli ingressi audio. Premi di nuovo «Prova la voce».", "warn");
         scriviEsito();
-      }).catch(function () {});
+      });
     });
   }
 
   $("b-voce").onclick = function () {
     var b = this; b.disabled = true; occupato = true; msg("m-voce", "Parla adesso…");
     dati.voceAltro = null;
-    registra(5, "t-voce", true).then(function (r) {
+    var primaUsb = dati.usb;
+    apriMicrofono(modo, ingressoScelto).then(function () {
+      // attaccato adesso: si passa al modo che lo sente
+      if (M.android && dati.usb && !primaUsb && modo === "grezzo") return apriMicrofono("normale", ingressoScelto);
+    }).then(function () { return registra(5, "t-voce", true); }).then(function (r) {
       var primo = r.misure;
       if (primo.voce >= -55) return { scelta: primo };
       // quasi niente: provo l'altro modo di leggere il microfono, magari è quello che taglia l'audio
@@ -393,16 +410,23 @@ audio{width:100%;margin-top:10px}
       var g = giudica(x.scelta);
       punto("d-voce", g.stato); msg("m-voce", g.testo, g.stato);
       if (g.vuoto) mostra("n-esterno"); else nascondi("n-esterno");
+      if (!g.vuoto) M.ricorda(modo, ingressoScelto ? dati.mic.nome : "", dati.usb);   // la pagina della comanda parte da qui
+      rilascia();
       $("liv").style.width = "0%";
       b.disabled = false; b.textContent = "Riprova la voce"; occupato = false;
       if (!g.vuoto) mostra("c-viva");
       scriviEsito();
+    }).catch(function (e) {
+      rilascia(); $("liv").style.width = "0%"; $("t-voce").classList.add("nasc");
+      punto("d-voce", "ko"); msg("m-voce", spiegaErrore(e), "ko");
+      b.disabled = false; b.textContent = "Riprova la voce"; occupato = false;
     });
   };
 
   $("b-viva").onclick = function () {
     var b = this; b.disabled = true; occupato = true; msg("m-viva", "Sto ascoltando il vivavoce…");
-    registra(10, "t-viva", false).then(function (r) {
+    apriMicrofono(modo, ingressoScelto).then(function () { return registra(10, "t-viva", false); }).then(function (r) {
+      rilascia();
       dati.viva = r.misure; var g = giudica(r.misure);
       punto("d-viva", g.stato); msg("m-viva", g.testo, g.stato);
       var a = $("riascolto");
@@ -411,6 +435,10 @@ audio{width:100%;margin-top:10px}
       mostra("riascolto"); mostra("n-riascolto");
       b.disabled = false; b.textContent = "Registra di nuovo"; occupato = false;
       scriviEsito();
+    }).catch(function (e) {
+      rilascia(); $("t-viva").classList.add("nasc");
+      punto("d-viva", "ko"); msg("m-viva", spiegaErrore(e), "ko");
+      b.disabled = false; b.textContent = "Riprova"; occupato = false;
     });
   };
 

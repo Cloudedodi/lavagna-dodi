@@ -61,7 +61,7 @@ a{color:var(--mu)}
 <body>
 <div class="wrap">
   <div class="logo">DODI <b>voce</b></div>
-  <div class="sub">Prova comanda. L'agente ascolta la telefonata in vivavoce e scrive la comanda. Conosce solo il menu di Dodi e gira tutto dentro questo palmare: la voce non esce da qui. <span style="opacity:.55">Versione 7.</span></div>
+  <div class="sub">Prova comanda. L'agente ascolta la telefonata in vivavoce e scrive la comanda. Conosce solo il menu di Dodi e gira tutto dentro questo apparecchio: la voce non esce da qui. <span style="opacity:.55">Versione 8.</span></div>
 
   <div class="card" id="c-prep">
     <h2><span class="dot" id="d-prep"></span>L'orecchio</h2>
@@ -72,9 +72,12 @@ a{color:var(--mu)}
 
   <div class="card nasc" id="c-tel">
     <h2><span class="dot" id="d-tel"></span><span id="t-tel">Telefonata 1 di 10</span></h2>
-    <div class="nota" id="n-tel">Metti il telefono del locale in <b>vivavoce</b> accanto al palmare. Premi il tasto quando la telefonata comincia, e chi chiama detta l'ordine come un cliente.</div>
+    <div class="nota" id="n-tel">Metti il telefono del locale in <b>vivavoce</b> accanto al microfono. Premi il tasto quando la telefonata comincia, e chi chiama detta l'ordine come un cliente.</div>
     <div class="nota" id="n-tel2">Adesso sa di che cosa è fatto ogni prodotto: prova a cambiarli come fanno i clienti («senza…», «al posto di…», «poca…», «uno senza… e l'altro…»). Il <b>?</b> giallo è una cosa da chiedere al cliente. Se la cassiera ripete l'ordine al cliente, non lo scrive due volte.</div>
     <button class="btn" id="b-inizia">Inizia telefonata</button>
+    <button class="btn sec" id="b-mic">Prova il microfono</button>
+    <div class="barra nasc" id="bb-mic"><i id="liv-mic"></i></div>
+    <div class="msg" id="m-mic"></div>
     <div id="vivo" class="nasc">
       <div class="barra"><i id="liv"></i></div>
       <div class="stato" id="s-vivo">Ascolto…</div>
@@ -90,6 +93,7 @@ a{color:var(--mu)}
         <button class="btn arancio" id="b-sbagliata">Da correggere</button>
       </div>
     </div>
+    <div class="msg ko nasc" id="m-sorda"></div>
     <button class="btn sec nasc" id="b-scarta">Non vale, la rifaccio</button>
     <div id="quali" class="nasc">
       <div class="domanda">Tocca quello che è sbagliato</div>
@@ -112,13 +116,14 @@ a{color:var(--mu)}
 </div>
 
 <script src="../motore/vosk.js?v=7"></script>
+<script src="../microfono.js?v=8"></script>
 <script src="lingua.js?v=7"></script>
 <script src="cervello.js?v=7"></script>
 <script>
 (function () {
   "use strict";
-  var VERSIONE = "prova-comanda-7";
-  var NUMERO = 7;                    // il numero che si legge nel riquadro del risultato
+  var VERSIONE = "prova-comanda-8";
+  var NUMERO = 8;                    // il numero che si legge nel riquadro del risultato
   var MODELLO = "../motore/modello-it-022a.tar.gz";
   var NOME_MODELLO = "modello-it-022a";
   var TOT = 10;
@@ -224,7 +229,7 @@ a{color:var(--mu)}
         rec.on("partialresult", function (x) { suRisposta("parziale", x); });
         rec.on("error", function (x) { dati.orecchio.ultimoErrore = String(x && x.error); if (modo === "prova") finisciProva(false, String(x && x.error)); });
       } catch (e) { return erroreOrecchio("L'orecchio non si accende: " + (e && e.message)); }
-      msg("m-prep", "Provo la velocità dell'orecchio su questo palmare…");
+      msg("m-prep", "Provo la velocità dell'orecchio…");
       provaVelocita();
     });
     setTimeout(function () { if (!rec && !dati.orecchio.errore) $("n-prep").textContent = "Ci sta mettendo molto. Se resta fermo per più di 5 minuti, chiudi e riapri la pagina con una rete migliore."; }, 150000);
@@ -619,9 +624,9 @@ a{color:var(--mu)}
     var stato, testo, soloCampione = !ok && /^campione:/.test(String(perche));
     if (soloCampione) { stato = "warn"; ok = true; testo = "Orecchio acceso. Non sono riuscito a misurare la velocità (" + perche + "): prova lo stesso."; }
     else if (!ok || o.campione !== "capito") { stato = "ko"; testo = "L'orecchio è partito ma la prova non è andata (" + o.campione + ")."; }
-    else if (o.velocita <= 0.6) { stato = "ok"; testo = "Orecchio pronto. Questo palmare lo regge bene (velocità " + o.velocita + ")."; }
-    else if (o.velocita <= 1.1) { stato = "ok"; testo = "Orecchio pronto. Questo palmare lo regge appena (velocità " + o.velocita + "): la comanda può arrivare con un attimo di ritardo."; }
-    else { stato = "warn"; testo = "Orecchio pronto, ma questo palmare è lento (velocità " + o.velocita + "): la comanda arriverà in ritardo. Prova lo stesso e dillo a Claude."; }
+    else if (o.velocita <= 0.6) { stato = "ok"; testo = "Orecchio pronto. Questo apparecchio lo regge bene (velocità " + o.velocita + ")."; }
+    else if (o.velocita <= 1.1) { stato = "ok"; testo = "Orecchio pronto. Questo apparecchio lo regge appena (velocità " + o.velocita + "): la comanda può arrivare con un attimo di ritardo."; }
+    else { stato = "warn"; testo = "Orecchio pronto, ma questo apparecchio è lento (velocità " + o.velocita + "): la comanda arriverà in ritardo. Prova lo stesso e dillo a Claude."; }
     punto("d-prep", stato); msg("m-prep", testo, stato === "ok" ? "ok" : stato);
     nascondi("bb-prep");
     $("n-prep").textContent = (o.caricato === "scaricato" ? "Scaricato e acceso in " : "Ripreso dalla memoria del palmare in ") + o.secCarico + (o.secCarico === 1 ? " secondo." : " secondi.");
@@ -652,7 +657,7 @@ a{color:var(--mu)}
     }
     if (ok && quanti > 1) {
       var tAltri = performance.now();
-      punto("d-prep", ""); msg("m-prep", (o.velocita > 0.6 ? "Questo palmare \u00e8 lento (velocit\u00e0 " + o.velocita + "): accendo" : "Accendo") + " altri " + (quanti - 1) + " orecchi che lavorano insieme\u2026");
+      punto("d-prep", ""); msg("m-prep", (o.velocita > 0.6 ? "Questo apparecchio \u00e8 lento (velocit\u00e0 " + o.velocita + "): accendo" : "Accendo") + " altri " + (quanti - 1) + " orecchi che lavorano insieme\u2026");
       caricaAltriOrecchi(quanti, function () {
         o.secAltri = arr((performance.now() - tAltri) / 1000, 0);
         if (orecchi.length > 1) {
@@ -661,7 +666,7 @@ a{color:var(--mu)}
           if (zavorra) orecchi.forEach(function (q, n) { try { q.zav = n === 0 ? recZavorra : new q.m.KaldiRecognizer(HZ, frasi); } catch (e) {} });
           stato = "ok";
           punto("d-prep", "ok");
-          msg("m-prep", "Orecchi pronti: " + (o.velocita > 0.6 ? "questo palmare \u00e8 lento (velocit\u00e0 " + o.velocita + "), quindi ne lavorano " : "ne lavorano ") + orecchi.length + " insieme.", "ok");
+          msg("m-prep", "Orecchi pronti: " + (o.velocita > 0.6 ? "questo apparecchio \u00e8 lento (velocit\u00e0 " + o.velocita + "), quindi ne lavorano " : "ne lavorano ") + orecchi.length + " insieme.", "ok");
           $("n-prep").textContent = $("n-prep").textContent.replace(/\.$/, "") + ", gli altri in " + o.secAltri + (o.secAltri === 1 ? " secondo." : " secondi.");
         } else {
           o.orecchiNo = "gli altri non si sono accesi";
@@ -743,38 +748,168 @@ a{color:var(--mu)}
     }
   }
 
-  function apriMicrofono() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error("questo browser non fa usare il microfono"));
-    var grezzo = { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false };
-    return navigator.mediaDevices.getUserMedia(grezzo).catch(function (e) {
-      if (e && (e.name === "NotAllowedError" || e.name === "SecurityError" || e.name === "NotFoundError")) throw e;
-      return navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-    }).then(function (f) {
-      flusso = f;
-      var AC = window.AudioContext || window.webkitAudioContext;
-      try { ctx = /[?&]nativo=1/.test(location.search) ? new AC() : new AC({ sampleRate: HZ }); } catch (e) { ctx = new AC(); }
-      try { sorgente = ctx.createMediaStreamSource(flusso); }
-      catch (e) { try { ctx.close(); } catch (e2) {} ctx = new AC(); sorgente = ctx.createMediaStreamSource(flusso); }
+  // Il modo giusto di chiedere il microfono cambia da apparecchio ad apparecchio (il perché è in ../microfono.js). La pagina
+  // parte dal più probabile e, se non arriva nessun suono, prova gli altri da sola, anche a telefonata già cominciata.
+  var M = window.DodiMic;
+  var MUTO = -72, SENTE = -58;      // dB: sotto MUTO è un ingresso vuoto; da SENTE in su c'è un microfono che funziona
+  var mic = null;                   // il microfono in uso: { scelte, i, da, massimo, buoni, sicuro, cambio, visti, giri, usb, eraUsb }
+  var guardiaMic = null;
+
+  function stacca() {               // lascia il microfono, ma tiene acceso il resto: riaprirlo in un altro modo è più svelto
+    try { if (sorgente) sorgente.disconnect(); } catch (e) {}
+    try { if (flusso) flusso.getTracks().forEach(function (t) { t.onended = null; t.stop(); }); } catch (e) {}
+    sorgente = flusso = null;
+  }
+  function attacca(f) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!mic) { f.getTracks().forEach(function (t) { t.stop(); }); throw new Error("chiuso"); }
+    flusso = f;
+    // (con un microfono attaccato col cavo, su Android si tiene la frequenza dell'apparecchio, come fa la pagina di controllo)
+    var suo = /[?&]nativo=1/.test(location.search) || (M.android && mic.usb);
+    if (ctx && suo && ctx.sampleRate === HZ && nodo) { try { nodo.onaudioprocess = null; nodo.disconnect(); ctx.close(); } catch (e) {} ctx = nodo = null; }
+    if (!ctx) { try { ctx = suo ? new AC() : new AC({ sampleRate: HZ }); } catch (e) { ctx = new AC(); } nodo = null; }
+    try { sorgente = ctx.createMediaStreamSource(flusso); }
+    catch (e) { try { ctx.close(); } catch (e2) {} ctx = new AC(); nodo = null; sorgente = ctx.createMediaStreamSource(flusso); }
+    if (!nodo) {
       resto = new Float32Array(0); restoPos = 0; nMucchio = 0;
       nodo = ctx.createScriptProcessor(BLOCCO, 1, 1);
-      nodo.onaudioprocess = function (ev) { if (modo === "telefonata") aBlocchi(a16k(ev.inputBuffer.getChannelData(0), ctx.sampleRate)); };
-      sorgente.connect(nodo); nodo.connect(ctx.destination);
-      if (ctx.state === "suspended" && ctx.resume) return ctx.resume();
+      nodo.onaudioprocess = function (ev) {
+        var x = ev.inputBuffer.getChannelData(0);
+        misuraMic(x);
+        if (modo === "telefonata") aBlocchi(a16k(x, ctx.sampleRate));
+      };
+      nodo.connect(ctx.destination);
+    }
+    sorgente.connect(nodo);
+    var tr = flusso.getAudioTracks()[0];
+    // il microfono si è staccato (cavo, un'altra app): si ricomincia a cercarlo
+    if (tr) tr.onended = function () { if (mic) { mic.sicuro = false; mic.massimo = -120; mic.da = -1e9; } };
+    if (ctx.state === "suspended" && ctx.resume) return ctx.resume();
+  }
+  function apriScelta(i, provate) {
+    var s = mic.scelte[i];
+    stacca();
+    return navigator.mediaDevices.getUserMedia(M.richiesta(s.modo, s.id)).then(attacca).then(function () {
+      mic.i = i; mic.da = performance.now(); mic.massimo = -120; mic.buoni = 0;
+    }).catch(function (e) {
+      if (!mic || (e && (e.name === "NotAllowedError" || e.name === "SecurityError" || e.name === "NotFoundError"))) throw e;
+      if (s.massimo == null) { s.massimo = -121; s.errore = (e && e.name) || ""; }       // questo modo non si apre: si passa al prossimo
+      if (provate + 1 >= mic.scelte.length) throw e;
+      return apriScelta((i + 1) % mic.scelte.length, provate + 1);
+    });
+  }
+  function nomi(lista) { return lista.map(function (x) { return x.nome || "senza nome"; }).join(", "); }
+  function apriMicrofono() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error("questo browser non fa usare il microfono"));
+    var r = M.ricordo();
+    mic = { scelte: [], i: 0, da: 0, massimo: -120, buoni: 0, sicuro: false, cambio: true, visti: 0, giri: 0, usb: false, eraUsb: !!(r && r.usb) };
+    return M.chiedi().then(function (libero) {
+      if (!libero) throw { name: "OccupatoQui" };
+      return M.ingressi();
+    }).then(function (lista) {
+      mic.usb = !!M.usb(lista); mic.scelte = M.scelte(lista); mic.nomi = nomi(lista);
+      return apriScelta(0, 0);
+    }).then(M.ingressi).then(function (lista) {
+      mic.nomi = nomi(lista);
+      // La prima volta i nomi degli ingressi si leggono solo dopo il permesso: se l'USB salta fuori adesso, l'ordine cambia
+      if (!!M.usb(lista) === mic.usb) return;
+      mic.usb = !!M.usb(lista);
+      var prima = mic.scelte[mic.i];
+      mic.scelte = M.scelte(lista); mic.i = 0;
+      if (mic.scelte[0].modo !== prima.modo || mic.scelte[0].id !== prima.id) return apriScelta(0, 0);
+    }).then(function () {
+      mic.cambio = false;
+      clearInterval(guardiaMic); guardiaMic = setInterval(sorveglia, 400);
     });
   }
   function chiudiMicrofono() {
+    clearInterval(guardiaMic); guardiaMic = null;
+    if (mic && mic.scelte.length) dati.mic = raccontaMic();
+    mic = null;
+    stacca();
     try { if (nodo) { nodo.onaudioprocess = null; nodo.disconnect(); } } catch (e) {}
-    try { if (sorgente) sorgente.disconnect(); } catch (e) {}
-    try { if (flusso) flusso.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
     try { if (ctx) ctx.close(); } catch (e) {}
-    nodo = sorgente = flusso = ctx = null;
+    nodo = ctx = null;
+  }
+  // quanto forte arriva il suono, blocco per blocco
+  function misuraMic(x) {
+    if (!mic || !mic.scelte.length) return;
+    mic.scelte[mic.i].blocchi++;
+    if (performance.now() - mic.da < 400) return;    // i primi istanti dopo l'accensione possono fare «toc»
+    var s = 0, i;
+    for (i = 0; i < x.length; i++) s += x[i] * x[i];
+    var l = db(Math.sqrt(s / x.length)), sc = mic.scelte[mic.i];
+    if (l > mic.massimo) mic.massimo = l;
+    if (sc.massimo == null || l > sc.massimo) sc.massimo = l;
+    if (l >= SENTE && !mic.sicuro && ++mic.buoni >= 2) {
+      mic.sicuro = true;
+      M.ricorda(sc.modo, sc.id ? sc.nome : "", mic.usb);
+    }
+    if (modo === "mic") $("liv-mic").style.width = Math.max(0, Math.min(100, (l + 70) * 1.6)) + "%";
+  }
+  // se non arriva niente si prova un altro modo; finito il giro si torna a quello che ha sentito di più, e ogni tanto si riprova
+  function sorveglia() {
+    if (!mic || mic.cambio || mic.sicuro) return;
+    if (mic.massimo >= MUTO) return;
+    var sc = mic.scelte[mic.i], da = (performance.now() - mic.da) / 1000;
+    if (da < (mic.giri ? 12 : (sc.fidato && modo !== "mic" ? 6 : 2.6))) return;
+    if (sc.massimo == null) sc.massimo = -120;       // aperto, ma non è arrivato nemmeno un blocco
+    var k, prossima;
+    if (mic.scelte.length < 2) { mic.giri++; mic.da = performance.now(); return; }
+    if (++mic.visti < mic.scelte.length) prossima = (mic.i + 1) % mic.scelte.length;
+    else {
+      mic.visti = 0; mic.giri++; prossima = 0;
+      for (k = 1; k < mic.scelte.length; k++) if ((mic.scelte[k].massimo || -120) > (mic.scelte[prossima].massimo || -120)) prossima = k;
+    }
+    if (prossima === mic.i && flusso && sc.massimo > -120) { mic.da = performance.now(); return; }
+    mic.cambio = true;
+    apriScelta(prossima, 0).then(function () { if (mic) mic.cambio = false; }, function () { if (mic) { mic.cambio = false; mic.da = performance.now(); } });
+  }
+  function percheMuto() {
+    if (mic && mic.usb) return "Il microfono è collegato, ma non arriva nessun suono: guarda che non sia sul muto, alza il suo volume e chiudi le altre schede della voce.";
+    if (mic && (mic.eraUsb || /T2s/i.test(navigator.userAgent))) return "Non vedo il microfono: controlla che il cavo sia attaccato bene da tutte e due le parti.";
+    return "Non sento niente: il telefono è in vivavoce vicino al microfono?";
+  }
+  function raccontaMic() {
+    var sc = mic.scelte[mic.i], tr = flusso && flusso.getAudioTracks()[0];
+    return (mic.sicuro ? "SENTE" : "NON SENTE") + " · modo " + sc.modo + (sc.nome ? " (" + sc.nome + ")" : "") + " · livello " + Math.round(mic.massimo) + " dB · ingressi: " + (mic.nomi || "?") +
+      (tr ? " · traccia: " + (tr.label || "?") + (tr.muted ? " MUTA" : "") + (tr.readyState !== "live" ? " " + tr.readyState : "") : "") + (ctx ? " · " + ctx.sampleRate + " Hz" : "") +
+      " · provati: " + mic.scelte.filter(function (x) { return x.massimo != null; }).map(function (x) { return x.modo + (x.id ? "+cavo" : "") + " " + (x.massimo <= -121 ? "non si apre" + (x.errore ? " " + x.errore : "") : Math.round(x.massimo) + " dB/" + x.blocchi); }).join(", ");
   }
   function spiegaMic(e) {
     var n = e && e.name;
+    if (n === "OccupatoQui") return "Il microfono lo sta usando un'altra scheda della voce: chiudila e riprova.";
     if (n === "NotAllowedError" || n === "SecurityError") return "Microfono bloccato: tocca il lucchetto vicino all'indirizzo, consenti il microfono e riprova.";
     if (n === "NotFoundError") return "Questo apparecchio non ha un microfono.";
-    if (n === "NotReadableError") return "Il microfono è occupato da un'altra app: chiudila e riprova.";
+    if (n === "NotReadableError" || n === "AbortError") return "Il microfono è occupato: chiudi le altre schede e le app che lo usano, poi riprova.";
     return "Il microfono non parte (" + (n || (e && e.message) || "errore") + ").";
+  }
+
+  // ---------- prova del microfono, prima di telefonare ----------
+  function provaMicrofono() {
+    if (modo !== "fermo") return;
+    modo = "mic";
+    $("b-inizia").disabled = true; $("b-mic").disabled = true;
+    $("liv-mic").style.width = "0"; mostra("bb-mic");
+    msg("m-mic", "Parla adesso, vicino al microfono…");
+    var t0 = performance.now(), giro = null;
+    function fine(testo, stato) {
+      clearInterval(giro);
+      chiudiMicrofono();
+      modo = "fermo";
+      nascondi("bb-mic");
+      msg("m-mic", testo, stato);
+      $("b-inizia").disabled = false; $("b-mic").disabled = false;
+      disegnaEsito();
+    }
+    apriMicrofono().then(function () {
+      var bene = 0;
+      giro = setInterval(function () {
+        if (mic.sicuro) { if (!bene) bene = performance.now(); if (performance.now() - bene > 1500) fine("Ti sento bene. Puoi iniziare la telefonata.", "ok"); return; }
+        if (mic.giri >= 1 && !mic.cambio && mic.massimo < MUTO && performance.now() - mic.da > 3000) { fine(percheMuto(), "ko"); return; }
+        if (performance.now() - t0 > 32000) fine(mic.massimo >= MUTO ? "Ti sento pianissimo (" + Math.round(mic.massimo) + " dB): alza il volume del microfono e avvicinalo." : percheMuto(), mic.massimo >= MUTO ? "warn" : "ko");
+      }, 200);
+    }).catch(function (e) { fine(spiegaMic(e), "ko"); });
   }
 
   // ---------- telefonata ----------
@@ -832,9 +967,18 @@ a{color:var(--mu)}
     if (insieme) { rit = 0; for (i = 0; i < orecchi.length; i++) rit = Math.max(rit, arretrato(orecchi[i])); }
     if (rit > tel.ritardoMax) tel.ritardoMax = rit;
     $("liv").style.width = Math.max(0, Math.min(100, (livello + 70) * 1.6)) + "%";
-    $("s-vivo").textContent = rit > 2 ? "Scrivo… sono indietro di " + Math.round(rit) + " secondi" : (aperto ? "Sento parlare…" : "Ascolto…");
-    if (!tel.sentitoQualcosa && livello > -55) tel.sentitoQualcosa = true;
-    if (!tel.sentitoQualcosa && performance.now() - tel.t0 > 12000) $("s-vivo").textContent = "Non sento niente: il telefono è in vivavoce vicino al palmare?";
+    tel.rit = rit;
+    scriviStato();
+  }
+
+  function scriviStato() {
+    if (modo !== "telefonata" || !tel) return;
+    var t = tel.rit > 2 ? "Scrivo… sono indietro di " + Math.round(tel.rit) + " secondi" : (aperto ? "Sento parlare…" : "Ascolto…");
+    if (mic && !mic.sicuro && mic.massimo < MUTO) {
+      if (mic.giri) t = percheMuto();
+      else if (mic.cambio || mic.visti) t = "Non sento niente: provo un altro modo di ascoltare…";
+    }
+    $("s-vivo").textContent = t;
   }
 
   function avviaTelefonata(hz) {
@@ -842,7 +986,7 @@ a{color:var(--mu)}
     partenze = []; ultimoRitorno = 0; lavoro = 0;
     rumore = -60; aperto = false; coda = 0; prima = []; storia = []; ultimoCampione = 0;
     if (registro) registro.length = 0;
-    tel = { t0: performance.now(), quando: adessoTesto(), parlato: 0, ritardoMax: 0, picco: -120, livello: -120, sentitoQualcosa: false, hz: hz, blocchi: 0, spediti: 0 };
+    tel = { t0: performance.now(), quando: adessoTesto(), parlato: 0, ritardoMax: 0, picco: -120, livello: -120, rit: 0, hz: hz, blocchi: 0, spediti: 0 };
     if (insieme) {
       pz = { lista: [], aperto: null, chiusure: [], arrivati: 0, ultimaVoce: -1e9, fineUltimo: 0, cand: -1, audio: [], liv: [], tenute: [], prossimo: 0, ultimaFine: -1, forzati: 0, giri: 0, scaldo: null };
       orecchi.forEach(function (o) { o.lavoro = 0; o.ultimoRitorno = 0; });
@@ -852,21 +996,26 @@ a{color:var(--mu)}
     modo = "telefonata";
     punto("d-tel", "vivo");
     nascondi("b-inizia"); nascondi("giudizio"); nascondi("b-scarta"); nascondi("quali"); nascondi("n-tel"); nascondi("n-tel2");
+    nascondi("b-mic"); nascondi("m-mic"); nascondi("m-sorda");
     mostra("vivo"); mostra("comanda"); mostra("sentito"); mostra("f-fine");
     $("b-fine").disabled = false;
     disegnaVivo();
   }
 
+  var statoMic = null;
   function iniziaTelefonata() {
     if (!rec || modo !== "fermo") return;
-    $("b-inizia").disabled = true;
+    modo = "apro";
+    $("b-inizia").disabled = true; $("b-mic").disabled = true;
     $("n-tel").textContent = "Apro il microfono…";
     apriMicrofono().then(function () {
       avviaTelefonata(ctx.sampleRate);
+      statoMic = setInterval(scriviStato, 500);
       try { $("c-tel").scrollIntoView(true); } catch (e) {}
     }).catch(function (e) {
       chiudiMicrofono();
-      $("b-inizia").disabled = false;
+      modo = "fermo";
+      $("b-inizia").disabled = false; $("b-mic").disabled = false;
       mostra("n-tel");
       $("n-tel").textContent = spiegaMic(e);
     });
@@ -875,8 +1024,12 @@ a{color:var(--mu)}
   function fineTelefonata() {
     if (modo !== "telefonata") return;
     tel.durata = (performance.now() - tel.t0) / 1000;
+    clearInterval(statoMic);
+    // microfono muto per tutta la telefonata: non è uno sbaglio dell'orecchio, quindi non conta fra le prove
+    tel.sorda = mic && !mic.sicuro && mic.massimo < SENTE ? percheMuto() : "";
     modo = "chiusura";
     chiudiMicrofono();
+    tel.mic = dati.mic;
     if (aperto) { aperto = false; }
     if (insieme) {
       // i pezzi ancora aperti si chiudono qui, con l'audio che c'è: l'orecchio finisce di ascoltare tutto
@@ -918,6 +1071,14 @@ a{color:var(--mu)}
     nascondi("vivo"); nascondi("f-fine");
     disegnaComanda(tel.c);
     $("sentito").textContent = tel.sentito ? "Ho sentito: " + tel.sentito : "Non ho sentito parole del menu.";
+    if (tel.sorda && !tel.sentito) {
+      nascondi("comanda"); nascondi("sentito");
+      $("m-sorda").textContent = tel.sorda + " Questa telefonata non conta."; mostra("m-sorda");
+      $("b-scarta").textContent = "Riprova"; mostra("b-scarta");
+      disegnaEsito();
+      return;
+    }
+    $("b-scarta").textContent = "Non vale, la rifaccio";
     mostra("giudizio"); mostra("b-scarta");
   }
 
@@ -937,9 +1098,10 @@ a{color:var(--mu)}
   }
 
   function prossima() {
-    nascondi("giudizio"); nascondi("b-scarta"); nascondi("quali"); nascondi("comanda"); nascondi("sentito");
+    nascondi("giudizio"); nascondi("b-scarta"); nascondi("quali"); nascondi("comanda"); nascondi("sentito"); nascondi("m-sorda");
     $("avvisi").innerHTML = "";
     mostra("b-inizia"); $("b-inizia").disabled = false;
+    mostra("b-mic"); $("b-mic").disabled = false; mostra("m-mic"); msg("m-mic", "");
     mostra("n-tel"); mostra("n-tel2");
     disegnaTitolo(); disegnaEsito();
   }
@@ -953,7 +1115,7 @@ a{color:var(--mu)}
       $("b-inizia").textContent = "Un'altra telefonata";
     } else {
       $("t-tel").textContent = "Telefonata " + (fatte + 1) + " di " + TOT;
-      $("n-tel").innerHTML = "Metti il telefono del locale in <b>vivavoce</b> accanto al palmare. Premi il tasto quando la telefonata comincia, e chi chiama detta l'ordine come un cliente.";
+      $("n-tel").innerHTML = "Metti il telefono del locale in <b>vivavoce</b> accanto al microfono. Premi il tasto quando la telefonata comincia, e chi chiama detta l'ordine come un cliente.";
       $("b-inizia").textContent = "Inizia telefonata";
     }
   }
@@ -997,6 +1159,7 @@ a{color:var(--mu)}
     if (o.errore) r.push("ERRORE: " + o.errore);
     else r.push("ORECCHIO: " + (o.caricato || "?") + " in " + (o.secCarico != null ? o.secCarico + " s" : "?") + " · accensione " + (o.accensione != null ? o.accensione + " s" : "?") + " · velocità " + (o.velocita != null ? o.velocita : "?") + (o.orecchi > 1 ? " · " + o.orecchi + " orecchi insieme (gli altri in " + o.secAltri + " s)" : (o.taglia != null ? (o.taglia ? " · solo voce" : " · tutto") : "")) +
       (o.orecchiNo ? " · un orecchio solo: " + o.orecchiNo : "") + " · campione " + (o.campione || "?"));
+    if (dati.mic) r.push("MICROFONO: " + dati.mic);
     if (o.core) r.push("CORE: " + o.core);
     if (o.ultimoErrore) r.push("ULTIMO ERRORE: " + o.ultimoErrore);
     var tt = dati.telefonate, giuste = tt.filter(function (x) { return x.esito === "giusta"; }).length;
@@ -1023,6 +1186,8 @@ a{color:var(--mu)}
 
   // ---------- tasti ----------
   $("b-inizia").addEventListener("click", iniziaTelefonata);
+  $("b-mic").addEventListener("click", provaMicrofono);
+  M.inUso = function () { return modo !== "fermo" && modo !== "prova"; };
   $("b-fine").addEventListener("click", fineTelefonata);
   $("b-giusta").addEventListener("click", function () { if (tel) registra("giusta"); });
   $("b-scarta").addEventListener("click", function () { tel = null; prossima(); });
