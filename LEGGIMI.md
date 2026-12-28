@@ -23,6 +23,14 @@ Usa lo stesso database e gli stessi dispositivi di Presenze Dodi (la cassa regis
 - **Chi registra** si chiede solo quando si salva (`conChi`) e vale 10 minuti; sul telefono del titolare parte da «Titolare».
 - **Finestre** (`finestra`): titolo fermo in alto, tasti fermi in basso, scorre solo quello che c'è in mezzo.
 
+## App di prova della cassa (cartella `app/`)
+Messa online il 28/12/2026 col sì di Dorjan. `app/index.html` è la pagina per scaricarla sulla cassa, `app/cassa-dodi-prova.apk` è l'app Android (package `it.dodi.microfono`, Android 6 o più).
+
+- **Microfono.** Con DISH aperta il microfono USB resta muto, perché DISH si tiene l'apparecchio. L'app se lo riprende dal cavo e passa il suono alla pagina `voce/prova/` mettendosi al posto di `getUserMedia`: la pagina non cambia. Se DISH lo riprende, l'app torna a prenderlo. Non registra le voci.
+- **Stampanti.** Cerca le stampanti nella rete, stampa una riga di prova sulla Epson TM-m30 e chiede alla Epson FP-81 II RT come sta. Dentro non c'è nessun comando che apra, stampi o chiuda uno scontrino.
+- Sorgenti e prove stanno nella pagina privata «Cassa Dodi · cantiere» (`dev/microfono/` e `cassa/android/`), non qui. La chiave che firma l'app non va mai messa in questo repository, che è pubblico.
+- Quando arriva la versione definitiva, questa cartella si toglie o si aggiorna: un'app nuova si installa sopra solo se è firmata con la stessa chiave.
+
 ## Prova voce Dodi (cartella `voce/`)
 Pagine di prova per la cassa nuova (progetto «Cassa Dodi», accanto a DISH). Non usano il database e non mandano niente fuori dall'apparecchio.
 
