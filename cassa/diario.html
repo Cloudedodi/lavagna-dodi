@@ -31,6 +31,10 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
 #principale.ferma{background:var(--card2);border:1px solid var(--line);color:var(--tx)}
 #principale.sicuro{background:var(--ko);color:#fff}
 #copia{margin-left:12px;flex:1;background:var(--card);border:1px solid var(--line);color:var(--tx)}
+#prova{display:none;margin-left:12px;flex:2;background:var(--warn);color:#16120f}
+#cartello{position:fixed;top:0;right:0;bottom:0;left:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(22,18,15,.97);text-align:center;padding:40px}
+#cartello b{font-size:clamp(56px,11vw,150px);line-height:1.05}
+#cartello span{margin-top:24px;font-size:clamp(28px,4vw,56px);color:var(--warn);max-width:24ch}
 #tutto{display:none;white-space:pre-wrap;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mu);margin:20px 0 0;max-height:38vh;overflow:auto;border-top:1px solid var(--line);padding-top:12px;overflow-wrap:anywhere}
 #sente{position:fixed;top:64px;right:clamp(12px,2vw,36px);width:min(47vw,900px);max-height:calc(100vh - 190px);overflow:hidden;font:clamp(15px,1.15vw,21px)/1.45 ui-monospace,Menlo,Consolas,monospace;color:var(--mu)}
 #sente b{display:block;color:var(--tx);font-weight:700;margin:0 0 6px}
@@ -53,9 +57,10 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   <div id="tutto"></div>
   <div id="sente"></div>
 </main>
-<footer><button id="principale" type="button">Comincia</button><button id="copia" type="button">Copia il diario</button></footer>
+<footer><button id="principale" type="button">Comincia</button><button id="copia" type="button">Copia il diario</button><button id="prova" type="button">Prova: 10 secondi della mia voce</button></footer>
+<div id="cartello" role="status"><b></b><span></span></div>
 <button id="tocca" type="button">Tocca lo schermo per ricominciare ad ascoltare</button>
-<script src="orecchio.js?v=65206835"></script>
+<script src="orecchio.js?v=9f5a8dea"></script>
 <script>
 /* Il diario della serata. La pagina resta aperta e scrive solo testo: quando, telefonata o banco, che ordine ha capito, che cosa non era chiaro.
    Mai audio, mai nomi, mai numeri di telefono (al loro posto NOME e NUMERO). Resta su questo apparecchio e, se il suo codice è stato acceso nel nostro
@@ -67,7 +72,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   var URL_API = "https://mwebwmxmtxsgeoktmhkc.supabase.co/rest/v1/rpc/", FUNZIONE = "cassa_filo";
   var CHIAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13ZWJ3bXhtdHhzZ2Vva3RtaGtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMjcxNjIsImV4cCI6MjEwNjYwMzE2Mn0.dpHkU74-N-_tFRhBT4PT54IAaiedBtCoCyfX_tGPQm8";
   var GIORNI = 30, PREFISSO = "dodi-diario-", VIVO = "dodi-diario-vivo", APERTA = "dodi-diario-aperta";
-  var PAGINA = "diario-3";
+  var PAGINA = "diario-4";
   /* Con le voci vere del locale l'orecchio è meno sicuro che con quelle finte: il 28/12, primo giorno, 3 ordini presi e nessuno segnato. Nel diario conviene
      segnare anche quelli dubbi («forse»): qui non stampa niente nessuno. La cassa usa i numeri di orecchio.js, più severi. */
   var LARGO = { sicura: 0.6, sicuraDentro: 0.65, sicuraSenza: 0.7, sicuraCliente: 0.7, fraseForte: 0.6, fraseDebole: 0.55, puntiDebole: 0.4, puntiCliente: 1, puntiSenzaFrase: 1.4, lontano: 18 };
@@ -108,9 +113,9 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     accendi();
   }
   function accendi() {
-    var t0 = Date.now(); segnaBuco(true, "si stava accendendo", t0);
-    O.accendi({ diario: true, orecchi: Number(param("orecchi")) || 0, spia: spia, numeri: param("severo") === "1" ? {} : LARGO }).then(function (i) {
-      riprove = 0; inizioAscolto = Date.now();
+    var t0 = Date.now(), confronto = !!nativo("modo") && leggi("dodi-confronto") !== PAGINA; segnaBuco(true, "si stava accendendo", t0);
+    O.accendi({ diario: true, orecchi: Number(param("orecchi")) || 0, spia: spia, numeri: param("severo") === "1" ? {} : LARGO, strada: confronto ? "vecchia" : "diretta" }).then(function (i) {
+      riprove = 0; inizioAscolto = Date.now(); if (confronto) confronta(); else mostraProva();
       scrivi("serata", Date.now(), { che: "orecchio pronto", velocita: i.velocita, orecchi: i.orecchi, secondi: Math.round((Date.now() - t0) / 1000) });
     }).catch(function (e) {
       if (!accesa) return;
@@ -120,8 +125,47 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
       setTimeout(function () { if (accesa) accendi(); }, 30000);
     });
   }
+  // Una volta sola: venti secondi con la strada vecchia del suono, poi quella diretta, e si scrive quanti buchi c'erano nell'una e nell'altra (solo numeri).
+  function suono1(come) { var h = O.salute(true); h.che = "suono"; h.quando = come; scrivi("serata", Date.now(), h); }
+  function confronta() {
+    metti("dodi-confronto", PAGINA); O.salute(true);
+    setTimeout(function () { if (!accesa) return; suono1("prima"); O.strada("diretta"); manda(true); setTimeout(function () { if (!accesa) return; mostraProva(); O.salute(true); setTimeout(function () { if (accesa) { suono1("dopo"); manda(true); } }, 20000); }, 3000); }, 20000);
+  }
+
+  // ---------- la prova di dieci secondi: la voce di Dorjan, una volta sola, perché l'ha chiesto lui (28/12). Poi questo pezzo si toglie ----------
+  var inProva = false;
+  function mostraProva() { $("prova").style.display = nativo("modo") && !leggi("dodi-prova-voce") ? "block" : "none"; }
+  function cartello(t, sotto) { var c = $("cartello"); c.style.display = t ? "flex" : "none"; c.firstChild.textContent = t || ""; c.lastChild.textContent = sotto || ""; }
+  function provaVoce() {
+    if (inProva || !accesa) return; inProva = true;
+    var FRASE = "«Due margherite e una diavola per le otto»", conta = 3, SEC = 10, campioni = new Int16Array(SEC * 16000), n = 0;
+    cartello("Fra " + conta, "Poi di': " + FRASE);
+    var t = setInterval(function () {
+      if (--conta > 0) { cartello("Fra " + conta, "Poi di': " + FRASE); return; }
+      clearInterval(t); O.salute(true); cartello("Parla adesso", FRASE + ". Dilla due volte, con calma.");
+      O.prova.voce(function (x) {
+        for (var i = 0; i < x.length && n < campioni.length; i++) campioni[n++] = Math.max(-32768, Math.min(32767, Math.round(x[i] * 32767)));
+        if (n >= campioni.length) { O.prova.voce(null); finito(); }
+      });
+      setTimeout(function () { if (n < campioni.length) { O.prova.voce(null); finito(); } }, (SEC + 6) * 1000);
+    }, 1000);
+    function finito() {
+      cartello("Basta così", "La mando a Claude…");
+      var b = new Uint8Array(campioni.buffer, 0, n * 2), s = "", k, righe = [], h = O.salute(), PEZZO = 7200;
+      for (k = 0; k < b.length; k += 8192) s += String.fromCharCode.apply(null, b.subarray(k, k + 8192)); s = btoa(s);
+      var di = Math.ceil(s.length / PEZZO), ora = iso(Date.now()); for (k = 0; k < di; k++) righe.push({ id: nuovoId(), tipo: "serata", quando: ora, dati: { che: "prova-voce", n: k, di: di, salute: k ? undefined : h, b: s.slice(k * PEZZO, (k + 1) * PEZZO) } });
+      var volte = 0;
+      (function avanti() {
+        if (!righe.length) { metti("dodi-prova-voce", "1"); mostraProva(); cartello("Arrivata", "Grazie: adesso la ascolto."); setTimeout(function () { cartello(""); inProva = false; }, 5000); return; }
+        var pacco = righe.slice(0, 20);
+        chiama(pacco).then(function (r) { return r.json(); }).then(function (x) { if (!x || !x.ok) throw new Error("no"); righe = righe.slice(pacco.length); avanti(); }).catch(function () { if (++volte < 6) { setTimeout(avanti, 1500); return; } cartello("Non è partita", "Riprova fra un minuto."); setTimeout(function () { cartello(""); inProva = false; }, 5000); });
+      })();
+    }
+  }
+  $("prova").addEventListener("click", provaVoce);
+
   function ferma() {
-    accesa = false; if (!FINTA) O.spegni();
+    accesa = false; $("prova").style.display = "none"; if (!FINTA) O.spegni();
     segnaBuco(false); segnaDietro(false);
     scrivi("serata", Date.now(), { che: "ferma" }); metti(APERTA, null); metti(VIVO, null); riposa(); manda(true);
     disegna(); mostra("Finito", "Il diario di stasera è salvato su questo apparecchio. Tocca «Copia il diario» e incollalo a Claude.", "");
@@ -139,7 +183,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     sentite.unshift(r); if (sentite.length > 9) sentite.length = 9;
     if (m || r.f) {
       frasi.menu++; if (!S || S.giorno !== Q.giorno) S = apriSentito(Q.giorno);
-      daMandare.push({ id: nuovoId(), tipo: "sentito", quando: iso(q), dati: { t: r.t, c: r.c, l: r.l, p: r.p, f: r.f } }); if (daMandare.length > 1500) daMandare.splice(0, 300);
+      daMandare.push({ id: nuovoId(), tipo: "sentito", quando: iso(q), dati: { t: r.t, c: r.c, l: r.l, p: r.p, f: r.f, s: f.sopra } }); if (daMandare.length > 1500) daMandare.splice(0, 300);
       S.righe.push([r.q, r.c, r.l, r.p, r.f ? 1 : 0, r.t].join("|")); if (S.righe.length > 4000) { S.righe.splice(0, 500); S.mandati = Math.max(0, (S.mandati || 0) - 500); } sDaSalvare = true;
     }
     disegnaSente();
@@ -151,7 +195,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     var m = O.misure(), min = function (s) { return Math.round(s / 60); }, dal = inizioAscolto ? (Date.now() - inizioAscolto) / 1000 : 0;
     d.textContent = ""; d.appendChild(testo(document.createElement("b"), "Cosa sente"));
     sentite.forEach(function (r) { var x = document.createElement("div"); if (r.ordine) { x.appendChild(testo(document.createElement("i"), r.q + "  ▶ ORDINE  " + (r.f ? "«" + r.f + "»  " : "") + r.t)); x.appendChild(document.createTextNode(r.come ? "  " + r.come : "")); d.appendChild(x); return; } x.appendChild(document.createTextNode(r.q + "  " + r.c + "%  " + r.l + " dB  " + (r.p ? "p" + r.p + "  " : "") + (r.f ? "★ " : ""))); x.appendChild(testo(document.createElement("i"), r.t)); d.appendChild(x); });
-    d.appendChild(testo(document.createElement("p"), "suono " + min(O.prova.adesso()) + " min su " + min(dal) + " · voce " + min(m.ascoltati) + " min · frasi " + frasi.tutte + ", chiare " + frasi.bene + ", col menù " + frasi.menu + " · orecchi " + m.orecchi + " a " + m.velocita + " · indietro " + m.ritardo + " s · buttati " + min(m.buttati) + " min · rumore " + m.rumore + " · filo " + (rete.stato || "…") + " · " + PAGINA));
+    d.appendChild(testo(document.createElement("p"), "suono " + min(O.prova.adesso()) + " min su " + min(dal) + " · voce " + min(m.ascoltati) + " min · frasi " + frasi.tutte + ", chiare " + frasi.bene + ", col menù " + frasi.menu + " · orecchi " + m.orecchi + " a " + m.velocita + " · indietro " + m.ritardo + " s · buttati " + min(m.buttati) + "  min · rumore " + m.rumore + " · suono " + O.salute().strada + ", buchi " + O.salute().buchi + " · filo " + (rete.stato || "…") + " · " + PAGINA));
   }
   setInterval(function () { if (accesa) disegnaSente(); }, 5000);
 
@@ -218,7 +262,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     if (ora - ultimoBattito >= 60000) {
       ultimoBattito = ora;
       var mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
-      scrivi("battito", ora, { ok: stato.ok, livello: Math.round(livelli.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, livelli.length)), rumore: m.rumore, ritardo: ritardoMax, ascoltati: m.ascoltati, lavoro: m.lavoro, buttati: m.buttati, rifatti: m.rifatti, memoria: mem, errore: m.errore || "", modo: nativo("modo"), foglio: nativo("foglio").slice(0, 3000) });
+      scrivi("battito", ora, { ok: stato.ok, livello: Math.round(livelli.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, livelli.length)), rumore: m.rumore, ritardo: ritardoMax, ascoltati: m.ascoltati, lavoro: m.lavoro, buttati: m.buttati, rifatti: m.rifatti, memoria: mem, errore: m.errore || "", suono: O.salute(true), frasi: [frasi.tutte, frasi.bene, frasi.menu], modo: nativo("modo"), foglio: nativo("foglio").slice(0, 3000) });
       ritardoMax = 0; manda();
       if (giornoDi(ora) !== Q.giorno && !inOrdine) { Q = apriQuaderno(giornoDi(ora)); scrivi("serata", ora, { che: "continua dal giorno prima" }); }
     }

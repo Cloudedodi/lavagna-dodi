@@ -484,7 +484,21 @@
   // 6. DAL MICROFONO AI PEZZI: livello, rumore del locale, e se la voce esce da un telefono
   // =====================================================================================================================
   var rumore = -60, storia = [], ultimoCampione = 0, livelloOra = -120, ultimoBlocco = 0, ultimaRisposta = 0;
+  // Un microfono vero non dà mai zeri perfetti in mezzo al rumore: 2 millesimi di secondo di zeri di fila (32) sono un pezzo di suono perso per strada.
+  var salute = null;
+  function saluteNuova() { return { da: orologio(), campioni: 0, buchi: 0, vuoti: 0, tosati: 0, picco: 0, fila: 0 }; }
+  function guardaSuono(x) {
+    if (!salute) salute = saluteNuova();
+    var h = salute, i, v; h.campioni += x.length;
+    for (i = 0; i < x.length; i++) {
+      v = x[i];
+      if (v === 0) { if (++h.fila === 32) { h.buchi++; h.vuoti += 32; } else if (h.fila > 32) h.vuoti++; continue; }
+      h.fila = 0; if (v < 0) v = -v; if (v > h.picco) h.picco = v; if (v > 0.985) h.tosati++;
+    }
+  }
+  var provaVoce = null;      // SOLO per la prova di dieci secondi che Dorjan fa con la sua voce (28/12, col suo sì): poi si toglie
   function suAudio(x) {
+    guardaSuono(x); if (provaVoce) provaVoce(x);
     var i, basso = 0, alto = -120, prec = ultimoCampione, livelli = [], s = 0;
     for (var a = 0; a + PEZZETTO <= x.length; a += PEZZETTO) {
       var sp = 0;
@@ -686,7 +700,7 @@
       if (tt && tt.a >= np) { t = tt; t.a -= np; t.da = Math.max(0, t.da - np); }
     }
     if (finita) precedente = f;
-    if (opz.spia && finita) opz.spia({ s: f.s, e: f.e, testo: pp.map(function (q) { return q.w; }).join(" "), c: sicurezzaDi(pp), liv: livelloDi(pp), punti: punti(pp), timbro: timbroDi(pp), frase: t && t.frase.t, attesa: !!attesa });
+    if (opz.spia && finita) opz.spia({ s: f.s, e: f.e, testo: pp.map(function (q) { return q.w; }).join(" "), c: sicurezzaDi(pp), liv: livelloDi(pp), punti: punti(pp), timbro: timbroDi(pp), sopra: arr(quantile(pp.map(function (q) { return q.sopraM == null ? 0 : q.sopraM; }), 0.5), 0), frase: t && t.frase.t, attesa: !!attesa });
     if (t && (t.frase.forte || finita || pp.length > t.a + 1)) {
       if (t.frase.forte) { apri({ fonte: t.frase.dove || "banco", sicurezza: 0.6 + 0.3 * t.c, frase: t.frase, da: t.e, inizio: t.s, come: "frase", liv: t.liv, c: t.c }); return; }
       if (!attesa || t.e > attesa.e) attesa = { frase: t.frase, s: t.s, e: t.e, c: t.c, liv: t.liv, punti: 0 };
@@ -962,7 +976,31 @@
   // =====================================================================================================================
   var M = null, ctx = null, flusso = null, sorgente = null, nodo = null, mic = null, guardia = null, acceso = false, primoTocco = false;
   // Il motore audio si rifà a ogni apertura: sulla cassa, dopo un cambio di modo, quello vecchio può restare fermo (visto il 28/12: 0 blocchi).
+  // Dentro l'app i campioni sono già pronti (16.000 al secondo): si prendono dal suo serbatoio, che ne tiene due secondi, e si danno all'orecchio.
+  // Passando dai due motori audio della pagina, sulla cassa, il suono arrivava spezzato (serata del 28/12: microfono sano, zero ordini).
+  var pompa = null;
+  function diretta() { return !!(root.DodiNativo && root.DodiNativo.leggi && opz.strada !== "vecchia"); }
+  function versa() {
+    var P = pompa, s, b, n, i, v; if (!P || !acceso) return;
+    try { s = root.DodiNativo.leggi(); } catch (e) { return; }
+    if (!s) return;
+    b = root.atob(s); n = b.length >> 1;
+    for (i = 0; i < n; i++) {
+      v = b.charCodeAt(2 * i) | (b.charCodeAt(2 * i + 1) << 8); P.x[P.n++] = (v > 32767 ? v - 65536 : v) / 32768;
+      if (P.n === BLOCCO) { P.n = 0; var x = P.x; P.x = new Float32Array(BLOCCO); misuraMic(x); dalMicrofono(x, HZ); if (pompa !== P) return; }
+    }
+  }
+  function attaccaDiretta() {
+    if (!mic) throw new Error("chiuso");
+    if (!root.DodiNativo.pronto()) { var e = new Error("Il microfono dell'app non è pronto"); e.name = "NotReadableError"; throw e; }
+    resto = new Float32Array(0); restoPos = 0; pesiPer = 0; nMucchio = 0; salute = saluteNuova();
+    root.DodiNativo.vuota();
+    pompa = { x: new Float32Array(BLOCCO), n: 0, giro: setInterval(versa, 100), lavoratore: null };
+    // un secondo orologio, in un lavoratore: quando la pagina sta dietro a DISH il suo può essere rallentato
+    try { var W = new root.Worker(root.URL.createObjectURL(new root.Blob(["setInterval(function(){postMessage(1)},100)"], { type: "text/javascript" }))); W.onmessage = versa; pompa.lavoratore = W; } catch (e2) {}
+  }
   function stacca() {
+    if (pompa) { clearInterval(pompa.giro); try { if (pompa.lavoratore) pompa.lavoratore.terminate(); } catch (e) {} pompa = null; }
     try { if (sorgente) sorgente.disconnect(); } catch (e) {}
     try { if (flusso) flusso.getTracks().forEach(function (t) { t.onended = null; t.stop(); }); } catch (e) {}
     try { if (nodo) { nodo.onaudioprocess = null; nodo.disconnect(); } } catch (e) {}
@@ -977,7 +1015,7 @@
     try { ctx = opz.nativo || (M.android && mic.usb) ? new AC() : new AC({ sampleRate: HZ }); } catch (e) { ctx = new AC(); }
     try { sorgente = ctx.createMediaStreamSource(flusso); }
     catch (e) { try { ctx.close(); } catch (e2) {} ctx = new AC(); sorgente = ctx.createMediaStreamSource(flusso); }
-    resto = new Float32Array(0); restoPos = 0; pesiPer = 0; nMucchio = 0;
+    resto = new Float32Array(0); restoPos = 0; pesiPer = 0; nMucchio = 0; salute = saluteNuova();
     var suo = ctx;
     nodo = ctx.createScriptProcessor(BLOCCO, 1, 1);
     nodo.onaudioprocess = function (ev) { var x = ev.inputBuffer.getChannelData(0); misuraMic(x); dalMicrofono(x, suo.sampleRate); };
@@ -989,7 +1027,7 @@
   function apriScelta(i, provate) {
     var s = mic.scelte[i];
     stacca();
-    return root.navigator.mediaDevices.getUserMedia(M.richiesta(s.modo, s.id)).then(attacca).then(function () { mic.i = i; mic.da = orologio(); mic.massimo = -120; mic.buoni = 0; }).catch(function (e) {
+    return (diretta() ? Promise.resolve().then(attaccaDiretta) : root.navigator.mediaDevices.getUserMedia(M.richiesta(s.modo, s.id)).then(attacca)).then(function () { mic.i = i; mic.da = orologio(); mic.massimo = -120; mic.buoni = 0; }).catch(function (e) {
       if (!mic || (e && (e.name === "NotAllowedError" || e.name === "SecurityError" || e.name === "NotFoundError"))) throw e;
       if (s.massimo == null) { s.massimo = -121; s.errore = (e && e.name) || ""; }
       if (provate + 1 >= mic.scelte.length) throw e;
@@ -1192,8 +1230,12 @@
     misure: function () { return { velocita: velocita, orecchi: orecchi.length, ascoltati: arr(conti.dato, 0), lavoro: arr(conti.lavoro, 0), buttati: arr(conti.buttati, 0), rifatti: conti.rifatti, pezzi: nastro ? nastro.n : 0, forzati: nastro ? nastro.forzati : 0, ritardo: arr(ritardo(), 1), rumore: arr(rumore, 0), livello: arr(livelloOra, 0), errore: infoOrecchio.errore || "", minuti: nastro ? arr(adesso() / 60, 1) : 0 }; },
     oraVera: oraVera,
     ripara: function () { if (ctx && ctx.state !== "running" && ctx.resume) ctx.resume(); },
+    // com'è arrivato il suono da quando si è aperto il microfono (o dall'ultima volta che lo si è chiesto): buchi, secondi vuoti, tosature
+    salute: function (azzera) { var h = salute || saluteNuova(), sec = (orologio() - h.da) / 1000, r = { strada: pompa ? "diretta" : "vecchia", passati: arr(sec, 1), arrivati: arr(h.campioni / HZ, 1), buchi: h.buchi, vuoti: arr(h.vuoti / HZ, 2), tosati: h.tosati, picco: arr(db(h.picco), 0) }; if (azzera) salute = saluteNuova(); return r; },
+    strada: function (quale) { opz.strada = quale; if (acceso && mic && !mic.cambio) riapriMicrofono(orologio()); },
     // per le prove: audio dato a mano, senza microfono (accendi({ senzaMicrofono: true }))
     prova: { dai: dalMicrofono, adesso: function () { return nastro ? adesso() : 0; }, fronte: function () { return fronte(); }, inCoda: function () { return !tuttoTornato(); }, frasiNuove: function (o) { opz = o || {}; return frasiNuove(); },
+      voce: function (f) { provaVoce = f; },
       rompi: function () { modelli.forEach(function (m) { if (m.worker) m.worker.terminate(); }); },
       copriNomi: function (t) { if (!T) { L = w.DodiLingua; preparaFrasi(); } return copriNomi(t); }, dentro: function () { return { ord: ord, chiuso: chiuso, attesa: attesa, parole: parole.length, lista: nastro ? nastro.lista.length : 0, audio: nastro ? nastro.audio.length : 0 }; } }
   };
