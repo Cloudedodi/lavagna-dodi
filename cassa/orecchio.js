@@ -241,7 +241,7 @@
 
   var ascoltatori = {};
   function quando(nome, fn) { (ascoltatori[nome] = ascoltatori[nome] || []).push(fn); return function () { ascoltatori[nome] = ascoltatori[nome].filter(function (f) { return f !== fn; }); }; }
-  function avvisa(nome, dati) { (ascoltatori[nome] || []).slice().forEach(function (f) { try { f(dati); } catch (e) { if (root.console) root.console.error("orecchio, chi ascolta «" + nome + "»:", e); } }); }
+  function avvisa(nome, dati) { (ascoltatori[nome] || []).slice().forEach(function (f) { try { f(dati); } catch (e) { if (root.console) root.console.error("orecchio, chi ascolta «" + nome + "»:", e); if (nome !== "guasto") avvisa("guasto", { dove: nome, testo: String((e && e.message) || e).slice(0, 200) }); } }); }
 
   // le frasi pronte per il confronto
   var T = null;
@@ -461,7 +461,7 @@
     nastro.arrivati = t0 + x.length;
     for (var k = 0; k < lv.length; k++) {
       var sp = t0 + k * PEZZETTO, ep = sp + PEZZETTO, taglio = -1;
-      nastro.liv.push({ s: sp, l: lv[k] });
+      nastro.liv.push({ s: sp, l: lv[k], c: crudi[k] });
       if (nastro.liv.length > 1400) nastro.liv.shift();         // 45 secondi
       if (lv[k] > rumore + P_VOCE && lv[k] > -75) {
         if (!nastro.aperto) { nastro.cand = -1; apriPezzo(Math.max(nastro.fineUltimo, sp - camp(P_PRE)), false); }
@@ -565,6 +565,7 @@
   // =====================================================================================================================
   // 6. DAL MICROFONO AI PEZZI: livello, rumore del locale, e se la voce esce da un telefono
   // =====================================================================================================================
+  var crudi = [];
   var rumore = -60, storia = [], ultimoCampione = 0, livelloOra = -120, ultimoBlocco = 0, ultimaRisposta = 0;
   // Un microfono vero non dà mai zeri perfetti in mezzo al rumore: 2 millesimi di secondo di zeri di fila (32) sono un pezzo di suono perso per strada.
   var salute = null;
@@ -583,11 +584,13 @@
   }
   // x: quello che va all'orecchio · crudo: com'era dal microfono · y: quello su cui si cercano le pause
   function suAudio(x, crudo, y) {
-    guardaSuono(crudo);
+    guardaSuono(crudo); crudi = [];
     var i, basso = 0, alto = -120, prec = ultimoCampione, livelli = [], s = 0;
     for (var a = 0; a + PEZZETTO <= x.length; a += PEZZETTO) {
       var sp = 0;
-      for (i = a; i < a + PEZZETTO; i++) { var d = y[i] - 0.97 * prec; prec = y[i]; sp += d * d; s += crudo[i] * crudo[i]; }
+      var sc = 0;
+      for (i = a; i < a + PEZZETTO; i++) { var d = y[i] - 0.97 * prec; prec = y[i]; sp += d * d; sc += crudo[i] * crudo[i]; }
+      s += sc; crudi.push(db(Math.sqrt(sc / PEZZETTO)));
       var lp = db(Math.sqrt(sp / PEZZETTO));
       if (lp < basso) basso = lp;
       if (lp > alto) alto = lp;
@@ -796,9 +799,15 @@
     if (trovaFrase(pp, false) || (attesa && punti(pp) >= N.puntiDebole)) { P.richiesto = true; if (nastro.aperto === P) nastro.tagliaOra = nastro.arrivati; }
   }
   function suPezzoFinito(P, nuove) {
+    if (opz.traccia) traccia(P, nuove);
     nuove.forEach(function (q) { suonoDi(q); parole.push(q); });
     guarda();
     if (!ord) { var via = fronte() - 30; while (parole.length && parole[0].e < via) parole.shift(); }
+  }
+  // solo per le prove di notte (la pagina la chiede): che cosa è arrivato dagli orecchi in ogni pezzo di suono, e quanto era forte prima e dopo la pulizia
+  function traccia(P, nuove) {
+    function forte(k) { var v = nastro.liv.filter(function (q) { return q.s >= P.a && q.s < P.b; }).map(function (q) { return q[k]; }); return v.length ? arr(quantile(v, 0.9), 0) : null; }
+    try { opz.traccia({ n: P.n, da: arr(P.a / HZ, 1), a: arr(P.b / HZ, 1), orecchio: orecchi.indexOf(P.o), taglio: (P.forzato ? "forzato " : "") + (P.vera ? "pausa" : ""), pulito: forte("l"), crudo: forte("c"), parole: copriNomi(P.parole.map(function (q) { return q.w; }).join(" ")), c: P.parole.length ? arr(sicurezzaDi(P.parole), 2) : null, tenute: nuove.length, stato: ord ? "ordine" : chiuso ? "chiuso" : "fuori" }); } catch (e) { /* è solo una prova */ }
   }
   function guarda() {
     var fr = fronte();
