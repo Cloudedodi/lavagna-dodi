@@ -496,9 +496,8 @@
       h.fila = 0; if (v < 0) v = -v; if (v > h.picco) h.picco = v; if (v > 0.985) h.tosati++;
     }
   }
-  var provaVoce = null;      // SOLO per la prova di dieci secondi che Dorjan fa con la sua voce (28/12, col suo sì): poi si toglie
   function suAudio(x) {
-    guardaSuono(x); if (provaVoce) provaVoce(x);
+    guardaSuono(x);
     var i, basso = 0, alto = -120, prec = ultimoCampione, livelli = [], s = 0;
     for (var a = 0; a + PEZZETTO <= x.length; a += PEZZETTO) {
       var sp = 0;
@@ -977,7 +976,8 @@
   var M = null, ctx = null, flusso = null, sorgente = null, nodo = null, mic = null, guardia = null, acceso = false, primoTocco = false;
   // Il motore audio si rifà a ogni apertura: sulla cassa, dopo un cambio di modo, quello vecchio può restare fermo (visto il 28/12: 0 blocchi).
   // Dentro l'app i campioni sono già pronti (16.000 al secondo): si prendono dal suo serbatoio, che ne tiene due secondi, e si danno all'orecchio.
-  // Passando dai due motori audio della pagina, sulla cassa, il suono arrivava spezzato (serata del 28/12: microfono sano, zero ordini).
+  // Passando dai due motori audio della pagina, sulla cassa, il suono arrivava spezzato: misurati il 28/12 sulla T2s 79 buchi in 20 secondi, 12 secondi di
+  // vuoto infilati in mezzo alle parole (e zero ordini in tutta la serata, col microfono sano). Dal serbatoio: zero buchi, e il primo ordine scritto giusto.
   var pompa = null;
   function diretta() { return !!(root.DodiNativo && root.DodiNativo.leggi && opz.strada !== "vecchia"); }
   function versa() {
@@ -1235,7 +1235,6 @@
     strada: function (quale) { opz.strada = quale; if (acceso && mic && !mic.cambio) riapriMicrofono(orologio()); },
     // per le prove: audio dato a mano, senza microfono (accendi({ senzaMicrofono: true }))
     prova: { dai: dalMicrofono, adesso: function () { return nastro ? adesso() : 0; }, fronte: function () { return fronte(); }, inCoda: function () { return !tuttoTornato(); }, frasiNuove: function (o) { opz = o || {}; return frasiNuove(); },
-      voce: function (f) { provaVoce = f; },
       rompi: function () { modelli.forEach(function (m) { if (m.worker) m.worker.terminate(); }); },
       copriNomi: function (t) { if (!T) { L = w.DodiLingua; preparaFrasi(); } return copriNomi(t); }, dentro: function () { return { ord: ord, chiuso: chiuso, attesa: attesa, parole: parole.length, lista: nastro ? nastro.lista.length : 0, audio: nastro ? nastro.audio.length : 0 }; } }
   };
