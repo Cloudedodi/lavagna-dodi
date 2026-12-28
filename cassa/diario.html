@@ -50,6 +50,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   <div id="barra" aria-hidden="true"><i></i></div>
   <div id="conti"><span id="quanti">0</span><span id="quantiT">ordini sentiti</span><p id="ultimo"></p></div>
   <p id="patto">Il computer ascolta e scrive gli ordini. Le voci non vengono registrate.</p>
+  <p id="lati" style="margin:10px 0 0;font-size:clamp(22px,2.6vw,36px);font-weight:800;color:var(--warn)"></p>
   <div id="tutto"></div>
   <div id="sente"></div>
 </main>
@@ -67,7 +68,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   var URL_API = "https://mwebwmxmtxsgeoktmhkc.supabase.co/rest/v1/rpc/", FUNZIONE = "cassa_filo";
   var CHIAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13ZWJ3bXhtdHhzZ2Vva3RtaGtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMjcxNjIsImV4cCI6MjEwNjYwMzE2Mn0.dpHkU74-N-_tFRhBT4PT54IAaiedBtCoCyfX_tGPQm8";
   var GIORNI = 30, PREFISSO = "dodi-diario-", VIVO = "dodi-diario-vivo", APERTA = "dodi-diario-aperta";
-  var PAGINA = "diario-6";
+  var PAGINA = "diario-7";
   /* Con le voci vere del locale l'orecchio è meno sicuro che con quelle finte: il 28/12, primo giorno, 3 ordini presi e nessuno segnato. Nel diario conviene
      segnare anche quelli dubbi («forse»): qui non stampa niente nessuno. La cassa usa i numeri di orecchio.js, più severi. */
   var LARGO = { sicura: 0.6, sicuraDentro: 0.65, sicuraSenza: 0.7, sicuraCliente: 0.7, fraseForte: 0.6, fraseDebole: 0.55, puntiDebole: 0.4, puntiCliente: 1, puntiSenzaFrase: 1.4, lontano: 18 };
@@ -266,9 +267,15 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     for (var a = 0; a + P <= n; a += P) {
       var s = 0, d = 0; for (var i = a; i < a + P; i++) { var u = b.charCodeAt(4 * i) | (b.charCodeAt(4 * i + 1) << 8), v = b.charCodeAt(4 * i + 2) | (b.charCodeAt(4 * i + 3) << 8); if (u > 32767) u -= 65536; if (v > 32767) v -= 65536; s += u * u; d += v * v; }
       var ds = 10 * Math.log10(s / P / 1073741824 + 1e-12), dd = 10 * Math.log10(d / P / 1073741824 + 1e-12); lati.n++;
+      if (Math.max(ds, dd) > -50) { vicini.push(ds - dd); if (vicini.length > 25) vicini.shift(); }
       if (Math.max(ds, dd) > -45) { lati.nf++; lati.sf += ds; lati.df += dd; lati.diff.push(Math.round((ds - dd) * 10) / 10); }
     }
+    if (vicini.length > 7) {
+      var q = vicini.map(Math.abs).sort(function (x, y) { return x - y; }), forte = q[Math.floor(q.length * 0.7)], q2 = vicini.slice().sort(function (x, y) { return x - y; }), mezzo = q2[q2.length >> 1], div = forte > 0.8, t = div ? "Lati diversi: più forte a " + (mezzo > 0 ? "sinistra" : "destra") + " di " + Math.abs(mezzo).toFixed(1) + " dB" : "Lati uguali";
+      $("lati").textContent = t; if (div !== latiDiversi) { latiDiversi = div; scrivi("serata", Date.now(), { che: "lati", testo: t }); }
+    }
   }, 250);
+  var vicini = [], latiDiversi = null;
   function misuraLati() { var l = lati, q = l.diff.sort(function (a, b) { return a - b; }), p = function (k) { return q.length ? q[Math.min(q.length - 1, Math.floor(k * q.length))] : null; }; lati = { n: 0, s: 0, d: 0, sf: 0, df: 0, nf: 0, diff: [] }; return l.n ? { decimi: l.n, forti: l.nf, sinistra: l.nf ? Math.round(l.sf / l.nf) : null, destra: l.nf ? Math.round(l.df / l.nf) : null, diff10: p(0.1), diff50: p(0.5), diff90: p(0.9) } : null; }
 
   // ---------- in rete, sul nostro database ----------
