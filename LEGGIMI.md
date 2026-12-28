@@ -27,9 +27,13 @@ Usa lo stesso database e gli stessi dispositivi di Presenze Dodi (la cassa regis
 Messa online il 28/12/2026 col sì di Dorjan. `app/index.html` è la pagina per scaricarla sulla cassa, `app/cassa-dodi-prova.apk` è l'app Android (package `it.dodi.microfono`, Android 6 o più).
 
 - **Microfono.** Con DISH aperta il microfono USB resta muto, perché DISH si tiene l'apparecchio. L'app se lo riprende dal cavo e passa il suono alla pagina `voce/prova/` mettendosi al posto di `getUserMedia`: la pagina non cambia. Se DISH lo riprende, l'app torna a prenderlo. Non registra le voci.
+- **Diario.** Apre `cassa/diario.html`: ascolta tutta la sera e scrive solo testo (quando, telefonata o banco, che ordine ha capito). Mai audio, mai nomi, mai numeri. Le righe restano sull'apparecchio e si cancellano dopo 30 giorni. Dentro l'app la pagina resta sveglia anche con DISH davanti, perché la finestra dice sempre di essere visibile.
 - **Stampanti.** Cerca le stampanti nella rete, stampa una riga di prova sulla Epson TM-m30 e chiede alla Epson FP-81 II RT come sta. Dentro non c'è nessun comando che apra, stampi o chiuda uno scontrino.
 - Sorgenti e prove stanno nella pagina privata «Cassa Dodi · cantiere» (`dev/microfono/` e `cassa/android/`), non qui. La chiave che firma l'app non va mai messa in questo repository, che è pubblico.
 - Quando arriva la versione definitiva, questa cartella si toglie o si aggiorna: un'app nuova si installa sopra solo se è firmata con la stessa chiave.
+
+## Cassa nuova (cartella `cassa/`)
+Per ora c'è solo l'ascolto: `orecchio.js` (`window.DodiOrecchio`: apre l'ordine con la frase della ragazza e lo chiude col saluto, usando `voce/`) e `diario.html`. Gli altri pezzi arrivano quando sono provati. Prove e rapporti stanno nella pagina privata «Cassa Dodi · cantiere».
 
 ## Prova voce Dodi (cartella `voce/`)
 Pagine di prova per la cassa nuova (progetto «Cassa Dodi», accanto a DISH). Non usano il database e non mandano niente fuori dall'apparecchio.
