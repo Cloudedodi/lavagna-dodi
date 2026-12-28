@@ -58,16 +58,16 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
 <script src="orecchio.js?v=65206835"></script>
 <script>
 /* Il diario della serata. La pagina resta aperta e scrive solo testo: quando, telefonata o banco, che ordine ha capito, che cosa non era chiaro.
-   Mai audio, mai nomi, mai numeri di telefono (al loro posto NOME e NUMERO). Tutto resta su questo apparecchio; quando nel database ci sarà la funzione
-   cassa_diario_aggiungi (cassa/sql/diario.sql) le righe partono anche in rete, da sole. Dopo 30 giorni si cancellano.
+   Mai audio, mai nomi, mai numeri di telefono (al loro posto NOME e NUMERO). Resta su questo apparecchio e, se il suo codice è stato acceso nel nostro
+   database (cassa/sql/filo.sql, col sì di Dorjan), le stesse righe ci arrivano da sole. Dopo 30 giorni si cancellano.
    Indirizzi per le prove: ?finta=1 fa vedere la pagina con dati inventati · ?orecchi=N · ?sveglia=0 toglie il suono che tiene sveglia la pagina. */
 (function () {
   "use strict";
   var O = window.DodiOrecchio, $ = function (i) { return document.getElementById(i); };
-  var URL_API = "https://mwebwmxmtxsgeoktmhkc.supabase.co/rest/v1/rpc/", FUNZIONE = "cassa_diario_aggiungi";
+  var URL_API = "https://mwebwmxmtxsgeoktmhkc.supabase.co/rest/v1/rpc/", FUNZIONE = "cassa_filo";
   var CHIAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13ZWJ3bXhtdHhzZ2Vva3RtaGtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMjcxNjIsImV4cCI6MjEwNjYwMzE2Mn0.dpHkU74-N-_tFRhBT4PT54IAaiedBtCoCyfX_tGPQm8";
   var GIORNI = 30, PREFISSO = "dodi-diario-", VIVO = "dodi-diario-vivo", APERTA = "dodi-diario-aperta";
-  var PAGINA = "diario-2";
+  var PAGINA = "diario-3";
   /* Con le voci vere del locale l'orecchio è meno sicuro che con quelle finte: il 28/12, primo giorno, 3 ordini presi e nessuno segnato. Nel diario conviene
      segnare anche quelli dubbi («forse»): qui non stampa niente nessuno. La cassa usa i numeri di orecchio.js, più severi. */
   var LARGO = { sicura: 0.6, sicuraDentro: 0.65, sicuraSenza: 0.7, sicuraCliente: 0.7, fraseForte: 0.6, fraseDebole: 0.55, puntiDebole: 0.4, puntiCliente: 1, puntiSenzaFrase: 1.4, lontano: 18 };
@@ -139,7 +139,8 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     sentite.unshift(r); if (sentite.length > 9) sentite.length = 9;
     if (m || r.f) {
       frasi.menu++; if (!S || S.giorno !== Q.giorno) S = apriSentito(Q.giorno);
-      S.righe.push([r.q, r.c, r.l, r.p, r.f ? 1 : 0, r.t].join("|")); if (S.righe.length > 4000) S.righe.splice(0, 500); sDaSalvare = true;
+      daMandare.push({ id: nuovoId(), tipo: "sentito", quando: iso(q), dati: { t: r.t, c: r.c, l: r.l, p: r.p, f: r.f } }); if (daMandare.length > 1500) daMandare.splice(0, 300);
+      S.righe.push([r.q, r.c, r.l, r.p, r.f ? 1 : 0, r.t].join("|")); if (S.righe.length > 4000) { S.righe.splice(0, 500); S.mandati = Math.max(0, (S.mandati || 0) - 500); } sDaSalvare = true;
     }
     disegnaSente();
   }
@@ -150,7 +151,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     var m = O.misure(), min = function (s) { return Math.round(s / 60); }, dal = inizioAscolto ? (Date.now() - inizioAscolto) / 1000 : 0;
     d.textContent = ""; d.appendChild(testo(document.createElement("b"), "Cosa sente"));
     sentite.forEach(function (r) { var x = document.createElement("div"); if (r.ordine) { x.appendChild(testo(document.createElement("i"), r.q + "  ▶ ORDINE  " + (r.f ? "«" + r.f + "»  " : "") + r.t)); x.appendChild(document.createTextNode(r.come ? "  " + r.come : "")); d.appendChild(x); return; } x.appendChild(document.createTextNode(r.q + "  " + r.c + "%  " + r.l + " dB  " + (r.p ? "p" + r.p + "  " : "") + (r.f ? "★ " : ""))); x.appendChild(testo(document.createElement("i"), r.t)); d.appendChild(x); });
-    d.appendChild(testo(document.createElement("p"), "suono " + min(O.prova.adesso()) + " min su " + min(dal) + " · voce " + min(m.ascoltati) + " min · frasi " + frasi.tutte + ", chiare " + frasi.bene + ", col menù " + frasi.menu + " · orecchi " + m.orecchi + " a " + m.velocita + " · indietro " + m.ritardo + " s · buttati " + min(m.buttati) + " min · rumore " + m.rumore + " · " + PAGINA));
+    d.appendChild(testo(document.createElement("p"), "suono " + min(O.prova.adesso()) + " min su " + min(dal) + " · voce " + min(m.ascoltati) + " min · frasi " + frasi.tutte + ", chiare " + frasi.bene + ", col menù " + frasi.menu + " · orecchi " + m.orecchi + " a " + m.velocita + " · indietro " + m.ritardo + " s · buttati " + min(m.buttati) + " min · rumore " + m.rumore + " · filo " + (rete.stato || "…") + " · " + PAGINA));
   }
   setInterval(function () { if (accesa) disegnaSente(); }, 5000);
 
@@ -217,7 +218,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     if (ora - ultimoBattito >= 60000) {
       ultimoBattito = ora;
       var mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
-      scrivi("battito", ora, { ok: stato.ok, livello: Math.round(livelli.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, livelli.length)), rumore: m.rumore, ritardo: ritardoMax, ascoltati: m.ascoltati, lavoro: m.lavoro, buttati: m.buttati, rifatti: m.rifatti, memoria: mem, errore: m.errore || "" });
+      scrivi("battito", ora, { ok: stato.ok, livello: Math.round(livelli.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, livelli.length)), rumore: m.rumore, ritardo: ritardoMax, ascoltati: m.ascoltati, lavoro: m.lavoro, buttati: m.buttati, rifatti: m.rifatti, memoria: mem, errore: m.errore || "", modo: nativo("modo"), foglio: nativo("foglio").slice(0, 3000) });
       ritardoMax = 0; manda();
       if (giornoDi(ora) !== Q.giorno && !inOrdine) { Q = apriQuaderno(giornoDi(ora)); scrivi("serata", ora, { che: "continua dal giorno prima" }); }
     }
@@ -254,29 +255,39 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   }
   function riposa() { try { if (blocco) blocco.release(); } catch (e) {} blocco = null; try { if (suono) suono.pause(); } catch (e) {} try { if (video) video.pause(); } catch (e) {} }
 
-  // ---------- in rete, quando il database è pronto ----------
-  var rete = { prossimo: 0, stato: "", inCorso: false };
-  function manda(subito) {
-    if (FINTA || rete.inCorso || !Q) return;
-    var segreto = leggi("timbro_segreto"); if (segreto && segreto.charAt(0) === '"') { try { segreto = JSON.parse(segreto); } catch (e) {} }
-    if (!segreto) { rete.stato = "questo apparecchio non è collegato al database"; return; }
-    if (!subito && Date.now() < rete.prossimo) return;
-    var pacco = Q.righe.filter(function (r) { return !r.inviata; }).slice(0, rete.una ? 1 : 60); if (!pacco.length) return;
-    rete.inCorso = true; var q = Q;
-    fetch(URL_API + FUNZIONE, { method: "POST", headers: { "Content-Type": "application/json", apikey: CHIAVE, Authorization: "Bearer " + CHIAVE }, body: JSON.stringify({ p_segreto: segreto, p_giorno: q.giorno, p_righe: pacco.map(function (r) { return { id: r.id, tipo: r.tipo, quando: r.quando, dati: r.dati }; }) }) }).then(function (r) {
-      rete.inCorso = false;
-      if (r.ok) { pacco.forEach(function (x) { x.inviata = 1; }); if (q === Q) salvaQuaderno(); rete.stato = "in rete"; rete.prossimo = 0; rete.una = false; if (Q.righe.some(function (x) { return !x.inviata; })) manda(); return; }
-      if (r.status === 400) {
-        return r.json().catch(function () { return {}; }).then(function (j) {
-          if (/^2[23]/.test(j.code || "")) {        // una riga scritta male: si cerca una alla volta, si salta quella e si va avanti
-            if (rete.una) { pacco[0].inviata = 2; salvaQuaderno(); } rete.una = !rete.una; rete.stato = "una riga non è stata accettata"; rete.prossimo = Date.now() + 5000; return;
-          }
-          rete.stato = j.hint === "NON_AUTORIZZATO" || j.hint === "RUOLO" ? "il database non riconosce questo apparecchio" : "il database ha detto di no: " + (j.message || r.status); rete.prossimo = Date.now() + 600000;
-        });
-      }
-      rete.stato = r.status === 404 ? "il database non è ancora pronto" : "la rete ha risposto " + r.status; rete.prossimo = Date.now() + 600000;
-    }).catch(function () { rete.inCorso = false; rete.stato = "senza rete"; rete.prossimo = Date.now() + 120000; });
+  function nativo(che) { try { return window.DodiNativo && window.DodiNativo[che] ? String(window.DodiNativo[che]()) : ""; } catch (e) { return ""; } }
+
+  // ---------- in rete, sul nostro database ----------
+  // L'apparecchio si presenta con un codice suo. Finché quel codice non viene acceso a mano nel database non parte nemmeno una riga: solo il saluto.
+  var rete = { prossimo: 0, stato: "", inCorso: false, ok: false, una: false }, daMandare = [];
+  var CODICE = leggi("dodi-filo"); if (!/^[A-Z2-9]{12}$/.test(CODICE || "")) { var az = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", cas = new Uint32Array(12); try { crypto.getRandomValues(cas); } catch (e) { for (var kk = 0; kk < 12; kk++) cas[kk] = Math.random() * 4294967296; } CODICE = Array.prototype.map.call(cas, function (n) { return az[n % az.length]; }).join(""); metti("dodi-filo", CODICE); }
+  function chiama(righe) {
+    return fetch(URL_API + FUNZIONE, { method: "POST", headers: { "Content-Type": "application/json", apikey: CHIAVE, Authorization: "Bearer " + CHIAVE }, body: JSON.stringify({ p_codice: CODICE, p_apparecchio: apparecchio() + " · " + innerWidth + "x" + innerHeight + " · " + PAGINA, p_giorno: Q.giorno, p_righe: righe }) });
   }
+  // le frasi gia' scritte sull'apparecchio e non ancora mandate
+  function arretrate() {
+    S.righe.slice(S.mandati || 0).forEach(function (r) { var v = r.split("|"); daMandare.push({ id: nuovoId(), tipo: "sentito", quando: iso(new Date(S.giorno + "T" + v[0]).getTime()), dati: { t: v.slice(5).join("|"), c: +v[1], l: +v[2], p: +v[3], f: v[4] === "1" ? "si" : "" } }); });
+  }
+  function manda(subito) {
+    if (!Q && !FINTA) { Q = ultimoQuaderno(); if (!Q.righe.length) { Q = null; return; } S = apriSentito(Q.giorno); arretrate(); }
+    if (FINTA || rete.inCorso || !Q || (!subito && Date.now() < rete.prossimo)) return;
+    var q = Q, vecchie = rete.ok ? q.righe.filter(function (r) { return !r.inviata; }).slice(0, rete.una ? 1 : 40) : [], frasi2 = rete.ok && !rete.una ? daMandare.slice(0, 50) : [], pacco = vecchie.concat(frasi2);
+    if (rete.ok && !pacco.length) { rete.prossimo = Date.now() + 5000; return; }
+    rete.inCorso = true;
+    chiama(pacco.map(function (r) { return { id: r.id, tipo: r.tipo, quando: r.quando, dati: r.dati }; })).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (x) {
+        rete.inCorso = false;
+        if (r.ok && x.ok) {
+          if (S && frasi2.length) { S.mandati = (S.mandati || 0) + frasi2.length; sDaSalvare = true; }
+          vecchie.forEach(function (v) { v.inviata = 1; }); daMandare = daMandare.filter(function (v) { return frasi2.indexOf(v) < 0; }); if (vecchie.length && q === Q) salvaQuaderno();
+          var primo = !rete.ok; rete.ok = true; rete.una = false; rete.stato = "in rete"; rete.prossimo = Date.now() + 4000; if (primo || pacco.length >= 40) manda(true); return;
+        }
+        if (r.status === 400 && pacco.length) { if (rete.una) { vecchie[0].inviata = 2; salvaQuaderno(); } else if (frasi2.length) daMandare = daMandare.filter(function (v) { return frasi2.indexOf(v) < 0; }); rete.una = !rete.una; rete.prossimo = Date.now() + 5000; return; }      // una riga storta: si cerca una alla volta
+        rete.ok = false; rete.stato = r.status === 404 ? "non c'è ancora" : x.perche === "attesa" ? "aspetta che lo accendano" : "ha detto di no" + (x.perche ? ": " + x.perche : " (" + r.status + ")"); rete.prossimo = Date.now() + (r.status === 404 ? 120000 : 20000);
+      });
+    }).catch(function () { rete.inCorso = false; rete.stato = "senza rete"; rete.prossimo = Date.now() + 60000; });
+  }
+  setInterval(function () { manda(); }, 5000);
 
   // ---------- quello che si vede ----------
   function mostra(grande, sotto, classe) { $("stato").textContent = grande; $("messaggio").textContent = sotto; document.body.className = classe || ""; }
