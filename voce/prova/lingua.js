@@ -961,6 +961,29 @@
       "due naturali e una frizzante", "una e una", "limone o pesca", "al limone", "alla pesca", "uno al limone", "uno alla pesca", "uno alla pesca e uno al limone", "normale o zero", "zero", "una zero",
       "due zero", "una normale e una zero", "due coca e una zero", "due mezzi metri uno margherita e uno diavola", "due mezzi metri uno salsiccia e uno margherita"].forEach(function (c9) { out.push(c9); });
 
+    // 10. le domande sui prodotti (29/12/2026): coi nomi di questo menu il cliente chiede spesso «cosa c'è nella gustosa?». Se l'orecchio non conosce la domanda ne
+    //     scrive solo il nome, e il nome diventa una pizza che nessuno ha ordinato.
+    VOCI.forEach(function (v) {
+      if (!(v.cat === "burger" || (v.cat === "pizza" && !v.ing && !v.soloIng))) return;
+      var f10 = v.forme.filter(function (x) { return !x.plurale && !x.sentita && !x.tardi; })[0].t, m10 = maschile(v), la = m10 ? "il " : "la ", nella = m10 ? "nel " : "nella ", ric = (v.c || []).filter(function (x) { return !BASE[x] && modiDiDire(x, v.c).length; });
+      if (/^[aeiou]/.test(f10)) return;                                  // («l'amatrice» il modello non lo conosce)
+      out.push("cosa c'è " + nella + f10); out.push(la + f10 + " com'è"); out.push("quanto costa " + la + f10);
+      out.push(scegli(["com'è " + la + f10, la + f10 + " com'è fatta", "com'è fatta " + la + f10, "che cos'è " + la + f10])); out.push(scegli(["avete " + la + f10, "quanto viene " + la + f10]));
+      out.push(scegli([la + f10 + " cosa ha dentro", la + f10 + " cosa ha", "gli ingredienti " + (m10 ? "del " : "della ") + f10, "cosa c'è dentro " + la + f10]));
+      if (ric.length) { var i10 = dettoDi(scegli(ric), v.c); out.push(scegli([nella + f10 + " ci sono " + i10, "c'è " + i10 + " " + nella + f10, la + f10 + " ha " + i10])); }
+    });
+    // il conto detto dalla ragazza: se no «sono venti e cinquanta» diventa un'ora
+    ["otto", "nove", "dieci", "undici", "dodici", "tredici", "quattordici", "quindici", "sedici", "diciassette", "diciotto", "diciannove", "venti", "ventuno", "ventidue", "ventitré", "ventiquattro", "venticinque", "ventisei", "ventisette",
+      "ventotto", "ventinove", "trenta", "trentuno", "trentadue", "trentacinque", "quaranta", "quarantacinque", "cinquanta"].forEach(function (e10) {
+      out.push("sono " + e10 + " euro"); out.push("sono " + e10 + " e cinquanta"); out.push(scegli(["fanno " + e10 + " euro", "in tutto " + e10 + " euro", "sono " + e10 + " euro e cinquanta", "viene " + e10 + " e cinquanta"]));
+    });
+    ["ne prendo una", "ne prendo due", "me ne fai due", "me ne fai una", "quanto viene il mezzo metro", "quanto costa il mezzo metro", "quanto viene", "quanto costa", "che birre avete", "quali birre avete", "che burger avete", "che pizze avete", "che piadine avete", "che bibite avete", "avete dei dolci",
+      "che dolci avete", "avete il tiramisù", "avete la birra", "fate le piadine", "fate anche le piadine", "fate anche i burger", "avete anche i burger", "posso pagare col bancomat", "posso pagare con la carta", "si può pagare col bancomat",
+      "vorrei prenotare un tavolo", "volevo prenotare un tavolo", "prenotare un tavolo per quattro", "un tavolo per due", "un tavolo per quattro", "un tavolo per sei persone", "per quattro persone", "per due persone", "per sei persone", "siamo in quattro",
+      "siamo in due", "siete aperti domani", "siete aperti stasera", "avete posto", "c'è posto", "avete la pizza senza glutine", "fate la pizza senza glutine", "fate consegne a domicilio", "prendo quella", "allora quella", "mi fai quella", "va bene quella",
+      "ok quella", "una di quelle", "due di quelle", "la prendo", "allora prendo quella", "gli ingredienti", "mi dici gli ingredienti", "mi dice gli ingredienti", "com'è fatta", "com'è fatto", "cosa ha dentro", "cosa c'è dentro"
+    ].forEach(function (c10) { out.push(c10); });
+
     out.push("[unk]");
     return out.map(function (f) { return f.replace(/\s+/g, " ").trim(); }).filter(Boolean);
   }
