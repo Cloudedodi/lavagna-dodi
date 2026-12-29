@@ -57,7 +57,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
 </main>
 <footer><button id="principale" type="button">Comincia</button><button id="copia" type="button">Copia il diario</button></footer>
 <button id="tocca" type="button">Tocca lo schermo per ricominciare ad ascoltare</button>
-<script src="orecchio.js?v=35b562e5"></script>
+<script src="orecchio.js?v=4cb86176"></script>
 <script>
 /* Il diario della serata. La pagina resta aperta e scrive solo testo: quando, telefonata o banco, che ordine ha capito, che cosa non era chiaro.
    Mai audio, mai nomi, mai numeri di telefono (al loro posto NOME e NUMERO). Resta su questo apparecchio e, se il suo codice è stato acceso nel nostro
@@ -69,7 +69,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   var URL_API = "https://mwebwmxmtxsgeoktmhkc.supabase.co/rest/v1/rpc/", FUNZIONE = "cassa_filo";
   var CHIAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13ZWJ3bXhtdHhzZ2Vva3RtaGtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMjcxNjIsImV4cCI6MjEwNjYwMzE2Mn0.dpHkU74-N-_tFRhBT4PT54IAaiedBtCoCyfX_tGPQm8";
   var GIORNI = 30, PREFISSO = "dodi-diario-", VIVO = "dodi-diario-vivo", APERTA = "dodi-diario-aperta";
-  var PAGINA = "diario-20";
+  var PAGINA = "diario-21";
   /* Con le voci vere del locale l'orecchio è meno sicuro che con quelle finte: il 28/12, primo giorno, 3 ordini presi e nessuno segnato. Nel diario conviene
      segnare anche quelli dubbi («forse»): qui non stampa niente nessuno. La cassa usa i numeri di orecchio.js, più severi. */
   var LARGO = { sicura: 0.6, sicuraDentro: 0.65, sicuraSenza: 0.7, sicuraCliente: 0.7, fraseForte: 0.6, fraseDebole: 0.55, puntiDebole: 0.4, puntiCliente: 1, puntiSenzaFrase: 1.4, lontano: 18 };
@@ -164,13 +164,17 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   }
   setInterval(function () { if (accesa) disegnaSente(); }, 5000);
 
+  // prima si spengono gli orecchi: se no la memoria dei vecchi è ancora presa mentre si accendono i nuovi, e sulla cassa uno può rompersi (29/12/2026, 10:43)
+  var staRicaricando = false;
+  function ricarica() { if (staRicaricando) return; staRicaricando = true; accesa = false; try { O.spegni(); } catch (e) {} setTimeout(function () { location.reload(); }, 1500); }
+
   // ---------- la pagina si aggiorna da sola: ogni minuto guarda se nel sito ce n'è una nuova, e cambia quando nessuno sta ordinando ----------
   setInterval(function () {
     if (!accesa || FINTA || inOrdine) return;
     fetch("diario.html?nuova=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
       var n = /var PAGINA = "([^"]+)"/.exec(t); if (!n || n[1] === PAGINA || inOrdine || !accesa) return;
       if (leggi("dodi-diario-provata") === n[1]) return; metti("dodi-diario-provata", n[1]);      // una volta sola per ogni versione: se torna la vecchia non gira in tondo
-      if (S && sDaSalvare) metti("dodi-sentito-" + S.giorno, JSON.stringify(S)); metti(VIVO, String(Date.now())); location.reload();
+      if (S && sDaSalvare) metti("dodi-sentito-" + S.giorno, JSON.stringify(S)); metti(VIVO, String(Date.now())); ricarica();
     }).catch(function () { /* senza rete: fra un minuto */ });
   }, 60000);
 
@@ -207,7 +211,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   O.quando("parole", function (d) { var v = vivi[d.id]; if (!v) return; try { v.t = O.prova.copriNomi(d.testo.replace(/\[unk\]/g, "…")); } catch (e) { return; } disegnaSente(); });
   O.quando("fine", function (d) { var v = vivi[d.id]; delete vivi[d.id]; inOrdine = Object.keys(vivi).length > 0; if (v) v.come = (v.come ? v.come + ", " : "") + "chiuso: " + d.motivo + (d.perche ? " (" + d.perche + ")" : ""); disegna(); disegnaSente(); });
   // la manopola del microfono è andata su «stereo» (o ne è uscita): appena nessuno sta ordinando la pagina si riapre con due ascolti (o con uno)
-  var daRiaprire = false, piano = 0, basso = false;
+  var daRiaprire = false, piano = 0, basso = false, rottiDetti = 0;
   O.quando("lati", function (d) { scrivi("serata", Date.now(), { che: "lati", testo: d.diversi ? "Lati diversi" : "Lati uguali" }); if (d.diversi !== O.inDue()) daRiaprire = true; });
   O.quando("episodio", function (e) {
     var a = quandoDi(e, e.inizio), b = quandoDi(e, e.fine);
@@ -236,8 +240,9 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
         if (piano === 2 || (piano === 0 && basso)) { basso = piano === 2; scrivi("serata", ora, { che: basso ? "microfono quasi muto" : "microfono di nuovo forte", fondo: fondo }); }
         $("volume").textContent = basso ? "Ti sento pianissimo: gira verso il + la manopola del volume del microfono (senza premerla)" : "";
       }
+      var rotti = (m.rotti || 0) + (m.altro && m.altro.rotti || 0); if (rotti > rottiDetti) scrivi("serata", ora, { che: "orecchio rotto, ne accendo un altro", quanti: rotti, orecchi: m.orecchi }); rottiDetti = rotti;
       var mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
-      scrivi("battito", ora, { ok: stato.ok, livello: Math.round(livelli.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, livelli.length)), rumore: m.rumore, ritardo: ritardoMax, ascoltati: m.ascoltati, lavoro: m.lavoro, buttati: m.buttati, rifatti: m.rifatti, memoria: mem, pulizia: m.pulizia, velocita: m.velocita, orecchi: m.orecchi, errore: m.errore || "", suono: sal, lati: m.lati, due: m.inDue || undefined, altro: m.altro, frasi: [frasi.tutte, frasi.bene, frasi.menu], modo: nativo("modo"), foglio: nativo("foglio").slice(0, 3000) });
+      scrivi("battito", ora, { ok: stato.ok, livello: Math.round(livelli.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, livelli.length)), rumore: m.rumore, ritardo: ritardoMax, ascoltati: m.ascoltati, lavoro: m.lavoro, buttati: m.buttati, rifatti: m.rifatti, rotti: (m.rotti || 0) + (m.altro && m.altro.rotti || 0), memoria: mem, pulizia: m.pulizia, velocita: m.velocita, orecchi: m.orecchi, errore: m.errore || "", suono: sal, lati: m.lati, due: m.inDue || undefined, altro: m.altro, frasi: [frasi.tutte, frasi.bene, frasi.menu], modo: nativo("modo"), foglio: nativo("foglio").slice(0, 3000) });
       ritardoMax = 0; manda();
       if (giornoDi(ora) !== Q.giorno && !inOrdine) { Q = apriQuaderno(giornoDi(ora)); scrivi("serata", ora, { che: "continua dal giorno prima" }); }
     }
@@ -247,7 +252,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     if (!accesa || FINTA || !buco || inOrdine || Date.now() - buco.da < 90000 || document.visibilityState !== "visible") return;
     if (/cavo|bloccato|microfono|muto|staccato|accendendo|tocco/i.test(buco.perche) && !/bloccato: lo|l'orecchio si/i.test(buco.perche)) return;     // qui ricaricare non serve: serve una mano
     var u = Number(leggi("dodi-diario-ricarica") || 0); if (Date.now() - u < 600000) return;
-    metti("dodi-diario-ricarica", String(Date.now())); location.reload();
+    metti("dodi-diario-ricarica", String(Date.now())); ricarica();
   }, 15000);
 
   // ---------- schermo acceso, pagina sveglia ----------
@@ -280,7 +285,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   setInterval(function () {
     var m = accesa && !FINTA ? O.misure() : null, l = m && m.lati;
     $("lati").textContent = !l || l.diversi == null ? "" : l.diversi ? "Lati diversi: " + (m.inDue ? "ascolto telefono e banco separati" : "fra poco ascolto telefono e banco separati") : "Lati uguali: un ascolto solo";
-    if (daRiaprire && accesa && !inOrdine) { var u = Number(leggi("dodi-diario-lati") || 0); if (Date.now() - u > 120000) { metti("dodi-diario-lati", String(Date.now())); if (S && sDaSalvare) metti("dodi-sentito-" + S.giorno, JSON.stringify(S)); metti(VIVO, String(Date.now())); location.reload(); } }
+    if (daRiaprire && accesa && !inOrdine) { var u = Number(leggi("dodi-diario-lati") || 0); if (Date.now() - u > 120000) { metti("dodi-diario-lati", String(Date.now())); if (S && sDaSalvare) metti("dodi-sentito-" + S.giorno, JSON.stringify(S)); metti(VIVO, String(Date.now())); ricarica(); } }
   }, 1000);
 
   // ---------- in rete, sul nostro database ----------
