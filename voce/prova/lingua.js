@@ -17,7 +17,7 @@
 (function (root) {
   "use strict";
 
-  var VERSIONE = "lingua-dodi-4";
+  var VERSIONE = "lingua-dodi-5";
 
   // ---------- menu ----------
   // reparto: pizzeria | cucina | conto (non stampa). peso: quanto spesso si ordina (serve all'orecchio).
@@ -30,7 +30,7 @@
     { n: "BIANCA", d: ["bianca", "+bianche"], peso: 2 },
     { n: "ROSSA", d: ["rossa", "+rosse"], peso: 2 },
     { n: "STRIA", d: ["stria", "+strie"], peso: 2 },
-    { n: "DIAVOLA", d: ["diavola"], peso: 5, c: "POMODORO, MOZZARELLA, SALAME PICCANTE" },
+    { n: "DIAVOLA", d: ["diavola", "+diavoli"], peso: 5, c: "POMODORO, MOZZARELLA, SALAME PICCANTE" },
     { n: "CAPRICCIOSA", d: ["capricciosa", "+capricciose"], peso: 4, c: "POMODORO, MOZZARELLA, COTTO, CARCIOFI, OLIVE, FUNGHI" },
     { n: "4 FORMAGGI", d: ["quattro formaggi", "~formaggi", "~quarto formaggi"], peso: 4, c: "POMODORO, MOZZARELLA, FONTINA, PROVOLA, ZOLA" },
     { n: "4 STAGIONI", d: ["quattro stagioni", "~quarto stagioni"], peso: 3, c: "POMODORO, MOZZARELLA, SALSICCIA, COTTO, FUNGHI, CARCIOFI" },
@@ -39,33 +39,33 @@
     { n: "AMMUTTA MUDICA", d: ["muta modica", "a muta modica", "motta modica", "muta mollica"], peso: 1, c: "POMODORO, MOZZARELLA, PANNA, MELANZANE, SALSICCIA, GRANA" },
     { n: "ATOMICA", d: ["atomica", "+atomiche"], peso: 1, c: "POMODORO, MOZZARELLA, COTTO, FUNGHI, CARCIOFI, SALSICCIA, UOVA, GRANA" },
     { n: "BIZZARRA", d: ["bizzarra", "+bizzarre"], peso: 1, c: "POMODORO, MOZZARELLA, ZOLA, PORCINI, SALAME PICCANTE" },
-    { n: "BOSCAIOLA", d: ["boscaiola", "~boscaiolo"], peso: 2, c: "MOZZARELLA, COTTO, PORCINI, GRANA, PANNA" },
+    { n: "BOSCAIOLA", d: ["boscaiola", "+boscaioli", "~boscaiolo"], peso: 2, c: "MOZZARELLA, COTTO, PORCINI, GRANA, PANNA" },
     { n: "CIME DI RAPA E ACCIUGHE", d: ["cime di rapa e acciughe", "~cime di rapa acciughe"], peso: 1, c: "POMODORO, MOZZARELLA, CIME DI RAPA, ACCIUGHE" },
-    { n: "CONTADINA", d: ["contadina"], peso: 1, c: "POMODORO, MOZZARELLA, PANCETTA, UOVA, GRANA" },
-    { n: "GAGLIARDA", d: ["gagliarda"], peso: 1, c: "POMODORO, MOZZARELLA, PANCETTA, ZOLA, GRANA, SPINACI" },
-    { n: "GUSTOSA", d: ["gustosa"], peso: 1, c: "MOZZARELLA, PANCETTA, FRIARIELLI, STRACCHINO" },
-    { n: "MAGISTRALE", d: ["magistrale"], peso: 1, c: "POMODORO, MOZZARELLA, CRUDO, STRACCHINO, RUCOLA" },
-    { n: "MEDITERRANEA", d: ["mediterranea"], peso: 1, c: "POMODORO, MOZZARELLA, TONNO, POMODORINI, OLIVE, ORIGANO" },
-    { n: "MEXICANA", d: ["mexicana", "messicana"], peso: 1, c: "POMODORO, MOZZARELLA, PANCETTA, CIPOLLA, GRANA, PEPERONCINO" },
+    { n: "CONTADINA", d: ["contadina", "+contadine"], peso: 1, c: "POMODORO, MOZZARELLA, PANCETTA, UOVA, GRANA" },
+    { n: "GAGLIARDA", d: ["gagliarda", "+gagliarde"], peso: 1, c: "POMODORO, MOZZARELLA, PANCETTA, ZOLA, GRANA, SPINACI" },
+    { n: "GUSTOSA", d: ["gustosa", "+gustose"], peso: 1, c: "MOZZARELLA, PANCETTA, FRIARIELLI, STRACCHINO" },
+    { n: "MAGISTRALE", d: ["magistrale", "+magistrali"], peso: 1, c: "POMODORO, MOZZARELLA, CRUDO, STRACCHINO, RUCOLA" },
+    { n: "MEDITERRANEA", d: ["mediterranea", "+mediterranee"], peso: 1, c: "POMODORO, MOZZARELLA, TONNO, POMODORINI, OLIVE, ORIGANO" },
+    { n: "MEXICANA", d: ["mexicana", "messicana", "+messicane"], peso: 1, c: "POMODORO, MOZZARELLA, PANCETTA, CIPOLLA, GRANA, PEPERONCINO" },
     { n: "MILLE GUSTI", d: ["mille gusti"], peso: 1, c: "POMODORO, MOZZARELLA, COTTO, FUNGHI, CARCIOFI, SALSICCIA, OLIVE, CIPOLLA, SALAME PICCANTE" },
     { n: "NAPOLI", d: ["napoli"], peso: 2, c: "POMODORO, MOZZARELLA, ACCIUGHE, ORIGANO" },
-    { n: "NORD PADANA", d: ["nord padana"], peso: 1, c: "POMODORO, MOZZARELLA, ZOLA, RUCOLA, GRANA" },
-    { n: "PORCELLINO", d: ["porcellino"], peso: 1, c: "POMODORO, MOZZARELLA, COTTO, SALAME PICCANTE, PANCETTA, SALSICCIA" },
+    { n: "NORD PADANA", d: ["nord padana", "+nord padane"], peso: 1, c: "POMODORO, MOZZARELLA, ZOLA, RUCOLA, GRANA" },
+    { n: "PORCELLINO", d: ["porcellino", "+porcellini"], peso: 1, c: "POMODORO, MOZZARELLA, COTTO, SALAME PICCANTE, PANCETTA, SALSICCIA" },
     { n: "PORCELLONE", d: ["porcellone"], peso: 1, c: "POMODORO, MOZZARELLA, COTTO, SALAME PICCANTE, PANCETTA, SALSICCIA, WURSTEL" },
-    { n: "PUGLIESE", d: ["pugliese"], peso: 1, c: "POMODORO, CIPOLLA, GRANA" },
+    { n: "PUGLIESE", d: ["pugliese", "+pugliesi"], peso: 1, c: "POMODORO, CIPOLLA, GRANA" },
     { n: "PUTTANESCA", d: ["puttanesca"], peso: 1, c: "POMODORO, MOZZARELLA, AGLIO, OLIVE, PEPERONCINO, ACCIUGHE, CAPPERI" },
-    { n: "REGINA BUFALA", d: ["regina bufala"], peso: 1, c: "POMODORO, BUFALA, BASILICO" },
-    { n: "REGINA MARGHERITA", d: ["regina margherita"], peso: 1, c: "POMODORO, MOZZARELLA, BASILICO" },
-    { n: "RUSTICA", d: ["rustica"], peso: 1, c: "MOZZARELLA, SALSICCIA, PANCETTA, WURSTEL, GRANA, SPINACI" },
-    { n: "SEGRETA", d: ["segreta"], peso: 1 },
-    { n: "SICILIANA", d: ["siciliana"], peso: 1, c: "POMODORO, MOZZARELLA, POMODORINI, OLIVE, RUCOLA, GRANA" },
+    { n: "REGINA BUFALA", d: ["regina bufala", "+regine bufala"], peso: 1, c: "POMODORO, BUFALA, BASILICO" },
+    { n: "REGINA MARGHERITA", d: ["regina margherita", "+regine margherita"], peso: 1, c: "POMODORO, MOZZARELLA, BASILICO" },
+    { n: "RUSTICA", d: ["rustica", "+rustiche"], peso: 1, c: "MOZZARELLA, SALSICCIA, PANCETTA, WURSTEL, GRANA, SPINACI" },
+    { n: "SEGRETA", d: ["segreta", "+segrete"], peso: 1 },
+    { n: "SICILIANA", d: ["siciliana", "+siciliane"], peso: 1, c: "POMODORO, MOZZARELLA, POMODORINI, OLIVE, RUCOLA, GRANA" },
     { n: "TONI", d: ["toni"], peso: 1, c: "POMODORO, MOZZARELLA, SALAME PICCANTE, SALSICCIA, POMODORINI, ORIGANO" },
-    { n: "VECCHIA MODENA", d: ["vecchia modena"], peso: 1, c: "MOZZARELLA, POMODORINI, PANCETTA, RADICCHIO, ACETO BALSAMICO" },
-    { n: "VERDURE GRIGLIATE", d: ["verdure grigliate", "verdure"], peso: 2, agg: "VERDURE GRIGLIATE", ingTardi: true, c: "POMODORO, MOZZARELLA, MELANZANE, ZUCCHINE, PEPERONI" },
+    { n: "VECCHIA MODENA", d: ["vecchia modena", "+vecchie modena"], peso: 1, c: "MOZZARELLA, POMODORINI, PANCETTA, RADICCHIO, ACETO BALSAMICO" },
+    { n: "VERDURE GRIGLIATE", d: ["verdure grigliate", "verdure", "~grigliate"], peso: 2, agg: "VERDURE GRIGLIATE", ingTardi: true, c: "POMODORO, MOZZARELLA, MELANZANE, ZUCCHINE, PEPERONI" },
     { n: "ZOLA E NOCI", d: ["zola e noci", "gorgonzola e noci", "~zola noci"], peso: 1, c: "POMODORO, MOZZARELLA, ZOLA, NOCI" },
     { n: "ZOLA E SALAMINO", d: ["zola e salamino", "gorgonzola e salamino", "~zola salamino"], peso: 1, c: "POMODORO, MOZZARELLA, ZOLA, SALAME PICCANTE" },
     { n: "CALZONE", d: ["calzone", "+calzoni"], peso: 2, cat: "calzone", m: true },
-    { n: "CALZONE FARCITO", d: ["calzone farcito"], peso: 1, cat: "calzone", m: true }
+    { n: "CALZONE FARCITO", d: ["calzone farcito", "+calzoni farciti"], peso: 1, cat: "calzone", m: true }
   ];
 
   // Pizze che si chiamano come l'ingrediente (margherita + quello): valgono anche come aggiunta.
@@ -80,7 +80,7 @@
     { n: "FUNGHI", d: ["funghi"], peso: 4 },
     { n: "TONNO", d: ["tonno"], peso: 3 },
     { n: "CIPOLLA", d: ["cipolla", "cipolle"], peso: 3 },
-    { n: "BUFALA", d: ["bufala", "mozzarella di bufala"], peso: 3, c: "POMODORO, BUFALA" },
+    { n: "BUFALA", d: ["bufala", "mozzarella di bufala", "+bufale"], peso: 3, c: "POMODORO, BUFALA" },
     { n: "GORGONZOLA", d: ["gorgonzola", "zola"], peso: 2, agg: "ZOLA" },
     { n: "SPECK", d: ["speck"], peso: 2 },
     { n: "PANCETTA", d: ["pancetta"], peso: 2 },
@@ -161,7 +161,7 @@
     { n: "DODI BURGER", d: ["dodi burger", "dodi"], peso: 8, c: "PANE, SVIZZERA, CHEDDAR, CIPOLLA SOTTO ACETO, PANCETTA ROSOLATA, SALSA" },
     { n: "CHICKEN BURGER", d: ["chicken burger", "chicken"], peso: 5, c: "PANE, COTOLETTA, INSALATA, POMODORO CUORE DI BUE, SALSA" },
     { n: "CLASSIC BURGER", d: ["classic burger", "classic"], peso: 3, c: "PANE, SVIZZERA, INSALATA, POMODORO CUORE DI BUE, SALSA" },
-    { n: "BURGERREDOLO", d: ["burger edolo", "burger re dolo", "edolo"], peso: 3, c: "PANE, SVIZZERA, CHEDDAR BIANCO, CIPOLLA CARAMELLATA, SALSA" },
+    { n: "BURGERREDOLO", d: ["burger edolo", "burger re dolo", "edolo", "~burgerredolo", "~burger redolo"], peso: 3, c: "PANE, SVIZZERA, CHEDDAR BIANCO, CIPOLLA CARAMELLATA, SALSA" },
     { n: "VEGGIE BURGER", d: ["veggie burger", "burger vegetariano"], peso: 1 }
   ];
 
@@ -169,7 +169,7 @@
     { n: "PATATE FRITTE", d: ["patate fritte", "patatine fritte", "~patate"], peso: 8, f: true },
     { n: "NUGGETS", d: ["nuggets", "nuggets di pollo", "nugget"], peso: 3 },
     { n: "MOZZARELLINE FRITTE", d: ["mozzarelline fritte", "mozzarelline"], peso: 2, f: true },
-    { n: "ANELLI DI CIPOLLA", d: ["anelli di cipolla", "~anelli cipolla"], peso: 2 },
+    { n: "ANELLI DI CIPOLLA", d: ["anelli di cipolla", "~anelli cipolla", "~anelli di pollo", "~anelli pollo", "~anelli"], peso: 2 },
     { n: "CROCCHETTE DI PATATE", d: ["crocchette di patate", "crocchette"], peso: 2, f: true },
     { n: "ALETTE DI POLLO ALLA PAPRICA", d: ["alette di pollo alla paprica", "alette di pollo", "alette"], peso: 1, f: true }
   ];
@@ -220,13 +220,13 @@
   ];
 
   var BEVANDE = [
-    { n: "COCA COLA", d: ["coca cola", "coca"], peso: 8, f: true },
-    { n: "COCA COLA BOTTIGLIA", d: ["bottiglia di coca cola", "coca cola grande", "coca grande", "coca cola in bottiglia"], peso: 2, f: true },
-    { n: "COCA ZERO", d: ["coca zero", "coca cola zero"], peso: 3, f: true },
+    { n: "COCA COLA", d: ["coca cola", "coca", "+coche", "^lattina di coca", "+lattine di coca", "^coca in lattina"], peso: 8, f: true },
+    { n: "COCA COLA BOTTIGLIA", d: ["bottiglia di coca cola", "coca cola grande", "coca grande", "coca cola in bottiglia", "^bottiglia di coca", "+bottiglie di coca"], peso: 2, f: true },
+    { n: "COCA ZERO", d: ["coca zero", "coca cola zero", "+coche zero"], peso: 3, f: true },
     { n: "FANTA", d: ["fanta"], peso: 3, f: true },
     { n: "SPRITE", d: ["sprite"], peso: 2, f: true },
-    { n: "ACQUA NATURALE", d: ["acqua naturale", "acqua liscia"], peso: 3, f: true },
-    { n: "ACQUA FRIZZANTE", d: ["acqua frizzante", "acqua gassata"], peso: 2, f: true },
+    { n: "ACQUA NATURALE", d: ["acqua naturale", "acqua liscia", "+acque naturali", "^bottiglia d'acqua naturale", "^bottiglietta d'acqua naturale", "+bottigliette d'acqua naturale"], peso: 3, f: true },
+    { n: "ACQUA FRIZZANTE", d: ["acqua frizzante", "acqua gassata", "+acque frizzanti", "^acqua gasata", "+acque gasate", "^bottiglia d'acqua frizzante", "^bottiglietta d'acqua frizzante", "+bottigliette d'acqua frizzante"], peso: 2, f: true },
     { n: "THE FREDDO LIMONE", d: ["tè al limone", "tè limone"], peso: 1, m: true },
     { n: "THE FREDDO PESCA", d: ["tè alla pesca", "tè pesca"], peso: 1, m: true },
     { n: "MORETTI", d: ["moretti", "birra moretti"], peso: 2, f: true },
@@ -383,6 +383,15 @@
     "corradini fontanesi incerti iotti manfredi pagani prandi ruffini sassi spaggiari tagliavini zanni vezzani").split(" ");
   // come si scrive un nome sentito, quando è diverso da come suona
   var NOMI_SCRITTI = { dorian: "Dorjan", nicolo: "Nicolò" };
+
+  // Aggiunti il 29/12/2026 (blocco 9): i nomi più comuni che mancavano e altri cognomi emiliani. Sono nomi in uso ovunque, non vengono da clienti.
+  // Un nome che manca non resta vuoto: l'orecchio scrive quello che conosce di più vicino, o una parola del menu («Casini» → «carciofini»).
+  var NOMI_2 = ("debora sabrina sonia patrizia antonella raffaella ivan omar walter bruno franco franca carla carlotta emma ginevra matilde nicole noemi rebecca vittoria asia anita caterina nadia tiziana " +
+    "loredana donatella mirco loris ivano denis samuele samuel emanuele edoardo diego pasquale salvatore vincenzo gennaro raffaele sergio umberto vittorio valerio fabrizio maurizio gianluca giancarlo graziano " +
+    "erika jessica katia lorena luciana marta miriam teresa susanna sandra sandro renato renata rita romina mirella milena manuela").split(" ");
+  var COGNOMI_2 = ("vaccari baraldi malagoli vandelli zanasi casolari gualtieri pini forghieri selmi barbolini bertani iori campani bonacini braglia catellani davoli fantini fantuzzi ferrarini fornaciari " +
+    "lusetti manzini menozzi morelli reverberi torelli zanichelli zanetti casini costi ghirardini magnani severi baroni gilioli guidetti zini bertolani corsini landini ruini bernardi cantelli gandolfi piacentini " +
+    "tondelli venturelli venturi bedeschi fiorini orlandi olivieri serafini silvestri tosi turrini zannoni esposito").split(" ");
 
   // Parole che l'orecchio deve poter sentire senza scambiarle per il menu: saluti, sì, ok, domande della cassiera.
   var CONTORNO = [
@@ -924,13 +933,41 @@
       else out.push(prodottoDetto(vg, 2) + " di cui " + ug + " " + m1);
     }
 
+    // 9. le ore in tutti i modi e le bibite col contenitore (lingua-dodi-5, 29/12/2026). In fondo, come gli altri: le frasi qui sopra restano uguali.
+    //    Prima l'orecchio non aveva mai sentito «le sette e cinquanta», «le otto trenta», «fra un'oretta»: scriveva l'ora più vicina che conosceva.
+    ["sei", "sette", "otto", "nove"].forEach(function (h9) {
+      ["e mezza", "e un quarto", "e tre quarti", "meno un quarto", "meno dieci", "meno cinque", "meno venti", "e cinque", "e dieci", "e quindici", "e venti", "e venticinque", "e trenta",
+        "e quaranta", "e quarantacinque", "e cinquanta", "trenta", "quindici", "quarantacinque", "quaranta", "venti", "dieci"].forEach(function (m9) { out.push("per le " + h9 + " " + m9); out.push("alle " + h9 + " " + m9); });
+      ["entro le ", "dopo le ", "verso le ", "per le "].forEach(function (p9) { out.push(p9 + h9); });
+    });
+    ["dodici", "tredici", "diciotto", "diciannove", "venti", "ventuno"].forEach(function (h9) {
+      out.push("per le " + h9); out.push("alle " + h9);
+      ["e trenta", "e quindici", "e quarantacinque", "e dieci", "e venti", "e quaranta"].forEach(function (m9) { out.push("per le " + h9 + " " + m9); out.push("alle " + h9 + " " + m9); });
+    });
+    ["e mezza", "e un quarto", "e tre quarti", "meno un quarto", "meno dieci"].forEach(function (m9) { out.push("per le dodici " + m9); out.push("alle dodici " + m9); });
+    ["mezzogiorno e dieci", "mezzogiorno e venti", "mezzogiorno e quaranta", "mezzogiorno e tre quarti", "l'una", "l'una meno un quarto", "l'una meno dieci", "l'una e dieci", "l'una e un quarto", "l'una e mezza"
+    ].forEach(function (o9) { out.push("per " + o9); });
+    ["mezz'ora", "una mezz'ora", "una mezzoretta", "un'ora", "un'oretta", "un'ora e mezza", "un'ora e un quarto", "un quarto d'ora", "tre quarti d'ora", "cinque minuti", "dieci minuti", "quindici minuti",
+      "venti minuti", "trenta minuti", "quaranta minuti", "dieci quindici minuti"].forEach(function (q9) { out.push("fra " + q9); out.push("tra " + q9); });
+    NOMI_2.concat(COGNOMI_2).forEach(function (n9) { volte(3, "a nome " + n9); out.push("nome " + n9); out.push("sono " + n9); out.push("a nome di " + n9); });
+    // le forme aggiunte dopo di quello che si beve, con la loro quantità (i plurali li fa il blocco 1)
+    VOCI.forEach(function (v) {
+      if (v.cat !== "bevanda") return;
+      v.forme.forEach(function (f) { if (f.tardi) { var u9 = /^acqua/.test(f.t) ? "un'" : "una "; volte(2, u9 + f.t); out.push("e " + u9 + f.t); out.push("due " + f.t); } });
+    });
+
+    // le domande della ragazza e le risposte corte del cliente: «un'acqua» «naturale o frizzante?» «una e una», «un tè» «alla pesca», «una coca» «zero»
+    ["naturale o frizzante", "naturale", "frizzante", "una naturale", "una frizzante", "una naturale e una frizzante", "un'acqua naturale e una frizzante", "due naturali", "due frizzanti",
+      "due naturali e una frizzante", "una e una", "limone o pesca", "al limone", "alla pesca", "uno al limone", "uno alla pesca", "uno alla pesca e uno al limone", "normale o zero", "zero", "una zero",
+      "due zero", "una normale e una zero", "due coca e una zero", "due mezzi metri uno margherita e uno diavola", "due mezzi metri uno salsiccia e uno margherita"].forEach(function (c9) { out.push(c9); });
+
     out.push("[unk]");
     return out.map(function (f) { return f.replace(/\s+/g, " ").trim(); }).filter(Boolean);
   }
 
   var L = {
     VERSIONE: VERSIONE, VOCI: VOCI, MENU_REGOLE: MENU_REGOLE, COTTURE: COTTURE, DOVE: DOVE, GENERICHE: GENERICHE, PER_CATEGORIA: PER_CATEGORIA,
-    AMBIGUE: AMBIGUE, GRUPPI: GRUPPI, GENERE: GENERE, NUMERI: NUMERI, NOMI: NOMI, COGNOMI: COGNOMI, NOMI_SCRITTI: NOMI_SCRITTI,
+    AMBIGUE: AMBIGUE, GRUPPI: GRUPPI, GENERE: GENERE, NUMERI: NUMERI, NOMI: NOMI.concat(NOMI_2), COGNOMI: COGNOMI.concat(COGNOMI_2), NOMI_SCRITTI: NOMI_SCRITTI,
     GENERE_DETTO: GENERE_DETTO, CONTORNO: CONTORNO, CONTORNO_2: CONTORNO_2, chiave: chiave, senzaAccenti: senzaAccenti,
     modiDiDire: modiDiDire, articolo: articolo, genereDi: genereDi, frasiPerOrecchio: frasiPerOrecchio
   };

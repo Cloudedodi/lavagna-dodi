@@ -11,7 +11,7 @@
    Come si usa (il contratto è al punto 4 di dev/REGOLE.txt):
      DodiOrecchio.accendi(opzioni) -> Promise      spegni()      inizia("tasto")      finisci()
      quando("inizio", fn)  { id, fonte: "telefono"|"banco"|"tasto", sicurezza: 0..1, riaperto, frase }
-     quando("parole", fn)  { id, testo, definitivo, fonte, sicurezza }        testo = tutto l'ordine fin qui, | nelle pause
+     quando("parole", fn)  { id, testo, definitivo, fonte, sicurezza, nomiIncerti }   testo = tutto l'ordine fin qui, | nelle pause
      quando("fine", fn)    { id, motivo: "saluto"|"silenzio"|"tasto", perche, fonte, sicurezza }
      quando("stato", fn)   { ok, messaggio, ritardo, sente, pronto, buco: perché non sente, fa: da quanti millisecondi }
    Se arriva un «inizio» con un id già visto e riaperto: true, è lo stesso ordine che riprende.
@@ -371,8 +371,8 @@
     function se(manca, rel) { if (manca) c = c.then(function () { return caricaPezzo(rel); }); }
     se(!opz.motore && !w.Vosk, "voce/motore/vosk.js?v=7");
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
-    se(!w.DodiLingua, "voce/prova/lingua.js?v=8");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=9");
+    se(!w.DodiLingua, "voce/prova/lingua.js?v=9");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=10");
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
   function nuovoRiconoscitore(m, o) {
@@ -1081,8 +1081,11 @@
     }
     ultimoDisegno = ora; ultimoTesto = t;
     fonteDalSuono();
-    avvisa("parole", { id: ord.id, testo: t, definitivo: !!definitivo, fonte: ord.fonte, sicurezza: arr(ord.sicurezza, 2) });
+    avvisa("parole", { id: ord.id, testo: t, definitivo: !!definitivo, fonte: ord.fonte, sicurezza: arr(ord.sicurezza, 2), nomiIncerti: nomiIncerti(ord.parole) });
   }
+  // I nomi scritti ma poco sicuri. Un cognome che l'orecchio non conosce diventa quello più vicino che sa («Costi» → «conti»): sotto 0,9 di sicurezza stanno
+  // 6 nomi sbagliati su 10 e solo 1 giusto su 10 (307 giusti e 209 sbagliati, voci finte, 29/12). La schermata li mostra in giallo
+  function nomiIncerti(pp) { var o = []; pp.forEach(function (q) { if (q.c < 0.9 && T.nomi[piana(q.w)] && o.indexOf(q.w) < 0) o.push(q.w); }); return o; }
   // il suono conferma o corregge quello che dice la frase
   function fonteDalSuono() {
     if (ord.come === "tasto") return;
