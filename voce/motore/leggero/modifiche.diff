@@ -113,8 +113,8 @@ diff -ruN repo/src/context.rs dodi/src/context.rs
  /// Drops common words that encode to a single BPE token (meaning the model already knows them well),
 diff -ruN repo/src/ffi.rs dodi/src/ffi.rs
 --- repo/src/ffi.rs	2026-12-29 23:12:19.159684193 +0100
-+++ dodi/src/ffi.rs	2026-12-29 23:53:57.200434010 +0100
-@@ -619,3 +619,141 @@
++++ dodi/src/ffi.rs	2026-12-30 00:30:07.755566460 +0100
+@@ -619,3 +619,166 @@
          );
      }
  }
@@ -254,6 +254,31 @@ diff -ruN repo/src/ffi.rs dodi/src/ffi.rs
 +            unsafe { put_err(e, err, err_len) };
 +            core::ptr::null_mut()
 +        }
++    }
++}
++
++/// Dove finisce il messaggio se il motore si ferma da solo (nella pagina si vede solo «unreachable»).
++#[cfg(feature = "std")]
++static ULTIMO: std::sync::Mutex<Vec<u8>> = std::sync::Mutex::new(Vec::new());
++
++/// Da chiamare per prima: tiene da parte il perché di un arresto.
++#[cfg(feature = "std")]
++#[unsafe(no_mangle)]
++pub extern "C" fn dodi_ascolta_errori() {
++    std::panic::set_hook(std::boxed::Box::new(|i| {
++        if let Ok(mut u) = ULTIMO.lock() {
++            *u = std::format!("{i}\0").into_bytes();
++        }
++    }));
++}
++
++/// L'ultimo arresto (stringa, o null).
++#[cfg(feature = "std")]
++#[unsafe(no_mangle)]
++pub extern "C" fn dodi_errore() -> *const c_char {
++    match ULTIMO.lock() {
++        Ok(u) if !u.is_empty() => u.as_ptr() as *const c_char,
++        _ => core::ptr::null(),
 +    }
 +}
 diff -ruN repo/src/lib.rs dodi/src/lib.rs

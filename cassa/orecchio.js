@@ -514,7 +514,7 @@
     se(!w.DodiCervello, "voce/prova/cervello.js?v=24");
     // l'orecchio grande c'è solo nell'app nuova; se questi due non arrivano si va avanti col piccolo
     if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=2"); }).catch(function () {}); });
-    if (opz.leggero && !w.DodiLeggero) c = c.then(function () { return caricaPezzo("voce/prova/leggero.js?v=1").catch(function () {}); });
+    if (opz.leggero && !w.DodiLeggero) c = c.then(function () { return caricaPezzo("voce/prova/leggero.js?v=2").catch(function () {}); });
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
   function nuovoRiconoscitore(m, o) {
@@ -806,9 +806,9 @@
   // Capisce molto meglio se sente anche quello che è stato detto prima: davanti a ogni frase gli si ridanno i sei secondi di prima, veri, e si tengono solo le parole nuove. Prove del 29/12/2026 nel vivavoce brutto:
   // frase da sola 28 ordini giusti su 41, coi sei secondi 36, e con l'aiuto dell'orecchio piccolo (vicino.js) 37. Se la cassa è lenta se ne ridanno meno. Se prima c'è stato un silenzio lungo, a una frase corta si rimette
   // davanti la fine dell'ultima cosa detta: da sola può sembrargli un'altra lingua («tre pugliesi» -> russo).
-  var F_BORDO = 0.3, F_PRIMA = 6, F_MIRA = 5, F_LUNGA = 2.5, F_DAVANTI = 4, F_CORTA = 3.5, F_VUOTO = 0.25, F_SCADE = 2500;
+  var F_BORDO = 0.3, F_PRIMA = 6, F_PRIMA_L = 2, F_MIRA = 5, F_LUNGA = 2.5, F_DAVANTI = 4, F_CORTA = 3.5, F_VUOTO = 0.25, F_SCADE = 2500;
   // sec: quanto è lunga la frase. Si sta dentro i 5 secondi fra quando finisce e quando è scritta: più lui è lento, o ha già frasi in coda, meno discorso di prima gli si ridà
-  function quantoPrima(sec) { var v = passoGrande(); return Math.max(sec < 1.5 ? 2 : 1.2, Math.min(F_PRIMA, (F_MIRA - arretratoGrande()) / v - sec - 0.6)); }
+  function quantoPrima(sec) { var v = passoGrande(), M = opz.primaMax == null ? (GRANDE.chi === "leggero" ? F_PRIMA_L : F_PRIMA) : opz.primaMax; return Math.max(sec < 1.5 ? Math.min(2, M) : Math.min(1.2, M), Math.min(M, (F_MIRA - arretratoGrande()) / v - sec - 0.6)); }
   function conGrande() { return opz.grande !== false && grandePronto() && !(orologio() < GRANDE.fermoFino); }
   // Se la cassa è troppo occupata per lui (5 frasi in ritardo su 12) si mette da parte per due minuti: meglio quello piccolo subito che aspettare per niente
   function comeAndata(bene) {
@@ -826,7 +826,7 @@
     var primo = nastro.audio.length ? nastro.audio[0].da : P.a, orlo = camp(P.vera ? F_BORDO : 0.05), da = Math.max(primo, P.a - (P.forzato ? camp(0.05) : camp(F_BORDO))), a = Math.min(nastro.arrivati, P.b + orlo), prima = quantoPrima((a - da) / HZ), coda = arretratoGrande(), d = nastro.davanti, salto, x, y;
     if (a - da < HZ * 0.35) { f.stato = "no"; return; }
     x = audioTra(da, a, true);
-    if (d && x.length < F_CORTA * HZ && da / HZ - d.t > prima - 1.5 && da / HZ - d.t < 30) { salto = d.x.length + camp(F_VUOTO); y = new Float32Array(salto + x.length); y.set(d.x, 0); y.set(x, salto); }
+    if (d && prima > 0.05 && x.length < F_CORTA * HZ && da / HZ - d.t > prima - 1.5 && da / HZ - d.t < 30) { salto = d.x.length + camp(F_VUOTO); y = new Float32Array(salto + x.length); y.set(d.x, 0); y.set(x, salto); }
     else { salto = da - Math.max(primo, da - camp(prima)); y = audioTra(da - salto, a, true); }
     nastro.davanti = { x: x.slice(Math.max(0, x.length - F_DAVANTI * HZ)), t: a / HZ }; f.stato = "chiesto"; f.t = orologio(); f.scade = f.t + F_SCADE + 1000 * (coda + 1.8 * passoGrande() * (y.length / HZ + 0.6));
     var id = chiediGrande(y, function (r) {

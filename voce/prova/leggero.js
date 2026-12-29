@@ -12,7 +12,7 @@
 (function (radice) {
   "use strict";
   var QUI = (function () { try { return document.currentScript.src; } catch (e) { return ""; } })();
-  var S = { fase: "spento", velocita: 0, errore: "", presi: 0, totale: 0, secondi: 0, suggerite: 0, istruzioni: "" }, W = null, suStato = null, VER = 1;
+  var S = { fase: "spento", velocita: 0, errore: "", presi: 0, totale: 0, secondi: 0, suggerite: 0, istruzioni: "" }, W = null, suStato = null, VER = 2;
 
   // ---------- l'operaio: sta in un testo perché così è un file solo ----------
   function operaio() {
@@ -21,16 +21,15 @@
     function scritta(t) { return new TextEncoder().encode(t + "\0"); }
     function leggi(p) { var u = new Uint8Array(X.memory.buffer), e = p; while (u[e]) e++; return new TextDecoder().decode(u.slice(p, e)); }
     function dillo(o) { self.postMessage(o); }
-    // il modello si tiene da parte nel browser: la seconda volta si apre anche senza internet
+    // il modello si tiene da parte nel browser (la seconda volta si apre anche senza internet) e passa a pezzetti: sulla cassa la memoria è poca, e tenerlo intero due o tre volte la riempie
     async function prendi(url) {
-      var cas = null, r = null; try { cas = await caches.open("dodi-leggero"); r = await cas.match(url); } catch (e) {}
-      if (r) return new Uint8Array(await r.arrayBuffer());
-      r = await fetch(url); if (!r.ok) throw new Error("scarico " + r.status);
-      var tot = Number(r.headers.get("content-length")) || 0, pezzi = [], n = 0, ultimo = 0, l = r.body.getReader(), q;
-      while (!(q = await l.read()).done) { pezzi.push(q.value); n += q.value.length; if (Date.now() - ultimo > 500) { ultimo = Date.now(); dillo({ che: "scarico", presi: n, totale: tot }); } }
-      var u = new Uint8Array(n), k = 0; pezzi.forEach(function (p) { u.set(p, k); k += p.length; });
-      try { if (cas) { (await cas.keys()).forEach(function (x) { if (x.url !== url) cas.delete(x); }); await cas.put(url, new Response(u, { headers: { "content-type": "application/octet-stream" } })); } } catch (e) {}
-      return u;
+      var cas = null, r = null, presi = 0, ultimo = 0; try { cas = await caches.open("dodi-leggero"); r = await cas.match(url); } catch (e) {}
+      if (r) return r.body;
+      r = await fetch(url); if (!r.ok) throw new Error("scarico " + r.status); var tot = Number(r.headers.get("content-length")) || 0;
+      var conta = r.body.pipeThrough(new TransformStream({ transform: function (c, k) { presi += c.length; if (Date.now() - ultimo > 500) { ultimo = Date.now(); dillo({ che: "scarico", presi: presi, totale: tot }); } k.enqueue(c); } }));
+      if (!cas) return conta;
+      try { (await cas.keys()).forEach(function (x) { if (x.url !== url) cas.delete(x); }); await cas.put(url, new Response(conta, { headers: { "content-type": "application/octet-stream" } })); r = await cas.match(url); if (r) return r.body; } catch (e) { try { await cas.delete(url); } catch (e2) {} }
+      return (await fetch(url)).body;                                                       // non c'è posto per tenerlo: si scarica e basta
     }
     function forte(x) { var n = Math.floor(x.length / 320), e = new Float32Array(n), i, j, s; for (i = 0; i < n; i++) { for (s = 0, j = 0; j < 320; j++) s += x[i * 320 + j] * x[i * 320 + j]; e[i] = s / 320; } if (!n) return 0; e.sort(); for (s = 0, i = Math.floor(n * 0.7), j = n - i; i < n; i++) s += e[i]; return Math.sqrt(s / j); }
     function senti(x) {
@@ -40,23 +39,25 @@
       var h = JSON.parse(leggi(X.dodi_frase_leggi(F, larghezza, 1))).h[0] || { p: [], f: [], c: [] };
       return { t: h.p.join("").replace(/\u2581/g, " ").trim(), p: h.p, s: h.f.map(function (z) { return Math.round(z * 40 - BORDO * 1000) / 1000; }), d: h.f.map(function () { return 0.08; }), c: h.c, sec: x.length / HZ };
     }
+    var passo = "";
+    function perche(e) { var x = String(e && e.message || e); try { var p = X && X.dodi_errore(); if (p) x += " · " + leggi(p).replace(/\s+/g, " "); } catch (e2) {} return (passo + ": " + x + (X ? " · " + Math.round(X.memory.buffer.byteLength / 1048576) + " MB" : "")).slice(0, 260); }
     self.onmessage = async function (ev) {
       var q = ev.data;
       try {
         if (q.che === "accendi") {
-          larghezza = q.larghezza || 8; var t0 = performance.now(), a = await prendi(q.modello), w = await (await fetch(q.motore)).arrayBuffer(), er, n = 0, p, k, l, c;
-          dillo({ che: "accendo" }); X = (await WebAssembly.instantiate(w, { env: { now: function () { return performance.now() / 1000; } } })).instance.exports;
-          // la grandezza vera sta scritta in fondo al file compresso: si spacchetta direttamente nella memoria del motore, senza tenerne due copie
-          n = new DataView(a.buffer, a.byteOffset + a.length - 4).getUint32(0, true); p = X.tinyasr_alloc(n); k = 0; l = new Blob([a]).stream().pipeThrough(new DecompressionStream("gzip")).getReader(); a = null;
+          larghezza = q.larghezza || 4; passo = "scarico"; var t0 = performance.now(), flusso = await prendi(q.modello), er, n = q.grezzo, p, k = 0, l, c;
+          passo = "motore"; dillo({ che: "accendo" }); X = (await WebAssembly.instantiate(await (await fetch(q.motore)).arrayBuffer(), { env: { now: function () { return performance.now() / 1000; } } })).instance.exports; X.dodi_ascolta_errori();
+          // si spacchetta direttamente nella memoria del motore, senza tenerne altre copie
+          passo = "spacchetto"; p = X.tinyasr_alloc(n); if (!p) throw new Error("non c'è memoria"); l = flusso.pipeThrough(new DecompressionStream("gzip")).getReader();
           while (!(c = await l.read()).done) { if (k + c.value.length > n) throw new Error("modello rovinato"); new Uint8Array(X.memory.buffer, p + k, c.value.length).set(c.value); k += c.value.length; }
-          if (k !== n) throw new Error("modello a metà"); er = X.tinyasr_alloc(512); M = X.dodi_carica(p, n, er, 512); if (!M) throw new Error(leggi(er)); X.tinyasr_dealloc(p, n);
-          F = X.dodi_frase_new(M, metti(scritta("it"))); if (!F) throw new Error("manca l'italiano"); var su = metti(scritta(q.frasi || "")), quante = X.dodi_frase_suggerisci(F, su, q.peso == null ? 1.6 : q.peso);
-          // quanto è svelto qui: quattro secondi di fruscio, due volte (la prima scalda)
-          var x = new Float32Array(4 * HZ), v = 9, r, t; for (k = 0; k < x.length; k++) x[k] = (Math.random() - 0.5) * 0.1 * (1 + Math.sin(k / 900)); for (r = 0; r < 3; r++) { t = performance.now(); senti(x); v = Math.min(v, (performance.now() - t) / 4000); }
-          dillo({ che: "acceso", velocita: Math.round(v * 1000) / 1000, suggerite: quante, secondi: Math.round((performance.now() - t0) / 100) / 10, memoria: Math.round(X.memory.buffer.byteLength / 1048576) }); return;
+          if (k !== n) throw new Error("modello a metà: " + k); passo = "apro"; er = X.tinyasr_alloc(512); M = X.dodi_carica(p, n, er, 512); if (!M) throw new Error(leggi(er)); X.tinyasr_dealloc(p, n);
+          passo = "suggerisco"; F = X.dodi_frase_new(M, metti(scritta("it"))); if (!F) throw new Error("manca l'italiano"); var su = scritta(q.frasi || ""), ps = metti(su), quante = X.dodi_frase_suggerisci(F, ps, q.peso == null ? 1.6 : q.peso); X.tinyasr_dealloc(ps, su.length);
+          // quanto è svelto qui: quattro secondi di fruscio, tre volte (la prima scalda)
+          passo = "provo"; var x = new Float32Array(4 * HZ), v = 9, r, t; for (k = 0; k < x.length; k++) x[k] = (Math.random() - 0.5) * 0.1 * (1 + Math.sin(k / 900)); for (r = 0; r < 3; r++) { t = performance.now(); senti(x); v = Math.min(v, (performance.now() - t) / 4000); }
+          passo = "sento"; dillo({ che: "acceso", velocita: Math.round(v * 1000) / 1000, suggerite: quante, secondi: Math.round((performance.now() - t0) / 100) / 10, memoria: Math.round(X.memory.buffer.byteLength / 1048576) }); return;
         }
         if (q.che === "senti") { var t1 = performance.now(), o = senti(q.x); o.che = "detto"; o.id = q.id; o.ms = Math.round(performance.now() - t1); dillo(o); }
-      } catch (e) { dillo({ che: q.che === "senti" ? "detto" : "rotto", id: q.id, errore: String(e && e.message || e).slice(0, 200) }); if (q.che === "senti" && /unreachable|memory|bounds/i.test(String(e))) dillo({ che: "rotto", errore: String(e).slice(0, 200) }); }
+      } catch (e) { var pq = perche(e); if (q.che === "senti") dillo({ che: "detto", id: q.id, errore: pq }); if (q.che !== "senti" || /unreachable|memory|bounds/i.test(pq)) dillo({ che: "rotto", errore: pq }); }
     };
   }
 
@@ -66,20 +67,23 @@
   function cambia(o) { for (var k in o) if (k !== "che") S[k] = o[k]; if (suStato) try { suStato(S); } catch (e) {} }
   function indirizzo(base, rel) { try { return new URL(rel, base || QUI.replace(/voce\/prova\/[^\/]*$/, "") || root.location.href).href; } catch (e) { return rel; } }
   var root = radice;
+  var GREZZO = 36923569, ultima = null, riprove = 0;
   function accendi(o) {
-    o = o || {}; if (W) return; suStato = o.suStato || null; var r = sveltoDavvero(), b = o.radice ? new URL(o.radice, root.location.href).href : "";
+    o = o || {}; if (W) return; ultima = o; suStato = o.suStato || null; var r = !o.normali && sveltoDavvero(), b = o.radice ? new URL(o.radice, root.location.href).href : "";
     try {
       W = new Worker(URL.createObjectURL(new Blob(["(" + operaio.toString() + ")()"], { type: "text/javascript" })));
       W.onmessage = function (ev) {
         var q = ev.data; if (q.che === "detto") { if (root.DodiForte) root.DodiForte._detto(q); return; }
-        cambia({ fase: q.che, velocita: q.velocita || S.velocita, errore: q.errore || "", presi: q.presi || S.presi, totale: q.totale || S.totale, secondi: q.secondi || S.secondi, suggerite: q.suggerite || S.suggerite, memoria: q.memoria || S.memoria }); if (q.che === "rotto") spegni("rotto");
+        cambia({ fase: q.che, velocita: q.velocita || S.velocita, errore: q.errore || S.errore, presi: q.presi || S.presi, totale: q.totale || S.totale, secondi: q.secondi || S.secondi, suggerite: q.suggerite || S.suggerite, memoria: q.memoria || S.memoria }); if (q.che === "rotto") caduto();
       };
-      W.onerror = function (e) { cambia({ fase: "rotto", errore: String(e && e.message || "operaio").slice(0, 200) }); spegni("rotto"); };
+      W.onerror = function (e) { cambia({ fase: "rotto", errore: String(e && e.message || "operaio").slice(0, 200) }); caduto(); };
       cambia({ fase: "scarico", istruzioni: r ? "svelte" : "normali" });
-      W.postMessage({ che: "accendi", motore: indirizzo(b, "voce/motore/leggero/" + (r ? "dodi-r.wasm" : "dodi.wasm") + "?v=" + VER), modello: indirizzo(b, "voce/motore/leggero/it.tzf.gz?v=" + VER), frasi: o.frasi, peso: o.peso, larghezza: o.larghezza });
+      W.postMessage({ che: "accendi", motore: indirizzo(b, "voce/motore/leggero/" + (r ? "dodi-r.wasm" : "dodi.wasm") + "?v=" + VER), modello: indirizzo(b, "voce/motore/leggero/it.tzf.gz?v=1"), grezzo: GREZZO, frasi: o.frasi, peso: o.peso, larghezza: o.larghezza });
     } catch (e) { cambia({ fase: "rotto", errore: String(e && e.message || e).slice(0, 200) }); W = null; }
   }
-  function spegni(come) { if (W) try { W.terminate(); } catch (e) {} W = null; if (S.fase !== "rotto") cambia({ fase: come || "spento" }); }
+  // Si è rotto: si riprova da capo fra un po', la prima volta con le istruzioni normali. Dopo tre volte si lascia perdere: c'è sempre quello dell'app, o il piccolo
+  function caduto() { spegni("rotto"); if (++riprove <= 3 && ultima) { var o = {}; for (var k in ultima) o[k] = ultima[k]; if (riprove === 1) o.normali = true; setTimeout(function () { if (!W) accendi(o); }, 4000 * riprove); } }
+  function spegni(come) { if (W) try { W.terminate(); } catch (e) {} W = null; if (S.fase !== "rotto") cambia({ fase: come || "spento" }); if (come !== "rotto") ultima = null; }
   function senti(id, x) { if (!W || S.fase !== "acceso") return false; var y = new Float32Array(x); W.postMessage({ che: "senti", id: id, x: y }, [y.buffer]); return true; }
 
   // ---------- cosa suggerirgli ----------
