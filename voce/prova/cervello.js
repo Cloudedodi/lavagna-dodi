@@ -162,6 +162,7 @@
       // «meno un quattro»: come sopra, «quarto» sentito «quattro»
       if (tok[j + 1] === "un" && tok[j + 2] === "quattro" && tok[j + 3] !== "formaggi" && tok[j + 3] !== "stagioni") return { len: 3, m: -15 };
       if (MINUTI[tok[j + 1]] != null && MINUTI[tok[j + 1]] <= 25) return { len: 2, m: -MINUTI[tok[j + 1]] };
+      if (tok[j + 1] === "quarti") return { len: 2, m: -15 };            // «otto meno quarti»: col rumore «un quarto» si sente così
       return null;
     }
     // l'orecchio a volte perde la «e»: "otto un quarto", "otto tre quarti", "otto mezza"
@@ -171,6 +172,12 @@
     // «le otto mezz'ora»: è «le otto e mezza» sentito male
     if (w === "mezz'" && tok[j + 1] === "ora") return { len: 2, m: 30 };
     if (w === "mezzora") return { len: 1, m: 30 };
+    // «le nove senza», e poi basta: è «le nove e mezza» sentito col rumore (visto quattro volte su 41 il 29/12). Con qualcosa da togliere dietro resta «senza»
+    if (w === "senza") {
+      var dopo = tok[j + 1] === "|" ? tok[j + 2] : tok[j + 1];
+      if (dopo === undefined || dopo === "nome" || dopo === "grazie" || dopo === "ciao" || (dopo === "a" && tok[j + (tok[j + 1] === "|" ? 3 : 2)] === "nome")) return { len: 1, m: 30 };
+      if (tok[j + 1] === "al" && (tok[j + 2] === undefined || tok[j + 2] === "|")) return { len: 2, m: 30 };
+    }
     // "venti trenta", "diciannove quarantacinque": solo dopo un'ora detta con il numero pieno
     if (ora >= 12 && MINUTI[w] != null && w !== "mezza" && w !== "mezzo" && w !== "quarto") return { len: 1, m: MINUTI[w] };
     return null;

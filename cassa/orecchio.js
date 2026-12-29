@@ -90,19 +90,55 @@
   // non può usare niente di quello che sta fuori. Nelle prove senza browser gira qui, uguale.
   function motorePulitore() {
     var U = null, mem = null, st = {}, PASSO = 256;
+    // Prima della rete, una mano di filtro classico (Ephraim e Malah, 1985): impara com'è il rumore fermo dai momenti più quieti dell'ultimo secondo e lo
+    // abbassa di 10 dB. Da sola la rete, con la cappa forte, perdeva metà delle righe: insieme ne tengono due su tre (prove del 29/12).
+    var N = 512, HOP = 128, MEZZI = 257, FIN = new Float64Array(N), cs = new Float64Array(N), gira = new Uint16Array(N), tab = new Float64Array(1025), k0, b0, r0;
+    for (k0 = 0; k0 < N; k0++) { FIN[k0] = Math.sqrt(0.5 - 0.5 * Math.cos(2 * Math.PI * k0 / N)); for (b0 = 0, r0 = 0; b0 < 9; b0++) r0 |= ((k0 >> b0) & 1) << (8 - b0); gira[k0] = r0; }
+    for (k0 = 0; k0 < N / 2; k0++) { cs[2 * k0] = Math.cos(2 * Math.PI * k0 / N); cs[2 * k0 + 1] = -Math.sin(2 * Math.PI * k0 / N); }
+    function e1(x) {
+      var t = 0, u = 1, k; if (x <= 1) { for (k = 1; k < 30; k++) { u *= -x / k; t -= u / k; } return -Math.log(x) - 0.5772156649 + t; }
+      for (t = 0, k = 60; k > 0; k--) t = k / (1 + k / (x + t)); return Math.exp(-x) / (x + t);
+    }
+    for (k0 = 0; k0 <= 1024; k0++) tab[k0] = Math.exp(0.5 * e1(Math.pow(10, -8 + k0 * 10 / 1024)));      // da 1e-8 a 100
+    function trasf(re, im) {
+      var i, j, l, p, q, m, c, z, xr, xi, t;
+      for (i = 0; i < N; i++) { j = gira[i]; if (i < j) { t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+      for (l = 2; l <= N; l <<= 1) for (m = N / l, i = 0; i < N; i += l) for (j = 0; j < l / 2; j++) { c = cs[2 * j * m]; z = cs[2 * j * m + 1]; p = i + j; q = p + l / 2; xr = re[q] * c - im[q] * z; xi = re[q] * z + im[q] * c; re[q] = re[p] - xr; im[q] = im[p] - xi; re[p] += xr; im[p] += xi; }
+    }
+    function filtroNuovo() { return { en: new Float64Array(N), us: new Float64Array(N), S: null, min: [], ora: null, n: 0, pr: new Float64Array(MEZZI).fill(1), re: new Float64Array(N), im: new Float64Array(N) }; }
+    // 128 campioni dentro, 128 fuori (di 384 campioni prima). Il minimo si cerca su 8 mucchi da 19 passi: 1,2 secondi
+    function filtra(f, x, a, y) {
+      var i, k, re = f.re, im = f.im, P, R, g, xi, v, G, u, t;
+      f.en.copyWithin(0, HOP); for (i = 0; i < HOP; i++) f.en[N - HOP + i] = x[a + i];
+      for (i = 0; i < N; i++) { re[i] = f.en[i] * FIN[i]; im[i] = 0; } trasf(re, im);
+      if (!f.S) { f.S = new Float64Array(MEZZI); for (k = 0; k < MEZZI; k++) f.S[k] = re[k] * re[k] + im[k] * im[k] + 1e-14; f.ora = new Float64Array(f.S); }
+      for (k = 0; k < MEZZI; k++) {
+        P = re[k] * re[k] + im[k] * im[k] + 1e-14; f.S[k] = 0.8 * f.S[k] + 0.2 * P; if (f.S[k] < f.ora[k]) f.ora[k] = f.S[k];
+        for (R = f.ora[k], i = 0; i < f.min.length; i++) if (f.min[i][k] < R) R = f.min[i][k]; R *= 1.5;
+        g = Math.min(P / R, 1000); xi = Math.max(0.97 * f.pr[k] + 0.03 * Math.max(g - 1, 0), 0.00316); v = xi / (1 + xi);
+        t = (Math.log(Math.max(v * g, 1e-8)) / Math.LN10 + 8) * 102.4; u = Math.min(1023, Math.max(0, t | 0)); G = Math.min(1, v * (tab[u] + (tab[u + 1] - tab[u]) * Math.min(1, t - u)));
+        f.pr[k] = G * G * g; G = Math.max(G, 0.3162); re[k] *= G; im[k] *= G;
+        if (k && k < N / 2) { re[N - k] = re[k]; im[N - k] = -im[k]; }
+      }
+      if (++f.n % 19 === 0) { f.min.push(f.ora); if (f.min.length > 7) f.min.shift(); f.ora = new Float64Array(f.S); }
+      for (i = 0; i < N; i++) im[i] = -im[i]; trasf(re, im);
+      for (i = 0; i < N; i++) f.us[i] += re[i] / N * FIN[i] / 2;
+      for (i = 0; i < HOP; i++) y[a + i] = f.us[i]; f.us.copyWithin(0, HOP); f.us.fill(0, N - HOP);
+    }
     function via(id) { var q = st[id]; if (!q) return; delete st[id]; try { U.g(q.s); U.f(q.i); U.f(q.o); } catch (e) {} }
     return {
       apri: function (byte) {
         return WebAssembly.instantiate(byte, { a: { a: function () { throw new Error("gtcrn"); }, b: function (n) { try { mem.grow(Math.max(1, Math.ceil((n - mem.buffer.byteLength) / 65536))); return 1; } catch (e) { return 0; } } } }).then(function (w) { U = w.instance.exports; mem = U.c; U.d(); });
       },
       // resta: quanto suono com'era si rimette dentro, per l'orecchio e per cercare le pause
-      nuovo: function (id, resta, restaPause) { via(id); var q = { s: U.e(), i: U.k(4 * PASSO), o: U.k(4 * PASSO), p: new Float32Array(PASSO), r: resta, rp: restaPause }; if (!q.s || !q.i || !q.o) throw new Error("memoria"); st[id] = q; },
+      nuovo: function (id, resta, restaPause) { via(id); var q = { s: U.e(), i: U.k(4 * PASSO), o: U.k(4 * PASSO), p: new Float32Array(PASSO), r: resta, rp: restaPause, f: filtroNuovo() }; if (!q.s || !q.i || !q.o) throw new Error("memoria"); st[id] = q; },
       via: via,
       // x: campioni a 16.000, a multipli di 256. Torna y (per l'orecchio) e z (per le pause), un passo dopo
       fai: function (id, x) {
-        var q = st[id], y = new Float32Array(x.length), z = new Float32Array(x.length), k, i, v, c;
+        var q = st[id], y = new Float32Array(x.length), z = new Float32Array(x.length), w = new Float32Array(x.length), k, i, v, c;
+        if (this.senzaFiltro) w = x; else for (k = 0; k + HOP <= x.length; k += HOP) filtra(q.f, x, k, w);
         for (k = 0; k + PASSO <= x.length; k += PASSO) {
-          c = x.subarray(k, k + PASSO); new Float32Array(mem.buffer, q.i, PASSO).set(c); U.i(q.s, q.i, q.o); v = new Float32Array(mem.buffer, q.o, PASSO);
+          c = w.subarray(k, k + PASSO); new Float32Array(mem.buffer, q.i, PASSO).set(c); U.i(q.s, q.i, q.o); v = new Float32Array(mem.buffer, q.o, PASSO);
           for (i = 0; i < PASSO; i++) { y[k + i] = (1 - q.r) * v[i] + q.r * q.p[i]; z[k + i] = (1 - q.rp) * v[i] + q.rp * q.p[i]; }
           q.p.set(c);
         }
@@ -110,8 +146,8 @@
       },
       // quanto ci mette: secondi di lavoro per ogni secondo di suono. I primi giri sono lenti perché il browser lo sta ancora preparando: si tiene il migliore
       prova: function (adesso) {
-        var t0 = adesso(), t, k, meglio = 9, q; this.nuovo("prova", 0, 0); q = st.prova;
-        do { t = adesso(); for (k = 0; k < 31; k++) U.i(q.s, q.i, q.o); meglio = Math.min(meglio, (adesso() - t) / 496); } while (adesso() - t0 < 1200 || (meglio > 0.3 && adesso() - t0 < 3000));
+        var t0 = adesso(), t, meglio = 9; this.nuovo("prova", 0, 0);
+        do { t = adesso(); this.fai("prova", new Float32Array(7936)); meglio = Math.min(meglio, (adesso() - t) / 496); } while (adesso() - t0 < 1200 || (meglio > 0.3 && adesso() - t0 < 3000));
         via("prova"); return meglio;
       }
     };
@@ -256,7 +292,8 @@
   var P_TMIN = 3, P_TMAX = 5, P_PRIMA = 0.5, P_DOPO = 0.6, P_MARGINE = 0.4, P_CHIUDE = 0.8, P_CODA = 0.26, P_PRE = 0.75, P_PAUSA = 0.5, P_VOCE = 6, P_QUIETO = 3, P_SCALDA = 1;
   // Con un orecchio solo si taglia di rado: ogni taglio può costare una parola (nella serata finta, tagliando ogni 4 secondi le comande giuste
   // scendono da 18 a 12 su 32; ogni 10 restano 17). Serve comunque, perché con la musica una pausa vera può non arrivare mai.
-  var U_TMIN = 9, U_TMAX = 14;
+  // Lo stesso con più orecchi, finché quello che ascolta tiene il passo (la cassa: 0,91): i tagli corti servono solo a chi resta indietro.
+  var U_TMIN = 9, U_TMAX = 14, U_INDIETRO = 2.5;      // secondi di suono in attesa: oltre, si passa a un altro orecchio
   var MODELLO = "voce/motore/modello-it-022a.tar.gz";
   var MUTO = -72, SENTE = -58, SORDO = -82;      // dB (MUTO e SENTE come nella prova comanda). SORDO: nemmeno il rumore della stanza
 
@@ -335,7 +372,7 @@
     se(!opz.motore && !w.Vosk, "voce/motore/vosk.js?v=7");
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=8");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=7");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=8");
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
   function nuovoRiconoscitore(m, o) {
@@ -425,7 +462,7 @@
   var nastro = null;
   function nuovoNastro() {
     return { lista: [], aperto: null, chiusure: [], arrivati: 0, ultimaVoce: -1e9, fineUltimo: 0, cand: -1, audio: [], liv: [], ultimaFine: -1, giri: 0, n: 0, forzati: 0,
-      scaldo: null, daScaldare: true, tagliaOra: 0, ultimaTenuta: null, timbri: [], ore: [] };
+      scaldo: null, daScaldare: true, tagliaOra: 0, ultimaTenuta: null, ultimoOrecchio: null, timbri: [], ore: [] };
   }
   function audioTra(a, b) {
     var out = new Float32Array(Math.max(0, b - a));
@@ -441,7 +478,15 @@
     for (var i = 0; i < x.length; i += BLOCCO) daiA(P.o, x.subarray(i, Math.min(i + BLOCCO, x.length)), P);
     P.dato = fino;
   }
+  // Se chi ha ascoltato fin qui tiene il passo, continua lui: conosce già la voce e il rumore, e non ci sono giunte. Passare il suono da un orecchio
+  // all'altro ogni pochi secondi, col rumore della cappa, costava 8 righe su 85 (prove del 29/12). Gli altri entrano solo se resta indietro.
+  function tieneIlPasso(o) { return !!o && arretrato(o) < U_INDIETRO; }
   function scegliOrecchio() {
+    var suo = nastro.ultimoOrecchio;
+    if (tieneIlPasso(suo)) {
+      for (var k = nastro.chiusure.length - 1; k >= 0; k--) if (nastro.chiusure[k].o === suo) { var Q = nastro.chiusure.splice(k, 1)[0]; porta(Q, Math.min(Q.fino, nastro.arrivati)); finaleA(suo, Q, Q.vera && !ord); }
+      if (!nastro.aperto || nastro.aperto.o !== suo) { suo.uso = ++nastro.giri; return suo; }
+    }
     var presi = nastro.chiusure.map(function (P) { return P.o; });
     if (nastro.aperto) presi.push(nastro.aperto.o);
     var liberi = orecchi.filter(function (o) { return presi.indexOf(o) < 0; });
@@ -455,14 +500,14 @@
     return liberi[0];
   }
   function apriPezzo(a, forzato) {
-    var o = scegliOrecchio();
+    var prima = nastro.ultimoOrecchio, o = scegliOrecchio(), altro = !!prima && prima !== o; nastro.ultimoOrecchio = o;
     if (nastro.scaldo) {
       for (var k = nastro.scaldo.chi.length - 1; k >= 0; k--) if (nastro.scaldo.chi[k].o === o) { finaleA(o, nastro.scaldo.chi[k].P, false); nastro.scaldo.chi.splice(k, 1); }
       if (!nastro.scaldo.chi.length) nastro.scaldo = null;
     }
-    var da = Math.max(0, forzato && orecchi.length > 1 ? a - camp(P_PRIMA) : a);
+    var da = Math.max(0, forzato && altro ? a - camp(P_PRIMA) : a);
     if (nastro.audio.length && da < nastro.audio[0].da) da = nastro.audio[0].da;
-    var P = { n: nastro.n++, a: a, b: null, da: da, t0: da / HZ, dato: da, o: o, forzato: forzato, vera: false, fino: 0, sec0: null, parole: [], parziale: "", senzaTempi: "", finito: false };
+    var P = { n: nastro.n++, a: a, b: null, da: da, t0: da / HZ, dato: da, o: o, forzato: forzato, daAltro: forzato && altro, aAltro: false, vera: false, fino: 0, sec0: null, parole: [], parziale: "", senzaTempi: "", finito: false };
     nastro.lista.push(P); nastro.aperto = P; nastro.tagliaOra = 0;
     if (forzato) nastro.forzati++;
     if (nastro.daScaldare && ord && orecchi.length > 1) {    // comincia un ordine: gli altri orecchi ne ascoltano il primo secondo per prendere le misure
@@ -485,8 +530,10 @@
   }
   function chiudiPezzo(b, vera) {
     var P = nastro.aperto;
+    // taglio a forza: se l'orecchio tiene il passo continua lui, da dove era, e non serve accavallare il suono
+    P.aAltro = !vera && orecchi.length > 1 && !tieneIlPasso(P.o);
     // (con un orecchio solo il taglio a forza non accavalla l'audio: l'orecchio continua da dove era)
-    P.b = b; P.vera = vera; P.fino = b + (vera || orecchi.length > 1 ? camp(P_DOPO) : 0);
+    P.b = b; P.vera = vera; P.fino = b + (vera || P.aAltro ? camp(P_DOPO) : 0);
     nastro.aperto = null; nastro.chiusure.push(P); nastro.fineUltimo = b;
   }
   function puntoPiuBasso(da, a) {
@@ -496,7 +543,7 @@
   }
   function suPezzi(x, lv) {
     var t0 = nastro.arrivati, TMIN = P_TMIN, TMAX = P_TMAX;
-    if (orecchi.length === 1) { TMIN = U_TMIN; TMAX = U_TMAX; }
+    if (orecchi.length === 1 || (nastro.aperto && tieneIlPasso(nastro.aperto.o))) { TMIN = U_TMIN; TMAX = U_TMAX; }
     nastro.audio.push({ da: t0, x: x });
     while (nastro.audio.length > 48) nastro.audio.shift();           // circa 12 secondi, poi l'audio non c'è più
     nastro.arrivati = t0 + x.length;
@@ -557,16 +604,16 @@
   // mette in fila le parole dei pezzi finiti, in ordine (le regole ai tagli sono quelle della prova comanda)
   function assembla() {
     while (nastro.lista.length && nastro.lista[0].finito) {
-      var P = nastro.lista.shift(), primaTenuta = true, nuove = [], molti = orecchi.length > 1;
-      var limite = P.b / HZ + P_DOPO - P_MARGINE, inizio = (P.forzato ? P.da : P.a) / HZ;
+      var P = nastro.lista.shift(), primaTenuta = true, nuove = [];
+      var limite = P.b / HZ + P_DOPO - P_MARGINE, inizio = (P.daAltro ? P.da : P.a) / HZ;
       if (P.senzaTempi && !P.parole.length) P.senzaTempi.split(" ").forEach(function (q, j) { P.parole.push({ s: P.a / HZ + 0.001 * j, e: P.a / HZ + 0.001 * j, w: q, c: 0.5, finta: true }); });
       P.parole.sort(function (a, b) { return a.s - b.s; });
       for (var k = 0; k < P.parole.length; k++) {
         var q = P.parole[k], mezzo = (q.s + q.e) / 2;
         if (!q.finta) {
-          if (molti && !P.vera && !(q.e <= limite)) continue;
-          if (mezzo <= nastro.ultimaFine || mezzo < inizio - (molti ? 0 : 0.35)) continue;
-          if (molti && P.forzato && primaTenuta && nastro.ultimaTenuta && nastro.ultimaTenuta.w === q.w && q.s < nastro.ultimaFine + 0.2) continue;
+          if (P.aAltro && !(q.e <= limite)) continue;
+          if (mezzo <= nastro.ultimaFine || mezzo < inizio - (P.daAltro ? 0 : 0.35)) continue;
+          if (P.daAltro && primaTenuta && nastro.ultimaTenuta && nastro.ultimaTenuta.w === q.w && q.s < nastro.ultimaFine + 0.2) continue;
         }
         q.p = piana(q.w); nuove.push(q); nastro.ultimaTenuta = q; primaTenuta = false;
         if (q.e > nastro.ultimaFine) nastro.ultimaFine = q.e;
@@ -731,9 +778,9 @@
     return out;
   }
   // ---------- il rumore del locale: si toglie prima di dare il suono all'orecchio ----------
-  // Una rete piccola (GTCRN, licenza MIT, di Xiaobin Rong; voce/motore/gtcrn.wasm viene da @sapphi-red/web-noise-suppressor) tiene la voce e abbassa cappa,
+  // Prima un filtro classico (sta dentro motorePulitore), poi una rete piccola (GTCRN, licenza MIT, di Xiaobin Rong; voce/motore/gtcrn.wasm viene da @sapphi-red/web-noise-suppressor) che tiene la voce e abbassa cappa,
   // forno e ventole. Provata il 28/12 con una voce vera e il rumore di una cappa: i numeri sono in LEGGIMI.md. Lavora a passi di 256 campioni e rende il suono
-  // un passo dopo. Si rimette dentro un po' del suono com'era: il fondo resta uguale e le pause si trovano. Se non parte, se si ferma o se l'apparecchio è
+  // 640 campioni dopo (4 centesimi di secondo). Si rimette dentro un po' del suono com'era: il fondo resta uguale e le pause si trovano. Se non parte, se si ferma o se l'apparecchio è
   // troppo lento, l'orecchio ascolta il suono com'è.
   var mucchio = new Float32Array(BLOCCO), pulito = new Float32Array(BLOCCO), pause = new Float32Array(BLOCCO), nMucchio = 0;
   var PASSO = 256, pul = null, RESTA = 0.3, RESTA_PAUSE = 0.2;
@@ -1142,7 +1189,9 @@
   function diarioChiudi(o) {
     var c = C.capisci(o.testo || "", {}), dubbi = [];
     // nessuna frase sentita bene parlava di prodotti (una domanda, uno sbaglio di numero): quello che sembra un ordine è solo un dubbio
-    if (!o.conRighe && o.come !== "tasto" && c.righe.length) { dubbi.push("forse: " + c.righe.map(function (r) { return r.qta + " " + r.n; }).join(", ")); c = { righe: [], nonCapito: [], avvisi: c.avvisi, ora: "", oraTesto: "", nome: "" }; }
+    // (se però l'ha aperto la ragazza, c'è l'ora e si sono salutati o c'è il nome, un ordine c'è stato per davvero)
+    var intero = o.come === "frase" && !!c.ora && (o.motivo === "saluto" || !!c.nome);
+    if (!o.conRighe && !intero && o.come !== "tasto" && c.righe.length) { dubbi.push("forse: " + c.righe.map(function (r) { return r.qta + " " + r.n; }).join(", ")); c = { righe: [], nonCapito: [], avvisi: c.avvisi, ora: "", oraTesto: "", nome: "" }; }
     c.righe.forEach(function (r) { if (r.dubbio) dubbi.push(r.n + ": " + r.dubbio); });
     if (c.nonCapito.length) dubbi.push("sentito e non messo: " + c.nonCapito.join(", "));
     if (c.nomeChiesto) dubbi.push("nome non capito");
