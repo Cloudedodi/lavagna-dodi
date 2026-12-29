@@ -142,10 +142,16 @@
   function due(n) { return (n < 10 ? "0" : "") + n; }
 
   // minuti dopo l'ora: "e mezza", "e un quarto", "e tre quarti", "e venti", "meno un quarto", "meno dieci", "trenta"
+  function finisceLi(tok, k) {
+    if (tok[k] === "|") k++;
+    var w = tok[k];
+    return w === undefined || w === "nome" || w === "grazie" || w === "ciao" || w === "arrivederci" || ((w === "a" || w === "che") && tok[k + 1] === "nome") || (w === "a" && tok[k + 1] === "che");
+  }
   function leggiMinuti(tok, j, ora) {
     var w = tok[j];
     if (w === "e") {
       if (tok[j + 1] === "un" && tok[j + 2] === "quarto") return { len: 3, m: 15 };
+      if (tok[j + 1] === "un" && tok[j + 2] === "|" && finisceLi(tok, j + 2) && tok[j + 3] !== undefined) return { len: 2, m: 15 };      // «le sette e un | a nome…»: il «quarto» si è perso
       if (tok[j + 1] === "tre" && tok[j + 2] === "quarti") return { len: 3, m: 45 };
       // «le otto e un quattro» non vuol dire niente: l'orecchio ha scambiato «quarto» con «quattro»
       if (tok[j + 1] === "un" && tok[j + 2] === "quattro" && tok[j + 3] !== "formaggi" && tok[j + 3] !== "stagioni") return { len: 3, m: 15 };
@@ -172,12 +178,11 @@
     // «le otto mezz'ora»: è «le otto e mezza» sentito male
     if (w === "mezz'" && tok[j + 1] === "ora") return { len: 2, m: 30 };
     if (w === "mezzora") return { len: 1, m: 30 };
-    // «le nove senza», e poi basta: è «le nove e mezza» sentito col rumore (visto quattro volte su 41 il 29/12). Con qualcosa da togliere dietro resta «senza»
-    if (w === "senza") {
-      var dopo = tok[j + 1] === "|" ? tok[j + 2] : tok[j + 1];
-      if (dopo === undefined || dopo === "nome" || dopo === "grazie" || dopo === "ciao" || (dopo === "a" && tok[j + (tok[j + 1] === "|" ? 3 : 2)] === "nome")) return { len: 1, m: 30 };
-      if (tok[j + 1] === "al" && (tok[j + 2] === undefined || tok[j + 2] === "|")) return { len: 2, m: 30 };
-    }
+    // Col rumore «e mezza» diventa altro: «le nove senza», «le sette metro», «le otto metà»; e «e un quarto» diventa «con quarto». Vale solo se lì la frase
+    // finisce o arriva il nome: con qualcosa dietro («senza cipolla», «metà margherita») resta quello che è (serate finte e voce vera, 29/12)
+    if ((w === "senza" || w === "metro" || w === "metà" || w === "meta") && finisceLi(tok, j + 1)) return { len: 1, m: 30 };
+    if (w === "senza" && tok[j + 1] === "al" && finisceLi(tok, j + 2)) return { len: 2, m: 30 };
+    if (w === "con" && tok[j + 1] === "quarto") return { len: 2, m: 15 };
     // "venti trenta", "diciannove quarantacinque": solo dopo un'ora detta con il numero pieno
     if (ora >= 12 && MINUTI[w] != null && w !== "mezza" && w !== "mezzo" && w !== "quarto") return { len: 1, m: MINUTI[w] };
     return null;
