@@ -8,6 +8,10 @@ vosk.js
   ripartire l'orecchio da zero (serve ai «tre orecchi insieme» della prova comanda). Nessun'altra modifica.
   Dentro ci sono Vosk, Kaldi, OpenFst, CLAPACK, zlib, libarchive: le loro note sono riportate qui sotto.
 
+vosk-veloce.js
+  Lo stesso vosk.js qui sopra, MODIFICATO il 29/12/2026 per Dodi voce in un punto solo: la moltiplicazione di matrici (sgemm_ di CLAPACK)
+  è rifatta con le istruzioni a 128 bit. Il sorgente e il modo di rifarlo sono in voce/motore/veloce. Stesse licenze di vosk.js.
+
 modello-it-022a.tar.gz
   Modello italiano "vosk-model-small-it-0.22" di Alpha Cephei Inc (https://alphacephei.com/vosk/models), licenza Apache 2.0.
   RICONFEZIONATO il 19/12/2026 per Dodi voce: tolto il file graph/Gr.fst (la lingua generale, che qui non serve

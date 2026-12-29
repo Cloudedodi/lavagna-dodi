@@ -405,10 +405,21 @@
       doc.head.appendChild(s);
     });
   }
+  // Due motori uguali parola per parola. Quello veloce fa i conti quattro alla volta (sulla cassa quello di prima occupava un processore intero per orecchio: 0,95 secondi
+  // di lavoro per ogni secondo di voce); serve un browser che conosca quelle istruzioni, dal 2023 in poi. Se manca, o se non si apre, si usa quello di prima.
+  var MOTORE_PRIMA = "voce/motore/vosk.js?v=7", MOTORE_VELOCE = "voce/motore/vosk-veloce.js?v=1", motoreVeloce = null;
+  function saCorrere() {
+    try { return !opz.motoreDiPrima && !!root.WebAssembly && root.WebAssembly.validate(new Uint8Array(PROVA_ISTRUZIONI)); } catch (e) { return false; }
+  }
+  // (un programmino che usa una di quelle istruzioni: se il browser lo trova giusto, le conosce)
+  var PROVA_ISTRUZIONI = [0, 97, 115, 109, 1, 0, 0, 0, 1, 8, 1, 96, 3, 123, 123, 123, 1, 123, 3, 2, 1, 0, 10, 13, 1, 11, 0, 32, 0, 32, 1, 32, 2, 253, 133, 2, 11];
   function caricaPezzi() {
     var c = Promise.resolve();
     function se(manca, rel) { if (manca) c = c.then(function () { return caricaPezzo(rel); }); }
-    se(!opz.motore && !w.Vosk, "voce/motore/vosk.js?v=7");
+    if (!opz.motore && !w.Vosk) {
+      motoreVeloce = saCorrere();
+      c = c.then(function () { return motoreVeloce ? caricaPezzo(MOTORE_VELOCE).catch(function () { motoreVeloce = false; return caricaPezzo(MOTORE_PRIMA); }) : caricaPezzo(MOTORE_PRIMA); });
+    }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=14");
     se(!w.DodiCervello, "voce/prova/cervello.js?v=17");
@@ -1520,11 +1531,17 @@
     return caricaPezzi().then(function () {
       preparaFrasi();
       grammatica = JSON.stringify(L.frasiPerOrecchio().concat(frasiNuove()));
-      return apriModello(function (d) {
+      function aChePunto(d) {
         if (d.fase === "scarico") dillo(false, "Scarico l'orecchio: " + Math.min(100, Math.round(100 * d.fatto / (d.totale || 31700000))) + "% (solo la prima volta)", "si stava accendendo");
         else if (d.fase === "apro" || d.fase === "salvo") dillo(false, "Quasi pronto…", "si stava accendendo");
+      }
+      return apriModello(aChePunto).catch(function (e) {
+        if (!motoreVeloce) throw e;
+        motoreVeloce = false; infoOrecchio.motoreVeloce = "non parte: " + String((e && e.message) || e).slice(0, 80);      // si torna a quello di prima
+        return caricaPezzo(MOTORE_PRIMA).then(function () { return apriModello(aChePunto); });
       });
     }).then(function (m) {
+      infoOrecchio.motore = motoreVeloce == null ? "" : motoreVeloce ? "veloce" : "di prima";
       if (!acceso) throw new Error("spento");
       infoOrecchio.secCarico = arr((orologio() - t0) / 1000, 0);
       var primo = nuovoOrecchio(m);

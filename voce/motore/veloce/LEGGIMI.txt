@@ -1,0 +1,16 @@
+vosk-veloce.js: lo stesso motore di vosk.js, cinque volte più svelto (29/12/2026)
+
+Il perché. Sulla cassa ogni orecchio occupava un processore intero (0,95 secondi di lavoro per ogni secondo di voce): col rumore del pranzo restava indietro di 8 secondi
+e buttava via dei pezzi. Guardando col profilo dove se ne va il tempo, l'89% era in una sola funzione: sgemm_, la moltiplicazione di matrici della BLAS di riferimento
+(f2c), che fa un conto alla volta. Il wasm di vosk-browser 0.0.8 non usa nessuna istruzione a 128 bit.
+
+Cosa cambia. Solo quella funzione (la 1912 del wasm). gemm.c la rifà con le istruzioni a 128 bit (relaxed madd) per l'unico caso che il motore usa davvero (A trasposta,
+B no); tutti gli altri casi li fa ancora la funzione di prima, spostata in fondo. Il resto del file è identico byte per byte.
+
+Come si rifà. 1) vosk.wat = il wasm dentro vosk.js, tolto dalle due buste base64 e scritto in chiaro con wabt; 2) ./fai.sh 44r -DRELAX -DMR=4 -DNR=4 (clang 18,
+wasm-ld, wabt): compila gemm.c, lo innesta con innesta.js e rifà vosk.js.
+
+Le prove. Stesse parole, stessi tempi, stessa sicurezza del motore di prima (confronto parola per parola su ore di voci finte col rumore). Nel Chrome di prova: 0,137
+secondi di lavoro per secondo di voce prima, 0,028 adesso.
+
+Serve un browser che conosca le «relaxed simd» (Chrome 114, 2023). orecchio.js lo chiede al browser prima di sceglierlo e, se non le sa o se il file non parte, usa vosk.js.
