@@ -84,6 +84,21 @@
     };
   }
 
+  // ---------- IL VOLUME SI SISTEMA DA SOLO ----------
+  // La manopola del volume del microfono si gira anche solo sfiorandola: il 29/12/2026 alle 10:16 è finita a zero e la voce è passata da -45 a -66 dB. Con la cappa
+  // accesa, a -57 dB, gli ordini giusti scendono da 37 a 26 su 41. Le parole sentite bene dicono quanto è forte la voce com'esce dal microfono: il suono si alza finché
+  // la voce non arriva a -34 dB, dove l'orecchio lavora meglio. Vale per tutti e due i lati, si ricorda da un'accensione all'altra, non abbassa mai.
+  var VOLUME = { vuole: 0, voci: [], letto: false, scritto: 0 }, VOCE_GIUSTA = -34, ALZA_MAX = 26;
+  function volumeMemoria(v) { try { if (v === undefined) return Number(root.localStorage.getItem("dodi-volume")) || 0; root.localStorage.setItem("dodi-volume", String(v)); } catch (e) { return 0; } }
+  function imparaVolume(l) {                                                          // l: quanto era forte una parola, com'è uscita dal microfono
+    if (!(l > -85 && l < -5)) return;
+    VOLUME.voci.push(l); if (VOLUME.voci.length > 40) VOLUME.voci.shift();
+    if (VOLUME.voci.length < 6) return;
+    var b = VOLUME.voci.slice().sort(function (x, y) { return x - y; }), m = b[Math.floor(b.length * 0.4)];
+    VOLUME.vuole = Math.max(0, Math.min(ALZA_MAX, VOCE_GIUSTA - m));
+    if (Math.abs(VOLUME.vuole - VOLUME.scritto) >= 2) { VOLUME.scritto = VOLUME.vuole; volumeMemoria(Math.round(VOLUME.vuole)); }
+  }
+
   // Tutto quello che segue è UN ascolto. Coi due lati del microfono ce ne sono due, che non si toccano: uno per il telefono e uno per il banco.
   // Il motore che toglie il rumore: uno solo, anche con due ascolti (ognuno ha il suo stato). Gira in un lavoratore a parte, cioè su un altro processore:
   // sulla cassa costa un quarto di processore per ogni ascolto, e la schermata deve restare libera. Questa funzione viene copiata dentro il lavoratore:
@@ -395,8 +410,8 @@
     function se(manca, rel) { if (manca) c = c.then(function () { return caricaPezzo(rel); }); }
     se(!opz.motore && !w.Vosk, "voce/motore/vosk.js?v=7");
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
-    se(!w.DodiLingua, "voce/prova/lingua.js?v=13");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=15");
+    se(!w.DodiLingua, "voce/prova/lingua.js?v=14");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=16");
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
   function nuovoRiconoscitore(m, o) {
@@ -763,7 +778,8 @@
   function suonoDi(q) {
     var k, l = [], m = -140, a = -140, s = null, L0 = nastro.liv.length ? nastro.liv[0].s : 0;
     for (k = Math.max(0, Math.floor((q.s * HZ - L0) / PEZZETTO)); k < nastro.liv.length && nastro.liv[k].s < q.e * HZ; k++) l.push(nastro.liv[k].l);
-    q.liv = l.length ? quantile(l, 0.75) : -120;
+    q.liv = l.length ? quantile(l, 0.75) - (alzato || 0) : -120;                        // com'era all'uscita del microfono, senza il volume aggiunto qui
+    if (l.length && q.c >= 0.9 && q.e - q.s > 0.15) imparaVolume(q.liv);
     var tt = nastro.timbri, lo = 0, hi = tt.length;
     while (lo < hi) { var mid = (lo + hi) >> 1; if (tt[mid].t < q.s - 0.03) lo = mid + 1; else hi = mid; }
     for (k = lo; k < tt.length && tt[k].t < q.e + 0.03; k++) { if (tt[k].m > m) m = tt[k].m; if (tt[k].a > a) a = tt[k].a; if (tt[k].s != null && (s == null || tt[k].s > s)) s = tt[k].s; }
@@ -840,7 +856,18 @@
       m.nuovo(P.id, RESTA, RESTA_PAUSE, function (t) { if (pul === P) senzaPulizia(t); }); pul = P;
     }).catch(function (e) { infoOrecchio.pulizia = "non parte: " + String((e && e.message) || e).slice(0, 80); });
   }
-  function dalMicrofono(x, hz) { if (!nastro) return; timbro(x, hz); x = a16k(x, hz); nastro.entrati += x.length; aBlocchi(x); }
+  var alzato = null;                                                                   // di quanti dB è alzato adesso il suono di questo ascolto
+  function alzaVolume(x) {
+    if (opz.volume === false) return x;
+    if (alzato === null) { if (!VOLUME.letto) { VOLUME.letto = true; VOLUME.vuole = VOLUME.scritto = Math.max(0, Math.min(ALZA_MAX, volumeMemoria())); } alzato = VOLUME.vuole; }
+    var sec = x.length / HZ, d = VOLUME.vuole - alzato; alzato += Math.max(-6 * sec, Math.min(3 * sec, d));      // sale di 3 dB al secondo, scende di 6
+    if (alzato < 0.5) return x;
+    var g = Math.pow(10, alzato / 20), y = new Float32Array(x.length), pieni = 0, k, v;
+    for (k = 0; k < x.length; k++) { v = x[k] * g; if (v > 0.97) { v = 0.97; pieni++; } else if (v < -0.97) { v = -0.97; pieni++; } y[k] = v; }
+    if (pieni > x.length * 0.02) alzato = Math.max(0, alzato - 3);                      // la manopola è tornata su, o qualcuno urla: subito più piano
+    return y;
+  }
+  function dalMicrofono(x, hz) { if (!nastro) return; timbro(x, hz); x = alzaVolume(a16k(x, hz)); nastro.entrati += x.length; aBlocchi(x); }
 
   // =====================================================================================================================
   // 7. CHE COSA STA SUCCEDENDO: apre, scrive, chiude
@@ -1542,7 +1569,7 @@
     togli: togli,
     ripara: function () { if (ctx && ctx.state !== "running" && ctx.resume) ctx.resume(); },
     // com'è arrivato il suono da quando si è aperto il microfono (o dall'ultima volta che lo si è chiesto): buchi, secondi vuoti, tosature
-    salute: function (azzera) { var h = salute || saluteNuova(), sec = (orologio() - h.da) / 1000, r = { strada: pompa ? "diretta" : "vecchia", passati: arr(sec, 1), arrivati: arr(h.campioni / HZ, 1), buchi: h.buchi, vuoti: arr(h.vuoti / HZ, 2), tosati: h.tosati, picco: arr(db(h.picco), 0), bande: bandeDi(h) }; if (azzera) salute = saluteNuova(); return r; },
+    salute: function (azzera) { var h = salute || saluteNuova(), sec = (orologio() - h.da) / 1000, r = { strada: pompa ? "diretta" : "vecchia", passati: arr(sec, 1), arrivati: arr(h.campioni / HZ, 1), buchi: h.buchi, vuoti: arr(h.vuoti / HZ, 2), tosati: h.tosati, picco: arr(db(h.picco), 0), bande: bandeDi(h), volume: arr(alzato || 0, 0) }; if (azzera) salute = saluteNuova(); return r; },
     strada: function (quale) { opz.strada = quale; if (acceso && mic && !mic.cambio) riapriMicrofono(orologio()); },
     // per le prove: audio dato a mano, senza microfono (accendi({ senzaMicrofono: true }))
     prova: { dai: dalMicrofono, adesso: function () { return nastro ? adesso() : 0; }, fronte: function () { return fronte(); }, inCoda: function () { return !tuttoTornato(); }, frasiNuove: function (o) { opz = o || {}; return frasiNuove(); },

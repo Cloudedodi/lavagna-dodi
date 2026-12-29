@@ -500,6 +500,22 @@
     }
     return out;
   }
+  // «una margherita e una patatine»: la porzione o la pizza? Se la ragazza lo chiede («la pizza o la porzione?») e il cliente risponde, si scrive quella giusta
+  function porzioneOPizza(t) {
+    if (t.indexOf("patatine") < 0) return t;
+    var pz = t.join(" ").split("|").map(function (x) { return x.trim(); }), k, z;
+    var DOM = /^(?:(?:la|le|una|patatine|patatina|vuole|vuoi|intende|intendi|dice|e'|ma|allora) )*(?:pizza|pizze|porzione|porzioni|patatine fritte|fritte)(?: patatine)? o (?:(?:la|le|una) )*(?:pizza|pizze|porzione|porzioni|patatine|fritte)(?: (?:di|con|con le))?(?: (?:patatine|fritte|patatine fritte))?$/;
+    var RIS = /^(?:(?:no|si|ok|ah|eh|allora|certo|patatine|patatina|la|le|una|in|solo|proprio) )*(pizza|pizze|porzione|porzioni|patatine fritte|fritte)(?: (?:di|con|con le))?(?: (?:patatine|fritte|patatine fritte))?(?: (?:grazie|si|ok|va bene|perfetto))*$/;
+    for (k = 0; k < pz.length - 1; k++) {
+      if (!/(^| )(?:un|una|due|tre|quattro) patatine$/.test(pz[k])) continue;
+      var fin = k + 1, chiesto = DOM.test(pz[fin]); if (chiesto) fin++;
+      var m = RIS.exec(pz[fin] || ""); if (!m || NUM[(pz[fin] || "").split(" ")[0]] != null && !chiesto) { if (chiesto) { pz.splice(k + 1, 1); } continue; }
+      var m2 = /^no /.test(pz[fin + 1] || "") ? RIS.exec(pz[fin + 1]) : null; if (m2) { m = m2; fin++; }              // «la pizza? | no la porzione»
+      pz[k] = pz[k].replace(/patatine$/, /pizz/.test(m[1]) ? "pizza patatine" : "patatine fritte"); pz.splice(k + 1, fin - k);
+      if (/^(?:si|ok|certo|va bene|perfetto)(?: grazie| ok| si)*$/.test(pz[k + 1] || "") && k + 1 < pz.length) pz.splice(k + 1, 1);
+    }
+    z = []; pz.forEach(function (x, n) { if (n) z.push("|"); if (x) z = z.concat(x.split(" ")); }); return z;
+  }
   function raddrizza(tok0) {
     var A, s;
     tok0 = aggiungiPause(unisciPause(tok0));
@@ -700,7 +716,7 @@
     tok = tok.filter(function (w, k) { return !(UNO[w] && UNO[tok[k + 1]]); });
     // «venti cotta»: è «ben cotta» sentito male
     tok = tok.map(function (w, k) { return w === "venti" && /^cott[aeio]$/.test(tok[k + 1] || "") ? "ben" : w; });
-    if (!opz.tok && !opz.grezzo) tok = raddrizza(tok);
+    if (!opz.tok && !opz.grezzo) tok = raddrizza(porzioneOPizza(tok));
     // quante volte un pezzo è ridetto uguale subito dopo («due margherite | due margherite | una diavola | una diavola»): da due in su è la ragazza che ripete ogni cosa
     var ripete = opz.ripete || 0;
     if (!opz.tok && !opz.grezzo) {
@@ -2657,7 +2673,11 @@
           if (v.n === "PATATINE") {
             var dopoP = trova(tok, i + c.len + (tok[i + c.len] === "e" ? 1 : 0));
             var pizzaConAltro = S.qta != null && (scegli(dopoP, function (x) { return x.ing && x.cat === "pizza"; }) || ((tok[i - 1] === "con" || tok[i - 1] === "alle") && (!S.cur || S.cur.cat === "pizza")));
-            if (!pizzaConAltro) { nuovaRiga({ n: "PATATE FRITTE", cat: "fritto", reparto: "cucina" }); i += c.len; continue; }
+            if (!pizzaConAltro) {
+              // «una margherita e una patatine»: c'è anche la pizza che si chiama così. Vicino a un burger o a un altro fritto è la porzione
+              var forsePizza = S.qta === 1 && tok[i - 1] === "una" && !opz.grezzo && S.cur && S.cur.cat === "pizza" && !S.righe.some(function (r) { return /^(burger|fritto|panino|piadina|menu)$/.test(r.cat); });
+              nuovaRiga({ n: "PATATE FRITTE", cat: "fritto", reparto: "cucina" }); if (forsePizza) dubbio(S.cur, "PATATINE: porzione o pizza?"); i += c.len; continue;
+            }
           }
           if (v.cat !== S.catPref) S.catPref = null;
           var nomeC = v.soloIng ? (v.pizza || v.n) : v.n;

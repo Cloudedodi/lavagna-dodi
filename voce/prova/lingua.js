@@ -17,7 +17,7 @@
 (function (root) {
   "use strict";
 
-  var VERSIONE = "lingua-dodi-7";
+  var VERSIONE = "lingua-dodi-8";
 
   // ---------- menu ----------
   // reparto: pizzeria | cucina | conto (non stampa). peso: quanto spesso si ordina (serve all'orecchio).
@@ -166,7 +166,7 @@
   ];
 
   var FRITTI = [
-    { n: "PATATE FRITTE", d: ["patate fritte", "patatine fritte", "~patate"], peso: 8, f: true },
+    { n: "PATATE FRITTE", d: ["patate fritte", "patatine fritte", "~patate", "^patatina", "^patatina fritta"], peso: 8, f: true },
     { n: "NUGGETS", d: ["nuggets", "nuggets di pollo", "nugget"], peso: 3 },
     { n: "MOZZARELLINE FRITTE", d: ["mozzarelline fritte", "mozzarelline"], peso: 2, f: true },
     { n: "ANELLI DI CIPOLLA", d: ["anelli di cipolla", "~anelli cipolla", "~anelli di pollo", "~anelli pollo", "~anelli"], peso: 2 },
@@ -1017,6 +1017,12 @@
       "mettine due", "mettine tre", "fanne tre", "fammene due", "me ne metti due", "la cambio con", "la diavola la cambio con", "non la voglio la diavola", "non voglio più la", "falla marinara", "invece della", "al posto della", "due coche in bottiglia", "due coche grandi", "una coca in bottiglia"
     ].forEach(function (c12) { out.push(c12); });
     ["da bere", "quante", "volevo dire", "la stessa cosa", "per mio marito", "per mia moglie", "per i bambini"].forEach(function (c12) { volte(2, c12); });
+
+    // 13. la patatina, che è la porzione e non la pizza (29/12/2026)
+    ["una patatina", "e una patatina", "anche una patatina", "vorrei una patatina", "una margherita e una patatina", "un dodi burger e una patatina", "una patatina e una coca", "una patatina grande", "una patatina fritta",
+      "una porzione di patatine", "due porzioni di patatine", "una pizza patatine", "una pizza con le patatine", "la porzione", "la pizza", "la pizza o la porzione", "la porzione o la pizza", "patatine fritte la porzione", "le patatine fritte"
+    ].forEach(function (c13) { out.push(c13); });
+    volte(2, "una patatina");
 
     out.push("[unk]");
     return out.map(function (f) { return f.replace(/\s+/g, " ").trim(); }).filter(Boolean);
