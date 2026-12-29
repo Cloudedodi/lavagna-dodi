@@ -411,7 +411,7 @@
     se(!opz.motore && !w.Vosk, "voce/motore/vosk.js?v=7");
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=14");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=16");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=17");
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
   function nuovoRiconoscitore(m, o) {
@@ -811,11 +811,12 @@
     var k, l = [], m = -140, a = -140, s = null, L0 = nastro.liv.length ? nastro.liv[0].s : 0;
     for (k = Math.max(0, Math.floor((q.s * HZ - L0) / PEZZETTO)); k < nastro.liv.length && nastro.liv[k].s < q.e * HZ; k++) l.push(nastro.liv[k].l);
     q.liv = l.length ? quantile(l, 0.75) - (alzato || 0) : -120;                        // com'era all'uscita del microfono, senza il volume aggiunto qui
-    if (l.length && q.c >= 0.9 && q.e - q.s > 0.15) imparaVolume(q.liv);
     var tt = nastro.timbri, lo = 0, hi = tt.length;
     while (lo < hi) { var mid = (lo + hi) >> 1; if (tt[mid].t < q.s - 0.03) lo = mid + 1; else hi = mid; }
     for (k = lo; k < tt.length && tt[k].t < q.e + 0.03; k++) { if (tt[k].m > m) m = tt[k].m; if (tt[k].a > a) a = tt[k].a; if (tt[k].s != null && (s == null || tt[k].s > s)) s = tt[k].s; }
     q.m = m; q.a = a; q.sopraA = a - quantile(fondo.a, 0.1); q.sopraM = m - quantile(fondo.m, 0.1); q.hs = s;
+    // solo voci vere: un rumore preso per una parola («strie» a -81 dB, visto sulla cassa) non deve far alzare il volume
+    if (l.length && q.c >= 0.9 && q.e - q.s > 0.15 && q.liv > -72 && q.sopraM >= 14) imparaVolume(q.liv);
   }
   // di una frase: "telefono" se gli alti mancano, "vicino" se ci sono, "" se è troppo corta o troppo debole per dirlo
   function timbroDi(pp) {

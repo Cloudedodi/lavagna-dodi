@@ -716,6 +716,8 @@
     tok = tok.filter(function (w, k) { return !(UNO[w] && UNO[tok[k + 1]]); });
     // «venti cotta»: è «ben cotta» sentito male
     tok = tok.map(function (w, k) { return w === "venti" && /^cott[aeio]$/.test(tok[k + 1] || "") ? "ben" : w; });
+    // «una poca formaggi», «una bock formaggi», «una coca stagioni»: era «quattro» (sentito così sulla cassa il 29/12/2026, tre volte su cinque)
+    tok = tok.map(function (w, k) { return /^(poca|poco|bock|coca|quanta|quanto|quarto|quarta)$/.test(w) && /^(formaggi|stagioni)$/.test(tok[k + 1] || "") && NUM[tok[k - 1]] != null ? "quattro" : w; });
     if (!opz.tok && !opz.grezzo) tok = raddrizza(porzioneOPizza(tok));
     // quante volte un pezzo è ridetto uguale subito dopo («due margherite | due margherite | una diavola | una diavola»): da due in su è la ragazza che ripete ogni cosa
     var ripete = opz.ripete || 0;
