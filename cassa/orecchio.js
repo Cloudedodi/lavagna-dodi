@@ -85,18 +85,59 @@
   }
 
   // Tutto quello che segue è UN ascolto. Coi due lati del microfono ce ne sono due, che non si toccano: uno per il telefono e uno per il banco.
-  // Il motore che toglie il rumore: uno solo, anche con due ascolti (ognuno ha il suo stato)
-  var cassetta = null;
+  // Il motore che toglie il rumore: uno solo, anche con due ascolti (ognuno ha il suo stato). Gira in un lavoratore a parte, cioè su un altro processore:
+  // sulla cassa costa un quarto di processore per ogni ascolto, e la schermata deve restare libera. Questa funzione viene copiata dentro il lavoratore:
+  // non può usare niente di quello che sta fuori. Nelle prove senza browser gira qui, uguale.
+  function motorePulitore() {
+    var U = null, mem = null, st = {}, PASSO = 256;
+    function via(id) { var q = st[id]; if (!q) return; delete st[id]; try { U.g(q.s); U.f(q.i); U.f(q.o); } catch (e) {} }
+    return {
+      apri: function (byte) {
+        return WebAssembly.instantiate(byte, { a: { a: function () { throw new Error("gtcrn"); }, b: function (n) { try { mem.grow(Math.max(1, Math.ceil((n - mem.buffer.byteLength) / 65536))); return 1; } catch (e) { return 0; } } } }).then(function (w) { U = w.instance.exports; mem = U.c; U.d(); });
+      },
+      // resta: quanto suono com'era si rimette dentro, per l'orecchio e per cercare le pause
+      nuovo: function (id, resta, restaPause) { via(id); var q = { s: U.e(), i: U.k(4 * PASSO), o: U.k(4 * PASSO), p: new Float32Array(PASSO), r: resta, rp: restaPause }; if (!q.s || !q.i || !q.o) throw new Error("memoria"); st[id] = q; },
+      via: via,
+      // x: campioni a 16.000, a multipli di 256. Torna y (per l'orecchio) e z (per le pause), un passo dopo
+      fai: function (id, x) {
+        var q = st[id], y = new Float32Array(x.length), z = new Float32Array(x.length), k, i, v, c;
+        for (k = 0; k + PASSO <= x.length; k += PASSO) {
+          c = x.subarray(k, k + PASSO); new Float32Array(mem.buffer, q.i, PASSO).set(c); U.i(q.s, q.i, q.o); v = new Float32Array(mem.buffer, q.o, PASSO);
+          for (i = 0; i < PASSO; i++) { y[k + i] = (1 - q.r) * v[i] + q.r * q.p[i]; z[k + i] = (1 - q.rp) * v[i] + q.rp * q.p[i]; }
+          q.p.set(c);
+        }
+        return { y: y, z: z };
+      },
+      // quanto ci mette: secondi di lavoro per ogni secondo di suono. I primi giri sono lenti perché il browser lo sta ancora preparando: si tiene il migliore
+      prova: function (adesso) {
+        var t0 = adesso(), t, k, meglio = 9, q; this.nuovo("prova", 0, 0); q = st.prova;
+        do { t = adesso(); for (k = 0; k < 31; k++) U.i(q.s, q.i, q.o); meglio = Math.min(meglio, (adesso() - t) / 496); } while (adesso() - t0 < 1200 || (meglio > 0.3 && adesso() - t0 < 3000));
+        via("prova"); return meglio;
+      }
+    };
+  }
+  var pulitore = null;
   function caricaPulitore(byte, indirizzo) {
-    if (cassetta) return cassetta;
-    cassetta = Promise.resolve(byte || root.fetch(indirizzo("voce/motore/gtcrn.wasm?v=1")).then(function (r) { if (!r.ok) throw new Error("gtcrn " + r.status); return r.arrayBuffer(); })).then(function (b) {
-      var mem = null;
-      return root.WebAssembly.instantiate(b, { a: { a: function () { throw new Error("gtcrn"); }, b: function (n) { try { mem.grow(Math.max(1, Math.ceil((n - mem.buffer.byteLength) / 65536))); return 1; } catch (e) { return 0; } } } }).then(function (w) {
-        var U = w.instance.exports; mem = U.c; U.d(); return { U: U, mem: mem };
+    if (pulitore) return pulitore;
+    pulitore = Promise.resolve(byte || root.fetch(indirizzo("voce/motore/gtcrn.wasm?v=1")).then(function (r) { if (!r.ok) throw new Error("gtcrn " + r.status); return r.arrayBuffer(); })).then(function (b) {
+      if (byte || !root.Worker) { var M = motorePulitore(); return M.apri(b).then(function () { return { costo: 0, nuovo: M.nuovo, via: M.via, dai: function (id, x, fatto) { var r = M.fai(id, x); fatto(x, r.y, r.z, 0); } }; }); }
+      return new Promise(function (ok, no) {
+        var codice = "var M=(" + motorePulitore.toString() + ")(),ora=function(){return performance.now()};onmessage=function(e){var m=e.data,r,t;try{if(m.che==='apri'){M.apri(m.byte).then(function(){postMessage({che:'pronto',costo:M.prova(ora)})}).catch(function(x){postMessage({che:'no',testo:String(x&&x.message||x)})})}else if(m.che==='nuovo')M.nuovo(m.id,m.r,m.rp);else if(m.che==='via')M.via(m.id);else if(m.che==='dai'){t=ora();r=M.fai(m.id,m.x);postMessage({che:'ecco',id:m.id,n:m.n,x:m.x,y:r.y,z:r.z,ms:ora()-t},[m.x.buffer,r.y.buffer,r.z.buffer])}}catch(x){postMessage({che:'no',id:m.id,testo:String(x&&x.message||x)})}};";
+        var W = new root.Worker(root.URL.createObjectURL(new root.Blob([codice], { type: "text/javascript" }))), chi = {}, n = 0, aperto = false, guardia = setTimeout(function () { rotto("non risponde"); }, 20000);
+        function rotto(t) { clearTimeout(guardia); pulitore = null; try { W.terminate(); } catch (e) {} var c = chi; chi = {}; if (!aperto) no(new Error(t)); else Object.keys(c).forEach(function (k) { c[k].rotto(t); }); }
+        W.onerror = function (e) { rotto(String((e && e.message) || "errore")); };
+        W.onmessage = function (e) {
+          var m = e.data, q;
+          if (m.che === "no") return rotto(m.testo);
+          if (m.che === "pronto") { clearTimeout(guardia); aperto = true; return ok({ costo: m.costo, nuovo: function (id, r, rp, seRotto) { chi[id] = { rotto: seRotto, coda: [] }; W.postMessage({ che: "nuovo", id: id, r: r, rp: rp }); }, via: function (id) { delete chi[id]; W.postMessage({ che: "via", id: id }); },
+            dai: function (id, x, fatto) { if (!chi[id]) return; chi[id].coda.push(fatto); W.postMessage({ che: "dai", id: id, n: ++n, x: x }, [x.buffer]); } }); }
+          q = chi[m.id]; if (q && q.coda.length) q.coda.shift()(m.x, m.y, m.z, m.ms);
+        };
+        W.postMessage({ che: "apri", byte: b }, [b]);
       });
     });
-    cassetta.catch(function () { cassetta = null; });
-    return cassetta;
+    pulitore.catch(function () { pulitore = null; });
+    return pulitore;
   }
   function creaAscolto(secondo) {
   var VERSIONE = "orecchio-2";
@@ -689,46 +730,43 @@
     resto = tutto.slice(usati); restoPos = pos - usati;
     return out;
   }
-  var mucchio = new Float32Array(BLOCCO), pulito = new Float32Array(BLOCCO), pause = new Float32Array(BLOCCO), nMucchio = 0;
-  function aBlocchi(x) {
-    var i = 0;
-    while (i < x.length) {
-      var n = Math.min(BLOCCO - nMucchio, x.length - i, pul ? PASSO - nMucchio % PASSO : BLOCCO);
-      mucchio.set(x.subarray(i, i + n), nMucchio); nMucchio += n; i += n;
-      if (pul && nMucchio % PASSO === 0) pulisciPasso(nMucchio - PASSO);
-      if (nMucchio === BLOCCO) { var crudo = new Float32Array(mucchio); nMucchio = 0; suAudio(pul ? new Float32Array(pulito) : crudo, crudo, pul ? pause : crudo); }
-    }
-  }
-
   // ---------- il rumore del locale: si toglie prima di dare il suono all'orecchio ----------
   // Una rete piccola (GTCRN, licenza MIT, di Xiaobin Rong; voce/motore/gtcrn.wasm viene da @sapphi-red/web-noise-suppressor) tiene la voce e abbassa cappa,
-  // forno e ventole. Provata il 28/12 con una voce vera e il rumore di una cappa: i numeri sono in LEGGIMI.md. Lavora a passi di 256 campioni e
-  // rende il suono un passo dopo. Si rimettono dentro tre decimi del suono com'era: il fondo resta uguale e le pause si trovano (0,3 è il meglio fra 0 e 0,5). Se non parte, o se
-  // l'apparecchio è troppo lento, l'orecchio ascolta il suono com'è.
+  // forno e ventole. Provata il 28/12 con una voce vera e il rumore di una cappa: i numeri sono in LEGGIMI.md. Lavora a passi di 256 campioni e rende il suono
+  // un passo dopo. Si rimette dentro un po' del suono com'era: il fondo resta uguale e le pause si trovano. Se non parte, se si ferma o se l'apparecchio è
+  // troppo lento, l'orecchio ascolta il suono com'è.
+  var mucchio = new Float32Array(BLOCCO), pulito = new Float32Array(BLOCCO), pause = new Float32Array(BLOCCO), nMucchio = 0;
   var PASSO = 256, pul = null, RESTA = 0.3, RESTA_PAUSE = 0.2;
-  function pulisciPasso(k) {
-    var t = orologio(), v = new Float32Array(pul.mem.buffer, pul.entra, PASSO), i;
-    v.set(mucchio.subarray(k, k + PASSO));
-    try { pul.U.i(pul.stato, pul.entra, pul.esce); } catch (e) { infoOrecchio.pulizia = "si è fermata: " + String((e && e.message) || e).slice(0, 80); pul = null; pulito.set(mucchio); pause.set(mucchio); return; }
-    v = new Float32Array(pul.mem.buffer, pul.esce, PASSO);
-    for (i = 0; i < PASSO; i++) { pulito[k + i] = (1 - RESTA) * v[i] + RESTA * pul.prima[i]; pause[k + i] = (1 - RESTA_PAUSE) * v[i] + RESTA_PAUSE * pul.prima[i]; pul.prima[i] = mucchio[k + i]; }
-    pul.ms += orologio() - t; pul.passi++;
+  function aBlocchi(x) {
+    var P = pul, tot, n, b, a;
+    if (!P) { impila(x, x, x); return; }
+    tot = P.nAvanzo + x.length; n = tot - tot % PASSO;
+    if (!n) { P.avanzo.set(x, P.nAvanzo); P.nAvanzo = tot; return; }
+    b = new Float32Array(n); b.set(P.avanzo.subarray(0, P.nAvanzo)); a = n - P.nAvanzo; b.set(x.subarray(0, a), P.nAvanzo);
+    P.avanzo.set(x.subarray(a)); P.nAvanzo = x.length - a;
+    if (!P.fuori) P.da = orologio();
+    P.fuori++;
+    P.motore.dai(P.id, b, function (crudo, y, z, ms) { if (pul !== P) return; P.fuori--; P.da = orologio(); P.ms += ms; P.passi += crudo.length / PASSO; if (nastro) impila(crudo, y, z); });
   }
+  function impila(crudo, x, y) {
+    var i = 0, n, c;
+    while (i < crudo.length) {
+      n = Math.min(BLOCCO - nMucchio, crudo.length - i);
+      mucchio.set(crudo.subarray(i, i + n), nMucchio); pulito.set(x.subarray(i, i + n), nMucchio); pause.set(y.subarray(i, i + n), nMucchio); nMucchio += n; i += n;
+      if (nMucchio === BLOCCO) { c = new Float32Array(mucchio); nMucchio = 0; suAudio(new Float32Array(pulito), c, pause); if (!nastro) return; }
+    }
+  }
+  function senzaPulizia(perche) { if (!pul) return; var P = pul; pul = null; infoOrecchio.pulizia = "si è fermata: " + String(perche).slice(0, 80); try { P.motore.via(P.id); } catch (e) {} }
   function accendiPulitore() {
     pul = null; if (opz.pulisci === false || !root.WebAssembly) return Promise.resolve();
     if (opz.resta != null) RESTA = opz.resta;
     if (opz.restaPause != null) RESTA_PAUSE = opz.restaPause;
-    return caricaPulitore(opz.gtcrn, indirizzo).then(function (c) {
-      var U = c.U, p = { U: U, mem: c.mem, stato: U.e(), entra: U.k(4 * PASSO), esce: U.k(4 * PASSO), prima: new Float32Array(PASSO), ms: 0, passi: 0 }, k, t;
-      if (!p.stato || !p.entra || !p.esce) throw new Error("memoria");
-      // quanto ci mette qui? Mezzo secondo di suono per volta: i primi giri sono lenti perché il browser lo sta ancora preparando, si tiene il migliore
-      if (!opz.senzaMicrofono) {
-        var inizio = orologio(), meglio = 9;
-        do { t = orologio(); for (k = 0; k < 31; k++) U.i(p.stato, p.entra, p.esce); meglio = Math.min(meglio, (orologio() - t) / 496); } while (orologio() - inizio < 1200 || (meglio > 0.3 && orologio() - inizio < 3000));
-        infoOrecchio.pulizia = arr(meglio, 2);
-        if (meglio > 0.45) { U.g(p.stato); infoOrecchio.pulizia = "troppo lenta: " + arr(meglio, 2); return; }
-      }
-      pul = p;
+    return caricaPulitore(opz.gtcrn, indirizzo).then(function (m) {
+      if (!acceso) return;
+      infoOrecchio.pulizia = arr(m.costo, 2);
+      if (m.costo > (opz.lati ? 0.45 : 0.8)) { infoOrecchio.pulizia = "troppo lenta: " + arr(m.costo, 2); return; }
+      var P = { motore: m, id: nuovoId(), avanzo: new Float32Array(PASSO), nAvanzo: 0, fuori: 0, da: 0, ms: 0, passi: 0 };
+      m.nuovo(P.id, RESTA, RESTA_PAUSE, function (t) { if (pul === P) senzaPulizia(t); }); pul = P;
     }).catch(function (e) { infoOrecchio.pulizia = "non parte: " + String((e && e.message) || e).slice(0, 80); });
   }
   function dalMicrofono(x, hz) { if (!nastro) return; timbro(x, hz); aBlocchi(a16k(x, hz)); }
@@ -1228,6 +1266,7 @@
   // Una volta al secondo: il microfono sente? l'orecchio risponde? Se no lo dice, e ci riprova da solo finché non va.
   function sorveglia() {
     if (!acceso) return;
+    if (pul && pul.fuori > 4 && orologio() - pul.da > 3000) senzaPulizia("non risponde");
     var ora = orologio(), nascosta = doc && doc.visibilityState === "hidden";
     if (!opz.senzaMicrofono && mic && !mic.cambio) {
       if (ctx && ctx.state === "suspended") { dillo(false, "Tocca lo schermo per ricominciare ad ascoltare.", "la pagina aspettava un tocco"); if (ctx.resume) ctx.resume(); return; }
@@ -1355,7 +1394,7 @@
       M.ingressi().then(function (lista) { var usb = !!M.usb(lista); if (!mic || (usb === mic.usb && mic.sicuro && flusso && flusso.getAudioTracks()[0] && flusso.getAudioTracks()[0].readyState === "live" && mic.zittoDa == null)) return; if (!usb && mic.usb) mic.caduto = "il cavo del microfono si è staccato"; riapriMicrofono(orologio()); });
     }, 700);
   }
-  function azzeraAscolto() { nastro = nuovoNastro(); rumore = -60; storia = []; ord = chiuso = attesa = ritiro = null; parole = []; senza = []; precedente = null; visto = -1; ultimoCampione = 0; nMucchio = 0; resto = new Float32Array(0); restoPos = 0; }
+  function azzeraAscolto() { nastro = nuovoNastro(); rumore = -60; storia = []; ord = chiuso = attesa = ritiro = null; parole = []; senza = []; precedente = null; visto = -1; ultimoCampione = 0; nMucchio = 0; if (pul) pul.nAvanzo = 0; resto = new Float32Array(0); restoPos = 0; }
   function spegni() {
     if (!acceso) return;
     if (ord) chiudi("tasto", "spento");
@@ -1364,7 +1403,7 @@
     if (doc) doc.removeEventListener("visibilitychange", sorveglia);
     try { root.navigator.mediaDevices.removeEventListener("devicechange", cambiatoIngresso); } catch (e) {}
     mic = null; stacca(); nastro = null;
-    if (pul) { try { pul.U.g(pul.stato); pul.U.f(pul.entra); pul.U.f(pul.esce); } catch (e) {} pul = null; }
+    if (pul) { try { pul.motore.via(pul.id); } catch (e) {} pul = null; }
     modelli.forEach(function (m) { try { m.terminate(); } catch (e) {} }); modelli = []; orecchi = [];
     ultimoStato = null; dillo(false, "Spento", "spento");
   }
