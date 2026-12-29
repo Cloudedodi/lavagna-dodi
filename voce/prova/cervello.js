@@ -1933,7 +1933,9 @@
         var lei = SEGNA_LEI[tok[prima.da - 1]] || SEGNA_LEI[tok[prima.da - 2]];                               // «ok, aggiungo una diavola»: parla lei
         var ripeto9 = S.dettoRipeto != null && prima.seg >= S.dettoRipeto && prima.seg <= S.dettoRipeto + 1;   // «ripeto: una margherita»
         var sicuro = aperto || ripeto9 || (k >= 1 && !u && lei) || (k >= 3 && u <= 1) || (k === 2 && u <= 1 && (apre || detta || dopo)) ||
-          (k === 1 && !u && ((apre && (forte || detta || dopo)) || (detta && forte && uguali && !chiedeLui(un)))) || (k === 1 && u === 1 && apre && detta && forte);
+          (k === 1 && !u && ((apre && (forte || detta || dopo)) || (detta && forte && uguali && !chiedeLui(un)))) || (k === 1 && u === 1 && apre && detta && forte) ||
+          // l'ora c'era già, e questa frase ridice tutto quello che si era scritto più qualcos'altro: «una vecchia modena | per le nove e mezza | una vecchia modena e una nord padana»
+          (detta && !aperto && u && u <= 2 && k === tutte.length && !libere.length && prima.seg > tutte[tutte.length - 1].seg && !chiedeLui(un));
         if (!sicuro) continue;
         diverse.forEach(function (c) {
           if (c[1].quanteNonDette || !c[1].qtaDetta0) { S.segni.push({ riga: c[1], n: c[0].qta0 }); return; }                  // «margherite e una marinara | allora tre margherite…»: erano tre
