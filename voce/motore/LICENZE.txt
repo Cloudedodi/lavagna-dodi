@@ -18,6 +18,14 @@ modello-it-022a.tar.gz
   perché l'orecchio usa solo le frasi del menu) e aggiunto graph/words.txt (l'elenco delle parole, preso da Gr.fst).
   Gli altri file sono quelli originali, senza modifiche.
 
+voce/prova/comuni.js
+  Le parole italiane più comuni, senza nomi di persona, ricavate il 29/12/2026 da wordfreq 3.1.1 di Robyn Speer (https://github.com/rspeer/wordfreq),
+  dati con licenza Creative Commons Attribuzione - Condividi allo stesso modo 4.0 (CC BY-SA 4.0). SCELTE E RIDOTTE per Dodi voce: anche comuni.js ha quella licenza.
+
+L'orecchio grande (non sta qui: se lo scarica l'app «Cassa Dodi», dalla versione 9)
+  Modello «Parakeet TDT 0.6B Ultra» di Moondream, ricavato da «Parakeet TDT 0.6B v3» di NVIDIA, licenza Creative Commons Attribuzione 4.0 (CC BY 4.0),
+  nella versione a 8 bit preparata dal progetto sherpa-onnx (https://github.com/k2-fsa/sherpa-onnx), che è anche il programma che lo fa girare: licenza Apache 2.0.
+
 Di seguito: le note (NOTICE) di vosk-browser e il testo della licenza Apache 2.0.
 
 ================================================================================

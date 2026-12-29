@@ -1,0 +1,247 @@
+/* DALL'ORECCHIO GRANDE AL MENÙ.  window.DodiVicino
+   L'orecchio grande (nell'app, vedi cassa/orecchio.js) scrive in italiano libero: capisce le chiacchiere, ma i nomi delle pizze non li sa e li scrive come suonano: «modana»,
+   «putanesca», «una matrice», «pellotto e un quarto». Qui diventano le parole che conosce il cervello. Le parole che esistono davvero restano come sono, così una chiacchiera non diventa una pizza.
+
+     DodiVicino.parole(risposta) -> { parole: [{ w, s, e, c, pausa, domanda, nome, trovata }], straniera }
+         risposta: { p: [pezzi di parola], s: [quando comincia ognuno], d: [quanto dura] } com'è scritta dall'app, coi secondi dall'inizio della frase
+     DodiVicino.testo("Una vecchia Modana.") -> "una vecchia modena"
+
+   Come: si prova a leggere ogni pezzo di frase come una voce del menù che suona simile, e di tutta la frase si tiene la lettura che costa meno. Una parola che in italiano non esiste costa,
+   una comune no; dopo «una», «due»… ci si aspetta un prodotto, e lì costa anche quella comune. Prove: prove/vicino.test.js. */
+(function (radice) {
+  "use strict";
+  var NODO = typeof module !== "undefined" && module.exports, L = radice && radice.DodiLingua, COM = radice && radice.DodiComuni;
+  if (NODO && !L) L = require(process.env.LINGUA || "./lingua.js"); if (NODO && !COM) COM = require(process.env.COMUNI || "./comuni.js");
+  var VERSIONE = "vicino-2";
+
+  // ---------- come suona ----------
+  function suono(t) {
+    return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "").replace(/ph/g, "f").replace(/th/g, "t").replace(/w/g, "v").replace(/[yj]/g, "i").replace(/x/g, "s").replace(/qu/g, "ku")
+      .replace(/q/g, "k").replace(/ck/g, "k").replace(/sc(?=[ei])/g, "S").replace(/gn/g, "N").replace(/gli/g, "Li").replace(/ch/g, "k").replace(/gh/g, "g").replace(/c(?=[ei])/g, "C").replace(/g(?=[ei])/g, "G").replace(/c/g, "k").replace(/h/g, "").replace(/(.)\1+/g, "$1");
+  }
+  // quanto si confondono due suoni: 0 = lo stesso, 1 = non c'entrano
+  var CP = {};
+  ("ao.45 ae.4 ei.35 ou.35 ai.6 au.6 eo.6 eu.7 io.7 iu.6 pb.35 td.35 kg.35 fv.35 sz.35 CG.35 bv.35 pv.55 bf.6 pf.5 mn.3 lr.4 ln.5 nr.6 Ll.3 Nn.3 Ss.4 SC.4 zC.5 zt.6 sC.6 dn.6 dl.6 dr.6 mb.6 mp.6 mv.6 gv.6 kt.6 pt.65 bd.6 gd.6 pk.65 Gz.5 Gs.7 fs.7 ft.7").split(" ")
+    .forEach(function (x) { var v = Number("0" + x.slice(2)); CP[x[0] + x[1]] = v; CP[x[1] + x[0]] = v; });
+  function manca(c) { return "aeiou".indexOf(c) >= 0 ? 0.5 : /[rnlm]/.test(c) ? 0.6 : 0.85; }
+  function distanza(a, b, basta) {
+    var n = a.length, m = b.length, p = [0], q, i, j, c, meno;
+    for (j = 1; j <= m; j++) p[j] = p[j - 1] + manca(b[j - 1]);
+    for (i = 1; i <= n; i++) {
+      q = [p[0] + manca(a[i - 1])]; meno = q[0];
+      for (j = 1; j <= m; j++) { c = a[i - 1] === b[j - 1] ? 0 : CP[a[i - 1] + b[j - 1]] || 1; q[j] = Math.min(p[j - 1] + c, p[j] + manca(a[i - 1]), q[j - 1] + manca(b[j - 1])); if (q[j] < meno) meno = q[j]; }
+      if (meno > basta) return 99; p = q;
+    }
+    return p[m];
+  }
+
+  // ---------- le parole che si sanno ----------
+  var MENU = [], VOCE = {}, PLURALI = {}, NOTE = {}, DENTRO = {}, GIA = {}, PIU = 1, COMUNI = {}, pronto = false;
+  var NUM = /^(un|uno|una|un'|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|tredici|quattordici|quindici|sedici|diciassette|diciotto|diciannove|venti|ventuno|ventidue|ventitre|venticinque|trenta|trentacinque|quaranta|quarantacinque|cinquanta|cinquantacinque|mezzo|mezza|mezzi|paio)$/;
+  var LEGA = /^(e|ed|o|con|senza|per|a|ad|al|alla|alle|ai|le|la|il|lo|i|gli|l'|di|da|dal|dalle|in|nel|nella|su|sul|poi|anche|più|piu|no|sì|si|ok|okay|allora|nome|ciao|grazie|ore|quarto|meno|mi|me|ti|te|ci|vi|che|ora|verso|del|della|dei|delle|è|ho|ha|c'è|non|se|ma|tra|fra)$/;
+  var SERVIZIO = /^(vorrei|volevo|voglio|vorremmo|ordinare|ordine|ordini|perfetto|perfetta|dopo|bene|benissimo|va|facciamo|faccio|fammi|riesco|riesce|servono|serve|pizze|pizza|panino|panini|solo|sola|stasera|possibile|tavolo|prenotare|persone|persona|asporto|quanti|quante|quanto|altro|altra|altri|altre|uguale|basta|così|cosi|bere|dimmi|dica|dici|dice|dai|dammi|scusa|scusi|scusate|secondo|attimo|guardo|sono|fai|fa|prima|sera|buona|buonasera|buongiorno|buone|pure|chi|quello|quella|quelle|quelli|questo|questa|mezz'ora|porzione|porzioni|menu|menù|aspetta|anzi|togli|metti|mettimi|mettiamo|aggiungi|aggiunta|taglia|tagliata|tagliate|cotta|cotte|normale|normali|classica|telefono|numero|lattina|bottiglia|naturale|frizzante|limone|pesca|posto|via|portare|passo|vengo|veniamo|arrivo|pronto|pronta|pronte|sempre|insieme|invece|dentro|sopra|fuori|parte|cognome|euro|resto|carta|contanti|arrivederci|perché|quando|dove|come|cosa|qui|lì|là|adesso|subito|presto|tardi)$/;
+  // come si dicono, quando si scrivono in un altro modo
+  var SI_DICE = [["wurstel", "viustel"], ["wurstel", "bustel"], ["wurstel", "biustel"], ["wurstel", "vustel"], ["wurstel", "biustole"], ["wurstel", "fiustel"], ["patatine fritte", "patata fritta"], ["patatine fritte", "patatina fritta"], ["mozzarelline fritte", "mozzarellina fritta"],
+    ["mozzarelline fritte", "mozzarella fritta"], ["verdure grigliate", "verdura grigliata"], ["verdure grigliate", "verdure alla griglia"], ["cheddar", "ceddar"], ["cheddar", "cedar"], ["bacon", "beicon"], ["ketchup", "checiap"], ["philadelphia", "filadelfia"], ["bud", "bad"], ["bud", "bat"], ["bud", "buzz"],
+    ["speck", "spec"], ["alette di pollo", "alette"], ["nuggets", "nagghetz"], ["nuggets", "naghets"], ["tonno", "tonne"], ["nord padana", "nostra tara"], ["nord padana", "nostra dara"], ["nord padana", "nor padara"]];
+  // frasi che non sono prodotti ma che servono intere
+  var FRASI = ["dimmi pure", "buonasera", "pizzeria dodi", "pizza da dodi", "dodi", "mezzo metro", "mezzi metri", "acqua frizzante", "acqua naturale", "il prima possibile", "da asporto", "da portare via", "mi dici il nome", "a nome", "solo panino", "con patatine"];
+  var STORTE = [["verdura grigliata", "verdure grigliate"], ["verdura grigliate", "verdure grigliate"], ["patata fritta", "patatine fritte"], ["patatina fritta", "patatine fritte"], ["mozzarellina fritta", "mozzarelline fritte"], ["buona sera", "buonasera"], ["d'odi", "dodi"], ["d'oddi", "dodi"], ["doddi", "dodi"], ["dody", "dodi"],
+    ["una per due grigliate", "una verdure grigliate"], ["mezzometro", "mezzo metro"], ["tonni", "tonno"], ["mezzo mezzo", "mezzo metro"], ["mezzomese", "mezzo metro"], ["mezzomezzo", "mezzo metro"], ["mezzo mestro", "mezzo metro"], ["mezzo mettro", "mezzo metro"], ["sensa", "senza"], ["sentza", "senza"], ["senz'", "senza"], ["una e cinque stagioni", "una cinque stagioni"], ["una e quattro stagioni", "una quattro stagioni"], ["hamburger redolo", "burgerredolo"], ["burger redolo", "burgerredolo"], ["okay", "ok"], ["occhei", "ok"]];
+  function prepara() {
+    if (pronto) return; pronto = true; if (!L && radice) L = radice.DodiLingua; if (!COM && radice) COM = radice.DodiComuni;
+    function metti(t, detto, v) { var k = suono(detto || t); if (GIA[k + "|" + t]) return; GIA[k + "|" + t] = 1; MENU.push({ t: t, k: k, v: v, e: / e /.test(t) }); }
+    function nota(t) { NOTE[t] = 1; var p = t.split(" "); if (p.length > PIU) PIU = p.length; p.forEach(function (w) { DENTRO[w] = 1; }); }
+    L.VOCI.forEach(function (v) { v.forme.forEach(function (f) { metti(f.t, null, 1); nota(f.t); VOCE[f.t] = 1; if (f.plurale && !v.forme.some(function (y) { return !y.plurale && y.t === f.t; })) PLURALI[f.t] = 1; }); });
+    SI_DICE.forEach(function (x) { if (NOTE[x[0]]) metti(x[0], x[1], 1); });
+    FRASI.forEach(function (t) { metti(t, null, 0); nota(t); });
+    (COM || []).forEach(function (f, k) { f.split(" ").forEach(function (w) { COMUNI[w] = [5, 4.2, 3.5][k]; }); });
+  }
+
+  // ---------- numeri e ore ----------
+  var UNITA = ["zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "undici", "dodici", "tredici", "quattordici", "quindici", "sedici", "diciassette", "diciotto", "diciannove"], DECINE = { 2: "venti", 3: "trenta", 4: "quaranta", 5: "cinquanta", 6: "sessanta", 7: "settanta", 8: "ottanta", 9: "novanta" };
+  function lettere(n) { if (n < 20) return UNITA[n]; if (n > 99) return String(n); var d = DECINE[Math.floor(n / 10)], u = n % 10; return u === 0 ? d : (u === 1 || u === 8 ? d.slice(0, -1) : d) + UNITA[u]; }
+  function piana(t) {
+    return t.toLowerCase().normalize("NFC").replace(/<unk>/g, " ").replace(/[’`´]/g, "'").replace(/\b1\/2\b/g, " mezzo ").replace(/€/g, " euro ")
+      .replace(/(\d{1,2})[:.](\d{2})(?!\d)/g, function (m, a, b) { return +a < 25 ? " " + lettere(+a) + (b === "00" ? "" : " e " + lettere(+b)) + " " : m; }).replace(/\b(alle|le|per|verso) ((?:1\d|2[0-3]|[1-9])[0-5]\d)\b(?! *(?:euro|numero))/g, function (m, q, n) { var h = Math.floor(+n / 100), z = +n % 100; return q + " " + lettere(h) + (z ? " e " + lettere(z) : ""); }).replace(/\b(\d{1,2})-1 quarto/g, function (m, a) { return lettere(+a) + " meno un quarto"; }).replace(/\b(\d{1,2})-(\d{1,2})\b/g, function (m, a, b) { return lettere(+a) + (/^(5|05|10|20|25)$/.test(b) ? " meno " : " e ") + lettere(+b); })
+      .replace(/\b\d{1,2}\b/g, function (m) { return lettere(+m); }).replace(/([.,!?;:…¿¡]|\s-\s)+/g, " | ").replace(/[«»"“”()]/g, " ").replace(/-/g, " ").replace(/\s+/g, " ").trim().replace(/^(\| )+|( \|)+$/g, "").replace(/(\| )+/g, "| ");
+  }
+  // le ore storpiate: «pellotto e un quarto», «tre dotto è un quarto», «quelle otto», «m9»; e «a nove Rossi», che è «a nome»: per l'ora si dice «alle»
+  function ore(t) {
+    return (" " + t.replace(/' /g, "'") + " ").replace(/ ottomin[oi] /g, " otto meno ").replace(/ (sette|otto|nove|dieci|undici) (?:mino|mina|minu|mena|menu|mene|min|menno) (un quarto|quarto|dieci|cinque|venti)(?= )/g, " $1 meno $2").replace(/ per luna(?= (?:e|meno|\|)| $)/g, " per l'una").replace(/ (?:ho|ha|oh|a) (sol[oa]|solamente|soltanto)(?= (?:il )?(?:panino|panini|burger))/g, " o $1").replace(/ (e|è|meno) (?:a )?un (?:quattro|quarzo|quadro|quarta)(?= )/g, " $1 un quarto")
+      // «per le 12, 30», «sette e il quarantacinque», «diciannove le quarantacinque»
+      .replace(/ (le|alle|verso) (sei|sette|otto|nove|dieci|undici|dodici|diciotto|diciannove|venti|ventuno) (?:\||e il|e i|e le|le) (cinque|dieci|quindici|venti|venticinque|trenta|trentacinque|quaranta|quarantacinque|cinquanta|cinquantacinque)(?= (?:\||a nome|grazie|va bene)| $)/g, " $1 $2 e $3")
+      .replace(/ (?:per |pe |pel |alle |verso )?(?:l'|d'|quell'|dell'|all')otto(?= (?:\| )?(?:e|è|che|meno|in) )/g, " per le otto")
+      // qualunque cosa finisca in «otto» prima di «e un quarto» è l'ora; se davanti c'è già «le» va bene com'è, e «due cotto e mezza» è un'altra cosa
+      .replace(/( (?:per|pel|pe|tre|un|il|lo|quelle|quel|re))? (\S{0,10}?)otto(?= (?:\| )?(?:e|è|ed|che|meno|in|minuti|me) (?:in |il )?(?:un |uno )?(?:quarto|quinto|mezza ))/g, function (m, a, pezzo, dove, tutto) {
+        var prima = a ? a.trim() : tutto.slice(0, dove).split(" ").pop();
+        if (/^(dici|vent|quarant|cinquant|sessant)$/.test(pezzo) || (!pezzo && /^(le|alle|dalle|delle|sulle)$/.test(prima)) || (/^c$/.test(pezzo) && /^(un|una|due|tre|quattro|cinque|con|più|il)$/.test(prima))) return m;
+        return /^(le|alle|dalle|delle|sulle)$/.test(prima) && !a ? " otto" : " per le otto";
+      })
+      .replace(/otto (?:minuti|me in|meno in|men|me|meno in|in) un quarto/g, "otto meno un quarto")
+      // «prende nove e mezza», «perle nove e mezza»
+      .replace(/ (?:prende|prendi|pende|perle|perde|per de|per lei|parle|perla) (sette|otto|nove|dieci)(?= (?:\| )?(?:e|meno|\|) | $)/g, " per le $1").replace(/ ottime in un quarto/g, " otto meno un quarto").replace(/otto (?:quattro|uno quarto|uno|un quarto)(?= )/g, "otto meno un quarto")
+      .replace(/ (sette|otto|nove|dieci|undici) (?:\| )?(?:è|che|e il|ed il|che il|e) (?:un |uno |il )?(quarto|quinto|mezza|mezzo)(?= )/g, function (m, a, q) { return " " + a + " e " + (/^qu/.test(q) ? "un quarto" : "mezza"); }).replace(/ (sette|nove|dieci|undici) meno (?:in )?(?:un )?quarto/g, " $1 meno un quarto")
+      .replace(/ (?:quelle|tra le|re le|per re|tre le|pelle) (sette|otto|nove|dieci)(?= e | meno )/g, " per le $1").replace(/ m(sette|otto|nove|dieci)(?= e | meno )/g, " per le $1").replace(/ (?:lue|rue) /g, " due ").replace(/ a (?:nove|nuove|nomi) (?!e |meno |\|)/g, " a nome ").replace(/ anome /g, " a nome ").replace(/ (?:per le ){2,}/g, " per le ")
+      .replace(/ (?:cotta|corta|quota|quotta|quatta|quarta|quarto|quatto|cotto|quattra|parte|carta|quattro)(?: a| di| dei| e| ai)? formaggi(?= )/g, " quattro formaggi").replace(/ (?:(?:al|nor|nord|mar|non|nel|la nostra|nostra|le|il) )?(?:\S*padana|\S*padane)(?= )/g, " nord padana").replace(/ (una|due|tre) (?:quattro|quarto|quotto|quotta)(?= \|| $| e | per | con | senza )/g, " $1 cotto").replace(/ (due|tre|quattro|cinque|sei) (?:cazzo|cazze|fatto|gatto|coatto|cozzo|coto)(?= \|| $| e | per | con | senza )/g, " $1 cotto").replace(/\s+/g, " ").trim();
+  }
+
+  // ---------- la lettura che costa meno ----------
+  var MEM = {}, quantiMem = 0;
+  function simili(span) {
+    var k = suono(span), r = MEM[k]; if (r) return r; r = [];
+    if (k.length >= 3) MENU.forEach(function (m) { var l = Math.max(k.length, m.k.length), d; if (Math.abs(k.length - m.k.length) > l * 0.4) return; d = distanza(k, m.k, l * 0.3) / l; if (d <= 0.3) r.push({ m: m, d: d }); });
+    r.sort(function (a, b) { return a.d - b.d || b.m.t.length - a.m.t.length; }); if (++quantiMem > 4000) { MEM = {}; quantiMem = 0; } return (MEM[k] = r.slice(0, 4));
+  }
+  // L'AIUTO DELL'ORECCHIO PICCOLO. Lui sa solo le parole del menù: nelle chiacchiere sbaglia sempre, ma dove il grande ha scritto una parola che non esiste («una conocla») o fuori posto («due fatto»)
+  // spesso il nome giusto l'ha preso lui. Qui: le voci del menù che ha sentito, coi tempi. Prove del 29/12/2026: su 41 ordini nel vivavoce brutto ne sbagliavano 13 l'uno e 13 l'altro, ma insieme solo 7.
+  function vociDi(l) {
+    var o = [], i, j, n, t, a, x; l = (l || []).filter(function (q) { return q && q.w && !q.finta; });
+    for (i = 0; i < l.length; i++) for (n = Math.min(PIU, l.length - i); n >= 1; n--) {
+      a = l.slice(i, i + n); t = a.map(function (q) { return q.w; }).join(" ").replace(/ü/g, "u").replace(/^un'/, ""); if (!VOCE[t]) continue;
+      for (x = 0, j = 0; j < n; j++) x += a[j].c == null ? 1 : a[j].c; o.push({ t: t, k: suono(t), s: a[0].s, e: a[n - 1].e, c: x / n, numero: i ? l[i - 1].w : "" }); i += n - 1; break;
+    }
+    return o.filter(function (v) { return v.c >= 0.5 && v.k.length >= 3; });
+  }
+  // dopo «una», «due»… queste non sono mai un prodotto sentito male
+  var ALTRO = /^(cos[ae]|attimin[oi]|attim[oi]|moment[oi]|secondi|minut[oi]|minutin[oi]|or[ae]|orett[ae]|mezz'?ora|giorn[oi]|settiman[ae]|mes[ei]|ann[oi]|volt[ae]|person[ae]|uomo|uomini|donn[ae]|bambin[oaie]|ragazz[oaie]|amic[oaihe]+|figli[oa]?|signor[aei]?|famigli[ae]|domand[ae]|informazion[ei]|cortesi[ae]|favor[ei]|piacer[ei]|ordin[ei]|ordinazion[ei]|prenotazion[ei]|tavol[oi]|post[oi]|macchin[ae]|numer[oi]|telefon[oi]|telefonat[ae]|chiamat[ae]|vi[ae]|pian[oi]|port[ae]|casa|case|chiesa|scuola|parol[ae]|man[oi]|problem[ai]|error[ei]|euro|sold[oi]|cont[oi]|scontrin[oi]|fattur[ae]|scont[oi]|offert[ae]|pezz[oi]|pezzettin[oi]|part[ei]|metà|cart[ae]|carton[ei]|scatol[ae]|borsa|borse|sacchett[oi]|piatt[oi]|bicchier[ei]|bottigli[ae]|tovagliol[oi]|forchett[ae]|coltell[oi]|cos'altro|po'|poco|paio|sol[oa]|unic[oa]|altr[oaie]|stess[oa]|second[oa]|prim[oa]|bell[oa]|buon[oa]|grand[ei]|piccol[oaei]+|normal[ei]|maxi|dopp[oi]a?|taglia|tagliat[ae]|serat[ae]|sera|sere|mattin[ae]|pomeriggi[oi]?|nott[ei]|cen[ae]|pranz[oi]|fest[ae]|compleann[oi]|gent[ei]|fil[ae]|idea|idee|mail|messaggi[oi]?|vocal[ei]|fot[oi]|foglio|penna|lista|menù|menu)$/;
+  function saputa(w) { return NUM.test(w) || LEGA.test(w) || SERVIZIO.test(w) || !!NOTE[w] || (/^un'./.test(w) && (saputa(w.slice(3)) || !!DENTRO[w.slice(3)])); }
+  // finisce come un verbo o un avverbio: esiste, anche se è rara («capirei» non sono capperi)
+  var ITALIANA = /..(erei|irei|eresti|iresti|erebbe|irebbe|eremmo|assi|essi|ando|endo|iamo|mente|zione|zioni|issim[oaei])$/;
+  function tenerla(w, posto) { if (saputa(w)) return 0; if (DENTRO[w]) return 0.12; var z = COMUNI[w] || (ITALIANA.test(w) ? 3.5 : 0); return posto ? (z >= 5 ? 0.42 : z ? 0.44 : 0.5) : z >= 5 ? 0.1 : z >= 4.2 ? 0.2 : z ? 0.28 : 0.42; }
+  function drizza(fr) { var g = " " + fr + " "; STORTE.forEach(function (x) { g = g.split(" " + x[0] + " ").join(" " + x[1] + " "); }); return g.trim(); }
+  // tempi: [{ s, e }] di ogni parola di fr, già drizzata; voci: quello che ha sentito l'orecchio piccolo (vociDi)
+  function leggiFrase(fr, tempi, voci) {
+    var w, n, c, da, i, l, o = []; w = drizza(fr).split(" ").filter(Boolean); if (!tempi || tempi.length !== w.length || !voci || !voci.length) voci = null; n = w.length; c = [0]; da = []; for (i = 1; i <= n; i++) c[i] = 1e9;
+    function prova(a, costo, che) { if (costo < c[a]) { c[a] = costo; da[a] = che; } }
+    for (i = 0; i < n; i++) {
+      var prima = i ? w[i - 1] : "", nome = prima === "nome", posto = /^(un|una|uno|un'|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|con|senza)$/.test(prima) && !/^(un|una|uno)$/.test(w[i]);
+      prova(i + 1, c[i] + (nome ? 0 : tenerla(w[i], posto)), { i: i, t: w[i] });
+      for (l = Math.min(PIU, n - i); l >= 2; l--) { var sp0 = w.slice(i, i + l).join(" "); if (NOTE[sp0]) prova(i + l, c[i] - 0.01 * (l - 1), { i: i, t: sp0 }); }
+      if (nome) continue;
+      if (prima === "sei") posto = false;      // «quando sei pronta»: quasi sempre è il verbo
+      for (l = 1; l <= Math.min(5, n - i); l++) {
+        var s = w.slice(i, i + l), sp = s.join(" ");
+        if (voci && l <= 4) aiuta(i, l, s, posto, prima);
+        if (NOTE[sp] || (NUM.test(s[0]) && !/^quart[oa]/.test(s[0])) || LEGA.test(s[l - 1]) || /^(e|ed|o|con|senza)$/.test(s[0]) || (l === 1 && saputa(w[i]))) continue;
+        if (s.some(function (x, k) { return k && /^(un|una|uno|due|tre|quattro|cinque|con|senza|per)$/.test(x) || k && /^un'/.test(x); })) continue;
+        var articolo = /^un'./.test(s[0]) ? "un'" : ""; if (articolo) sp = sp.slice(3);
+        var ponte = s.slice(1, -1).some(function (x) { return /^(e|ed|o|è)$/.test(x); }), dopo = w[i + l] || "", attacca = NOTE[dopo] && !LEGA.test(dopo) && !NUM.test(dopo) && !SERVIZIO.test(dopo) ? 0.1 : 0;
+        simili(sp).forEach(function (x) {
+          var m = x.m, d = x.d; if ((ponte && !m.e) || (m.k.length <= 4 && d > (posto ? 0.2 : 0.12)) || (m.k.length <= 3 && d > 0.13) || (!m.v && d > 0.2)) return;
+          // dove il piccolo ha sentito chiaro un'altra cosa del menù, un nome ricostruito a orecchio vale meno
+          var contro = voci && d > 0.1 && m.v && voci.some(function (v) { return v.t !== m.t && v.c >= 0.85 && Math.min(tempi[i + l - 1].e, v.e) - Math.max(tempi[i].s, v.s) > 0.5 * (v.e - v.s) && v.t.indexOf(m.t) < 0 && m.t.indexOf(v.t) < 0; }) ? 0.1 + 0.5 * d : 0;
+          // …e dove hanno sentito tutti e due la stessa, vale di più («lui boscaiolo», e il piccolo: «due boscaiola»)
+          var insieme = voci && m.v && d <= (posto ? 0.3 : 0.15) && voci.some(function (v) { return v.t === m.t && Math.min(tempi[i + l - 1].e, v.e) - Math.max(tempi[i].s, v.s) > 0.3 * (v.e - v.s); }) ? 0.12 : 0;
+          prova(i + l, c[i] - insieme + contro + 0.06 + 2.2 * d * Math.min(1, m.k.length / 7 + 0.25) + (d <= 0.12 ? -0.03 : 0.02) * (l - 1) + (LEGA.test(s[0]) ? 0.08 : 0) - (posto && m.v ? 0.05 : 0) + (m.v ? attacca : 0), { i: i, t: articolo + m.t, d: d, era: sp });
+        });
+      }
+    }
+    // questo pezzo potrebbe essere la voce che il piccolo ha sentito nello stesso momento?
+    function aiuta(i, l, s, posto, prima) {
+      var S = tempi[i].s, E = tempi[i + l - 1].e, k, d, x, ignote = 0;
+      var coda = l > 1 && DENTRO[s[l - 1]] ? s[l - 1] : "";
+      if (s.some(function (y) { return NUM.test(y) || /^(con|senza|per|alle|ore|nome|ciao|grazie|sì|no|ok)$/.test(y) || (SERVIZIO.test(y) && !VOCE[y]); }) || LEGA.test(s[l - 1])) return;
+      s.forEach(function (y) { if (!saputa(y) && !DENTRO[y] && !COMUNI[y] && !ITALIANA.test(y)) ignote++; });
+      if (!ignote && !coda && (!posto || prima === "con" || prima === "senza" || l > 3 || s.some(function (y) { return ALTRO.test(y) || NOTE[y]; }))) return;
+      voci.forEach(function (v) {
+        if (Math.min(E, v.e) - Math.max(S, v.s) < 0.5 * Math.min(E - S, v.e - v.s) || Math.abs(S - v.s) > 0.5 || Math.abs(E - v.e) > 0.5) return;
+        // «il maggiore noci», e il piccolo lì ha sentito «zola e noci»: la fine è la stessa, il pezzo davanti non è una parola di passaggio
+        var gemella = coda && v.t.split(" ").length > 1 && v.t.split(" ").pop() === coda && !s.slice(0, -1).some(function (y) { return (" " + v.t + " ").indexOf(" " + y + " ") >= 0 ? false : y.length < 4 && !/^(e|è)$/.test(y) || LEGA.test(y) && !/^(e|è)$/.test(y) || ALTRO.test(y) || VOCE[y]; }) && s[0].length >= 4;
+        if (!ignote && coda && !gemella) return;
+        k = suono(s.join("")); d = distanza(k, v.k, 99) / Math.max(1, k.length, v.k.length); if (d > (gemella ? 0.75 : ignote ? 0.62 : 0.5)) return;
+        x = gemella ? 0.03 + 0.08 * d : 0.05 + 0.72 * d + (v.c < 0.8 ? 0.06 : 0) + 0.04 * (l - 1); prova(i + l, c[i] + x, { i: i, t: v.t, d: Math.min(0.2, d * 0.4), era: s.join(" "), aiuto: true });
+      });
+    }
+    for (i = n; i > 0; i = da[i].i) o.unshift(da[i]);
+    return dueDavanti(o);      // [{ t: parole, d: quanto era diversa, era }]
+  }
+  // «Clodi, buonasera»: la virgola in mezzo al saluto non è una pausa
+  function attacca(t) { return t.replace(/(^|\| )(\S+(?: \S+)?) \| (buonasera|buona sera)(?= |$)/g, function (m, a, x, b) { var u = x.split(" ").pop(); return somiglia(u, "dodi") <= 0.36 ? a + x + " " + b : m; }); }
+  // «tue margherite», «fur boscaiole»: davanti a un prodotto al plurale è «due»
+  function dueDavanti(l) {
+    for (var h = 1; h + 1 < l.length; h++) if (/^(sento|sente|senti|senta|cento|sanza|sensa|sette|senzo)$/.test(l[h].t) && VOCE[l[h - 1].t] && VOCE[l[h + 1].t] && (l[h].t !== "sette" || !PLURALI[l[h + 1].t] && !/e$/.test(l[h + 1].t))) l[h] = { i: l[h].i, t: "senza", d: 0.12, era: l[h].t };
+    for (var j = 0; j + 2 < l.length; j++) if (/^(tu|du|due)$/.test(l[j].t) && l[j + 1].t === "e" && PLURALI[l[j + 2].t]) { l[j] = { i: l[j].i, t: "due", d: 0.1, era: "tu e" }; l.splice(j + 1, 1); }
+    // «Clodi, buonasera», «godi buonasera»: è il nome del locale
+    for (j = 0; j + 1 < l.length; j++) if (l[j + 1].t === "buonasera" && !NOTE[l[j].t] && !LEGA.test(l[j].t) && l[j].t.indexOf(" ") < 0 && somiglia(l[j].t, "dodi") <= 0.36) l[j] = { i: l[j].i, t: "dodi", d: 0.1, era: l[j].t };
+    for (var k = 0; k + 1 < l.length; k++) if (/^(tue|sue|fue|fur|bue|lue|rue|que|duè|dui|tui|tu e)$/.test(l[k].t) && PLURALI[l[k + 1].t]) l[k] = { i: l[k].i, t: "due", d: 0.1, era: l[k].t }; return l;
+  }
+  function somiglia(a, b) { a = suono(a); b = suono(b); return distanza(a, b, 99) / Math.max(1, a.length, b.length); }
+  function testo(t, spia) { prepara(); return attacca(ore(piana(t))).split(" | ").map(function (fr) { return leggiFrase(fr).map(function (x) { if (spia && x.era) spia.push(x.era + " → " + x.t + " (" + x.d.toFixed(2) + ")"); return x.t; }).join(" "); }).join(" | "); }
+
+  // ---------- coi tempi ----------
+  function parole(r, piccolo) {
+    prepara(); var voci = vociDi(piccolo), g = [], k, t, straniera = false;
+    // 1. dai pezzi di parola alle parole scritte
+    for (k = 0; k < r.p.length; k++) {
+      t = String(r.p[k]).replace(/\u2581/g, " "); if (/[\u0370-\u1fff\u3040-\u9fff]/.test(t)) straniera = true; var a = r.s[k], b = a + Math.max(0.04, Math.min(0.32, r.d && r.d[k] || 0.08));
+      if (/^[.:]$/.test(t) && g.length && /\d$/.test(g[g.length - 1].x) && /^\d/.test(String(r.p[k + 1] || ""))) { g[g.length - 1].x += t; continue; }      // «7» «.» «45»
+      if (/^\s*[.,!?;:…]+$/.test(t)) { if (g.length) { g[g.length - 1].pausa = true; if (/\?/.test(t)) g[g.length - 1].domanda = true; } continue; }
+      if (/^\s/.test(t) || !g.length) g.push({ x: t.trim(), s: a, e: b, inizio: !g.length || !!g[g.length - 1].pausa }); else { g[g.length - 1].x += t; g[g.length - 1].e = b; }
+      if (/[.,!?;:…]$/.test(t) && !/\d[.:]$/.test(g[g.length - 1].x)) g[g.length - 1].pausa = true;
+    }
+    g = g.filter(function (q) { return q.x; }); if (!g.length) return { parole: [], straniera: straniera };
+    // 2. ogni parola scritta com'è, in minuscolo e coi numeri in lettere: può diventarne più d'una («7.45»)
+    var v = [], frasi = [[]];
+    g.forEach(function (q) {
+      var p = piana(q.x).split(" ").filter(function (y) { return y && y !== "|"; }), z = /^[A-ZÀÈÉÌÒÙ]/.test(q.x) && !q.inizio;
+      p.forEach(function (y, j) { var o = { w: y, s: q.s + (q.e - q.s) * j / p.length, e: q.s + (q.e - q.s) * (j + 1) / p.length, nome: z }; v.push(o); frasi[frasi.length - 1].push(o); }); if (q.pausa) { if (p.length) { v[v.length - 1].pausa = true; if (q.domanda) v[v.length - 1].domanda = true; } frasi.push([]); }
+    });
+    if (!v.length) return { parole: [], straniera: straniera };
+    // 3. la frase riletta col menù, e i tempi rimessi a posto: le parole rimaste uguali fanno da paletti, le altre si spartiscono lo spazio in mezzo
+    var nuove = [], dopo = attacca(ore(v.map(function (o) { return o.w + (o.pausa ? " |" : ""); }).join(" ").replace(/( \|)+$/, ""))).split(" | "), sconosciute = 0, tutte = 0;
+    var grezze = [], posti = []; if (voci.length) { dopo.forEach(function (fr) { posti.push(grezze.length); if (fr && fr !== "|") drizza(fr).split(" ").forEach(function (w) { if (w) grezze.push({ w: w }); }); }); paletti(v, grezze); }
+    dopo.forEach(function (fr, quale) {
+      if (!fr || fr === "|") return;
+      var l = leggiFrase(fr, voci.length ? grezze.slice(posti[quale], posti[quale + 1] == null ? grezze.length : posti[quale + 1]) : null, voci); l.forEach(function (x) { x.t.split(" ").forEach(function (w) { tutte++; if (!x.era && !saputa(w) && !DENTRO[w] && !COMUNI[w]) sconosciute++; nuove.push({ w: w, c: x.era ? Math.max(0.62, Math.round((0.95 - 1.5 * x.d) * 100) / 100) : 0.95, trovata: !!x.era, aiuto: !!x.aiuto }); }); });
+      if (nuove.length) nuove[nuove.length - 1].pausa = true;
+    });
+    paletti(v, nuove); if (voci.length || (piccolo || []).length) nuove = daiNumeri(nuove, piccolo || []); if (tutte >= 3 && sconosciute / tutte > 0.55) straniera = true;
+    return { parole: nuove, straniera: straniera };
+  }
+  // I numeri e le ore il piccolo li sa bene (ha solo quelli e il menù). Due casi soli: davanti a un prodotto il grande ha scritto una parolina che somiglia a un numero («lui boscaiola») e lì il piccolo ha
+  // sentito «due»; al posto dell'ora ha scritto qualcosa che non è un'ora («quelle essenze mezza», «farcito diciannove e mezza») e lì il piccolo ha sentito «per le sette e mezza»
+  var PAROLINA = /^(lui|bue|tue|sue|fue|rue|lue|qui|vi|gli|duo|dui|do|dove|re|te|ne|tra|fra|ci|un|una|uno|il|la|le|lo|i|che|chi|poi|puoi|noi|voi|suoi|tuoi|quattra|chiatto|cinqua)$/, ORARIO = /^(una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|diciotto|diciannove|venti|ventuno|ventidue)$/;
+  function daiNumeri(n, p) {
+    p = p.filter(function (q) { return q && q.w && !q.finta; });
+    n.forEach(function (q, k) {
+      var d = n[k + 1]; if (!d || !PAROLINA.test(q.w) || q.pausa || !DENTRO[d.w] || LEGA.test(d.w) || NUM.test(d.w) || (NUM.test(q.w) && PLURALI[d.w] == null)) return;
+      p.forEach(function (x, j) { if (NUM.test(x.w) && !/^(un|una|uno|mezz.)$/.test(x.w) && (x.c == null || x.c >= 0.6) && Math.abs(x.s - q.s) < 0.5 && p[j + 1] && p[j + 1].w === d.w) { q.w = x.w; q.trovata = q.aiuto = true; q.c = 0.72; } });
+    });
+    for (var j = 0; j + 2 < p.length; j++) {
+      if (!((p[j].w === "per" || p[j].w === "verso") && (p[j + 1].w === "le" || p[j + 1].w === "l'") && ORARIO.test(p[j + 2].w)) && !(p[j].w === "alle" && ORARIO.test(p[j + 1].w))) continue;
+      var f = p[j].w === "alle" ? j + 1 : j + 2, somma = 0, m; if (p[f + 1] && /^(e|meno)$/.test(p[f + 1].w) && p[f + 2] && (NUM.test(p[f + 2].w) || p[f + 2].w === "mezza")) { f += 2; if (p[f].w === "un" && p[f + 1] && p[f + 1].w === "quarto") f++; } else if (p[f + 1] && /^(mezza|trenta)$/.test(p[f + 1].w)) f++;
+      for (m = j; m <= f; m++) somma += p[m].c == null ? 1 : p[m].c; if (somma / (f - j + 1) < 0.85) { j = f; continue; }
+      var da = -1, a = -1; n.forEach(function (q, k) { var x = (q.s + q.e) / 2; if (x > p[j].s - 0.12 && x < p[f].e + 0.12) { if (da < 0) da = k; a = k; } });
+      if (da < 0) { j = f; continue; }
+      while (da < a && (VOCE[n[da].w] || DENTRO[n[da].w]) && !NUM.test(n[da].w) && !LEGA.test(n[da].w) && n[da].w !== "cotto") da++;      // la coda del prodotto di prima
+      var qui = n.slice(da, a + 1).map(function (q) { return q.w; }), sua = " " + (da ? n[da - 1].w + " " : "") + qui.join(" ") + " ";
+      if (!/ (?:per le|alle|verso le|dalle|le|per l'|all'|ore) ?(?:una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|diciotto|diciannove|venti|ventuno|ventidue|un'ora)/.test(sua) && qui.some(function (w) { return /^(mezza|mezzo|quarto|trenta)$/.test(w) || ORARIO.test(w) || (f - j >= 4 && !saputa(w) && !DENTRO[w] && !COMUNI[w]); })
+        && !qui.some(function (w) { return VOCE[w] && !NUM.test(w) && !(w === "cotto" && p[f - 2].w === "otto" || w === "cotto" && /quarto$/.test(qui[qui.length - 1])); })) {
+        var nuovo = p.slice(j, f + 1).map(function (q) { return { w: q.w, s: q.s, e: q.e, c: 0.8, trovata: true, aiuto: true }; }); nuovo[nuovo.length - 1].pausa = n[a].pausa; n = n.slice(0, da).concat(nuovo, n.slice(a + 1));
+      }
+      j = f;
+    }
+    return n;
+  }
+  // stessa parola nello stesso ordine: la più lunga fila in comune (sono poche decine di parole)
+  function paletti(v, n) {
+    var a = v.length, b = n.length, T = [], i, j, segni = [];
+    for (i = 0; i <= a; i++) { T[i] = []; for (j = 0; j <= b; j++) T[i][j] = i && j ? (v[i - 1].w === n[j - 1].w ? T[i - 1][j - 1] + 1 : Math.max(T[i - 1][j], T[i][j - 1])) : 0; }
+    for (i = a, j = b; i && j;) { if (v[i - 1].w === n[j - 1].w && T[i][j] === T[i - 1][j - 1] + 1) { segni.unshift([i - 1, j - 1]); i--; j--; } else if (T[i - 1][j] >= T[i][j - 1]) i--; else j--; }
+    segni.push([a, b]); var pv = 0, pn = 0;
+    segni.forEach(function (g) {
+      var q = g[1] - pn, m = g[0] - pv, k, da, fino, tot, x;
+      if (q > 0) {      // le nuove fra due paletti prendono il tempo delle vecchie fra gli stessi paletti (se non ce n'erano, il buco in mezzo)
+        da = m > 0 ? v[pv].s : pv ? v[pv - 1].e : v[0].s; fino = m > 0 ? v[g[0] - 1].e : g[0] < a ? v[g[0]].s : v[a - 1].e; if (!(fino > da)) fino = da + 0.02 * q;
+        for (tot = 0, k = pn; k < g[1]; k++) tot += n[k].w.length; for (x = 0, k = pn; k < g[1]; k++) { n[k].s = da + (fino - da) * x / tot; x += n[k].w.length; n[k].e = da + (fino - da) * x / tot; if (m > 0 && v.slice(pv, g[0]).some(function (y) { return y.nome; }) && !n[k].trovata) n[k].nome = true; }
+      }
+      if (g[0] < a) { var y = v[g[0]], z = n[g[1]]; z.s = y.s; z.e = y.e; if (y.nome) z.nome = true; if (y.domanda) z.domanda = true; }
+      pv = g[0] + 1; pn = g[1] + 1;
+    });
+  }
+
+  var A = { VERSIONE: VERSIONE, testo: testo, parole: parole, suono: suono, distanza: somiglia, piana: piana, nota: function (w) { prepara(); return saputa(w) || !!DENTRO[w]; }, comune: function (w) { prepara(); return COMUNI[w] || 0; } };
+  if (radice) radice.DodiVicino = A;
+  if (NODO) module.exports = A;
+})(typeof window !== "undefined" ? window : typeof self !== "undefined" ? self : null);

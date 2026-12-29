@@ -89,6 +89,31 @@
   // La manopola del volume del microfono si gira anche solo sfiorandola: il 29/12/2026 alle 10:16 è finita a zero e la voce è passata da -45 a -66 dB. Con la cappa
   // accesa, a -57 dB, gli ordini giusti scendono da 37 a 26 su 41. Le parole sentite bene dicono quanto è forte la voce com'esce dal microfono: il suono si alza finché
   // la voce non arriva a -34 dB, dove l'orecchio lavora meglio. Vale per tutti e due i lati, si ricorda da un'accensione all'altra, non abbassa mai.
+  // =====================================================================================================================
+  // 0c. L'ORECCHIO GRANDE (solo dentro l'app «Cassa Dodi», dalla versione 9: window.DodiGrande)
+  // Quello piccolo conosce solo le parole del menù e della ragazza: le chiacchiere le storpia in pizze («mi dici il nome» -> «spinaci nome»). Quello grande scrive in italiano libero, e nelle prove
+  // del 29/12/2026 col vivavoce ne ha presi giusti 219 su 246 contro 175; prodotti inventati nelle frasi di servizio: 4 su 864 contro 53. Però pesa, e ci mette un paio di secondi a frase.
+  // Quindi: il piccolo sente sempre, apre gli ordini e fa vedere subito il testo; le frasi di un ordine aperto le rilegge il grande, e valgono le sue. Se manca, è spento, lento o cade,
+  // si va avanti col piccolo come prima. Le parole libere le riporta al menù voce/prova/vicino.js. Il suono va all'app in memoria, e lì resta il tempo di capirlo.
+  // =====================================================================================================================
+  var GRANDE = { stato: null, attese: {}, n: 0, conti: { chieste: 0, tornate: 0, prese: 0, vuote: 0, straniere: 0, perse: 0, sec: 0, ms: 0, piuLenta: 0, soste: 0 }, esiti: [], fermoFino: 0 }, COPERTI = {}, quantiCoperti = 0;
+  function grandePronto() {
+    var G = root.DodiGrande; if (!G || !G.senti || !root.DodiVicino) return false;
+    if (!GRANDE.stato) { try { GRANDE.stato = JSON.parse(G.chiediStato ? G.chiediStato() : G.stato()); } catch (e) { GRANDE.stato = { fase: "?" }; } }
+    return GRANDE.stato.fase === "acceso";
+  }
+  root.DodiForte = {
+    _stato: function (s) { GRANDE.stato = s || { fase: "?" }; if (GRANDE.stato.fase !== "acceso") for (var id in GRANDE.attese) { var q = GRANDE.attese[id]; delete GRANDE.attese[id]; q({ errore: GRANDE.stato.fase }); } },
+    _detto: function (r) { var q = r && GRANDE.attese[r.id]; if (!q) return; delete GRANDE.attese[r.id]; q(r); }
+  };
+  function chiediGrande(x, fn) {
+    var n = x.length, b = new Uint8Array(2 * n), t = "", i, v, id = "f" + (++GRANDE.n);
+    for (i = 0; i < n; i++) { v = Math.max(-32768, Math.min(32767, Math.round(x[i] * 32768))); b[2 * i] = v & 255; b[2 * i + 1] = (v >> 8) & 255; }
+    for (i = 0; i < b.length; i += 8192) t += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    GRANDE.attese[id] = fn; try { if (root.DodiGrande.senti(id, root.btoa(t))) { GRANDE.conti.chieste++; return id; } } catch (e) {}
+    delete GRANDE.attese[id]; return null;
+  }
+
   var VOLUME = { vuole: 0, voci: [], letto: false, scritto: 0 }, VOCE_GIUSTA = -34, ALZA_MAX = 26;
   function volumeMemoria(v) { try { if (v === undefined) { var m = root.localStorage.getItem("dodi-volume"); return m === null ? 8 : Number(m) || 0; } root.localStorage.setItem("dodi-volume", String(v)); } catch (e) { return 0; } }
   function imparaVolume(l) {                                                          // l: quanto era forte una parola, com'è uscita dal microfono
@@ -461,7 +486,9 @@
     }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=16");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=22");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=23");
+    // l'orecchio grande c'è solo nell'app nuova; se questi due non arrivano si va avanti col piccolo
+    if (w.DodiGrande && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=1"); }).catch(function () {}); });
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
   function nuovoRiconoscitore(m, o) {
@@ -584,11 +611,11 @@
     return { lista: [], aperto: null, chiusure: [], arrivati: 0, ultimaVoce: -1e9, fineUltimo: 0, cand: -1, audio: [], liv: [], ultimaFine: -1, giri: 0, n: 0, forzati: 0,
       scaldo: null, daScaldare: true, tagliaOra: 0, ultimaTenuta: null, ultimoOrecchio: null, entrati: 0, timbri: [], ore: [] };
   }
-  function audioTra(a, b) {
+  function audioTra(a, b, crudo) {
     var out = new Float32Array(Math.max(0, b - a));
     for (var k = 0; k < nastro.audio.length; k++) {
       var bl = nastro.audio[k], da = Math.max(a, bl.da), fino = Math.min(b, bl.da + bl.x.length);
-      if (fino > da) out.set(bl.x.subarray(da - bl.da, fino - bl.da), da - a);
+      if (fino > da) out.set((crudo && bl.c || bl.x).subarray(da - bl.da, fino - bl.da), da - a);
     }
     return out;
   }
@@ -655,16 +682,17 @@
     // (con un orecchio solo il taglio a forza non accavalla l'audio: l'orecchio continua da dove era)
     P.b = b; P.vera = vera; P.fino = b + (vera || P.aAltro ? camp(P_DOPO) : 0);
     nastro.aperto = null; nastro.chiusure.push(P); nastro.fineUltimo = b;
+    if (ord || attesa || nastro.lista.some(function (Q) { return Q.forte && Q.forte.stato === "chiesto"; })) chiediForte(P);      // dentro un ordine non si aspetta che abbia finito quello piccolo
   }
   function puntoPiuBasso(da, a) {
     var meglio = null;
     for (var k = Math.max(0, nastro.liv.length - 420); k < nastro.liv.length; k++) { var q = nastro.liv[k]; if (q.s >= da && q.s < a && (!meglio || q.l < meglio.l)) meglio = q; }
     return meglio ? meglio.s : da;
   }
-  function suPezzi(x, lv) {
+  function suPezzi(x, lv, crudo) {
     var t0 = nastro.arrivati, TMIN = P_TMIN, TMAX = P_TMAX;
     if (orecchi.length === 1 || (nastro.aperto && tieneIlPasso(nastro.aperto.o))) { TMIN = U_TMIN; TMAX = U_TMAX; }
-    nastro.audio.push({ da: t0, x: x });
+    nastro.audio.push({ da: t0, x: x, c: crudo });
     while (nastro.audio.length > 80) nastro.audio.shift();           // circa 20 secondi, poi l'audio non c'è più
     nastro.arrivati = t0 + x.length;
     // La sala prima del servizio (29/12/2026, dalle 11:16): il fondo va su e giù e un pezzo non si chiudeva mai, l'orecchio ascoltava 60 secondi su 60 e restava indietro di 8;
@@ -728,8 +756,8 @@
   }
   // mette in fila le parole dei pezzi finiti, in ordine (le regole ai tagli sono quelle della prova comanda)
   function assembla() {
-    while (nastro.lista.length && nastro.lista[0].finito) {
-      var P = nastro.lista.shift(), primaTenuta = true, nuove = [];
+    while (nastro.lista.length && nastro.lista[0].finito && !aspettaForte(nastro.lista[0])) {
+      var P = nastro.lista.shift(), primaTenuta = true, nuove = [], giaDetto = nastro.ultimaFine, ultimaPrima = nastro.ultimaDetta;
       var limite = P.b / HZ + P_DOPO - P_MARGINE, inizio = (P.daAltro ? P.da : P.a) / HZ;
       if (P.senzaTempi && !P.parole.length) P.senzaTempi.split(" ").forEach(function (q, j) { P.parole.push({ s: P.a / HZ + 0.001 * j, e: P.a / HZ + 0.001 * j, w: q, c: 0.5, finta: true }); });
       P.parole.sort(function (a, b) { return a.s - b.s; });
@@ -743,8 +771,109 @@
         q.p = piana(q.w); nuove.push(q); nastro.ultimaTenuta = q; primaTenuta = false;
         if (q.e > nastro.ultimaFine) nastro.ultimaFine = q.e;
       }
-      suPezzoFinito(P, nuove);
+      suPezzoFinito(P, conForte(P, nuove, giaDetto, ultimaPrima));
     }
+  }
+  // ---------- le frasi rilette dall'orecchio grande (punto 0c) ----------
+  // Capisce molto meglio se sente anche quello che è stato detto prima: davanti a ogni frase gli si ridanno i sei secondi di prima, veri, e si tengono solo le parole nuove. Prove del 29/12/2026 nel vivavoce brutto:
+  // frase da sola 28 ordini giusti su 41, coi sei secondi 36, e con l'aiuto dell'orecchio piccolo (vicino.js) 37. Se la cassa è lenta se ne ridanno meno. Se prima c'è stato un silenzio lungo, a una frase corta si rimette
+  // davanti la fine dell'ultima cosa detta: da sola può sembrargli un'altra lingua («tre pugliesi» -> russo).
+  var F_BORDO = 0.3, F_PRIMA = 6, F_LAVORO = 1.9, F_DAVANTI = 4, F_CORTA = 3.5, F_VUOTO = 0.25, F_SCADE = 2500, F_PER_SEC = 1500, F_PER_PRIMA = 600;
+  function quantoPrima() { var v = Number(GRANDE.stato && GRANDE.stato.velocita) || 0.3, n = 0, id; for (id in GRANDE.attese) n++; return Math.max(2, Math.min(F_PRIMA, F_LAVORO / v) / (1 + 0.5 * n)); }      // con altre frasi in coda, di meno
+  function conGrande() { return opz.grande !== false && grandePronto() && !(orologio() < GRANDE.fermoFino); }
+  // Se la cassa è troppo occupata per lui (5 frasi in ritardo su 12) si mette da parte per dieci minuti: meglio quello piccolo subito che aspettare per niente
+  function comeAndata(bene) {
+    var E = GRANDE.esiti; E.push(bene ? 0 : 1); if (E.length > 12) E.shift(); if (!bene) GRANDE.conti.perse++;
+    if (E.length === 12 && E.reduce(function (a, b) { return a + b; }, 0) >= 5) { GRANDE.fermoFino = orologio() + 600000; GRANDE.esiti = []; GRANDE.conti.soste++; }
+  }
+  function chiediForte(P) {
+    if (P.forte || !conGrande() || P.b == null) return;
+    var f = P.forte = { stato: "chiesto", t: orologio() }, di = opz.forteDi ? opz.forteDi(P.a / HZ, P.b / HZ) : "mio";
+    f.scade = f.t + F_SCADE + F_PER_SEC * (P.b - P.a) / HZ;
+    if (di !== "mio") { f.stato = di; return; }                                       // "suo": con due lati la sente meglio l'altro, si prendono le sue parole. "no": è qualcuno di là, basta quello piccolo
+    chiediDavvero(P, f);
+  }
+  function chiediDavvero(P, f) {
+    var primo = nastro.audio.length ? nastro.audio[0].da : P.a, orlo = camp(P.vera ? F_BORDO : 0.05), da = Math.max(primo, P.a - (P.forzato ? camp(0.05) : camp(F_BORDO))), a = Math.min(nastro.arrivati, P.b + orlo), prima = quantoPrima(), d = nastro.davanti, salto, x, y;
+    if (a - da < HZ * 0.35) { f.stato = "no"; return; }
+    x = audioTra(da, a, true);
+    if (d && x.length < F_CORTA * HZ && da / HZ - d.t > prima - 1.5 && da / HZ - d.t < 30) { salto = d.x.length + camp(F_VUOTO); y = new Float32Array(salto + x.length); y.set(d.x, 0); y.set(x, salto); }
+    else { salto = da - Math.max(primo, da - camp(prima)); y = audioTra(da - salto, a, true); }
+    nastro.davanti = { x: x.slice(Math.max(0, x.length - F_DAVANTI * HZ)), t: a / HZ }; f.stato = "chiesto"; f.t = orologio(); f.scade = f.t + F_SCADE + F_PER_SEC * x.length / HZ + F_PER_PRIMA * salto / HZ;
+    var id = chiediGrande(y, function (r) {
+      if (!nastro || P.forte !== f || f.stato !== "chiesto") return;
+      var ms = orologio() - f.t, K = GRANDE.conti; K.tornate++; comeAndata(true); K.sec += y.length / HZ; K.ms += ms; if (ms > K.piuLenta) K.piuLenta = ms; f.ms = Math.round(ms);
+      f.stato = "tornato"; f.parole = r.errore || !r.p ? null : paroleForti(r, salto / HZ, da / HZ, P); if (opz.forteTornato) opz.forteTornato(P.a / HZ, P.b / HZ, f.parole); assembla();
+    });
+    if (!id) f.stato = "no";
+  }
+  function paroleForti(r, salto, da, P) {
+    var q = { p: [], s: [], d: [] }, k, g, v = 9;
+    // la coda di una parola cominciata prima («pu|re») non è una parola nuova
+    for (k = 0; k < r.p.length; k++) if (r.s[k] >= salto - 0.08 && (q.p.length || !salto || /^[\s\u2581]/.test(r.p[k]))) { q.p.push(r.p[k]); q.s.push(r.s[k] - salto + da); q.d.push(r.d ? r.d[k] : 0.08); }
+    g = root.DodiVicino.parole(q, P.parole); g.parole = g.parole.filter(function (y) { var m = (y.s + y.e) / 2; return P.vera || m < P.b / HZ + 0.1; });
+    // quello che non è menù, servizio o italiano comune può essere un cognome: nel diario va coperto. Lo stesso le maiuscole in mezzo alla frase, e quello che viene dopo «a nome»
+    g.parole.forEach(function (y) { y.p = piana(y.w); if (y.p === "nome" || y.p === "chiamo" || /^signor/.test(y.p)) v = 0; else v++; if (!root.DodiVicino.nota(y.w) && (y.nome || v <= 2 || !root.DodiVicino.comune(y.w))) { if (!COPERTI[y.p]) { if (++quantiCoperti > 800) { COPERTI = {}; quantiCoperti = 0; } COPERTI[y.p] = 1; } } });
+    return g;
+  }
+  // il pezzo più vecchio ha finito con quello piccolo: c'è ancora da aspettare quello grande?
+  function aspettaForte(P) {
+    if (!P.forte) { if (!conGrande() || !serveForte(P)) { P.forte = { stato: "no" }; return false; } chiediForte(P); }
+    var f = P.forte, ora = orologio(), r;
+    if (f.stato === "suo") {
+      r = opz.prestito(P.a / HZ, P.b / HZ);
+      if (r === "aspetta" && ora < f.scade) return true;
+      if (r === "aspetta" || r === "chiedi") { if (r === "chiedi") chiediDavvero(P, f); else { f.stato = "perso"; comeAndata(false); } }
+      else { f.parole = r; f.stato = "preso"; GRANDE.conti.prese++; }
+    }
+    if (f.stato !== "chiesto") return false;
+    if (ora < f.scade) return true;
+    f.stato = "perso"; comeAndata(false); return false;
+  }
+  // fuori da un ordine il grande non si scomoda, a meno che in questo pezzo non cominci: la frase della ragazza, o qualcuno che ordina
+  function serveForte(P) {
+    var pp = P.parole.map(function (q) { return { w: q.w, p: piana(q.w), c: q.c, s: q.s, e: q.e }; }), t = pp.length ? trovaFrase(pp, false) : null;
+    // «Dodi, buonasera» e basta: l'ordine si apre subito, senza aspettare. La sua voce serve da rincorsa per la frase dopo
+    if (t && t.frase.forte && pp.length - (t.a - t.da + 1) <= 1) { rincorsa(P); return false; }
+    return !!ord || !!attesa || (pp.length > 0 && (!!t || punti(pp) >= N.puntiDebole));
+  }
+  function rincorsa(P) { var a = Math.min(nastro.arrivati, P.b + camp(F_BORDO)), da = Math.max(nastro.audio.length ? nastro.audio[0].da : P.a, P.a - camp(F_BORDO), a - F_DAVANTI * HZ); if (a - da > HZ * 0.4) nastro.davanti = { x: audioTra(da, a, true), t: a / HZ }; }
+  function conForte(P, vosk, giaDetto, prima) { var l = scelte(P, vosk, giaDetto, prima); if (l.length) nastro.ultimaDetta = l[l.length - 1]; return l; }
+  function scelte(P, vosk, giaDetto, prima) {
+    var f = P.forte, g = f && f.parole, K = GRANDE.conti; if (!g) return vosk;
+    function piano(l) { l.forEach(function (q) { q.c = arr(q.c * 0.85, 2); }); return l; }
+    P.vosk = vosk.map(function (q) { return q.w; }).join(" ");
+    if (g.straniera) { K.straniere++; return piano(vosk.filter(function (q) { return q.c >= 0.7; })); }                       // non ha capito: quello piccolo vale, ma meno
+    g.parole = g.parole.filter(function (q) { return (q.s + q.e) / 2 > giaDetto; });                       // quello che era già nella frase di prima
+    while (g.parole.length && prima && g.parole[0].w === prima.w && g.parole[0].s < prima.e + 0.5) g.parole = g.parole.slice(1);      // «dimmi pure | pure»: la stessa parola a cavallo
+    tempiGiusti(g.parole, vosk);
+    if (!g.parole.length) { K.vuote++; return vosk.length <= 3 || sicurezzaDi(vosk) < 0.9 ? [] : piano(vosk); }              // non ci ha sentito nessuna parola: «strie», «speck» erano rumore
+    var tg = g.parole.map(function (q) { return { w: q.w, p: q.p || piana(q.w), c: q.c, s: q.s, e: q.e }; }), fV = trovaFrase(vosk, false), fG = trovaFrase(tg, false);
+    // la frase della ragazza («Dodi, buonasera») la conosce meglio quello piccolo, che ha solo quelle: se lui l'ha sentita e il grande no, resta la sua e del grande si prende il resto
+    if (fV && (!fG || (fV.frase.forte && !fG.frase.forte))) { var sua = vosk.slice(fV.da, fV.a + 1); g = { parole: g.parole.filter(function (q) { var m = (q.s + q.e) / 2; return m < fV.s - 0.05 || (m > fV.e + 0.05 && !(q.w === sua[sua.length - 1].w && q.s < fV.e + 0.3)); }) }; return grandi(g).concat(sua).sort(function (x, y) { return x.s - y.s; }); }
+    return grandi(g);
+  }
+  // Quando comincia e finisce una parola lo dice meglio il piccolo (il grande sbaglia anche di tre decimi): dove hanno sentito la stessa parola valgono i suoi tempi. Servono a misurarne la forza:
+  // chi parla da lontano si riconosce da lì, e col tempo sbagliato si misurava il silenzio accanto («una crudo e una rucola» del cliente in vivavoce scartata, 29/12/2026)
+  function tempiGiusti(g, vosk) {
+    var a = g.length, b = vosk.length, T = [], i, j; if (!a || !b) return;
+    for (i = 0; i <= a; i++) { T[i] = []; for (j = 0; j <= b; j++) T[i][j] = i && j ? Math.max(T[i - 1][j], T[i][j - 1], g[i - 1].w === vosk[j - 1].w && Math.abs(g[i - 1].s - vosk[j - 1].s) < 0.6 ? T[i - 1][j - 1] + 1 : 0) : 0; }
+    for (i = a, j = b; i && j;) {
+      if (g[i - 1].w === vosk[j - 1].w && Math.abs(g[i - 1].s - vosk[j - 1].s) < 0.6 && T[i][j] === T[i - 1][j - 1] + 1) { g[i - 1].s = vosk[j - 1].s; g[i - 1].e = vosk[j - 1].e; g[i - 1].fisso = true; i--; j--; }
+      else if (T[i - 1][j] >= T[i][j - 1]) i--; else j--;
+    }
+    // le altre stanno fra quelle fissate, senza passarci sopra
+    for (i = 0; i < a; i++) if (!g[i].fisso) {
+      var prima = i ? g[i - 1].e : -1e9, dopo = 1e9; for (j = i + 1; j < a; j++) if (g[j].fisso) { dopo = g[j].s; break; }
+      var lunga = g[i].e - g[i].s; if (g[i].s < prima) g[i].s = prima; if (g[i].e < g[i].s + 0.05) g[i].e = g[i].s + Math.max(0.05, lunga); if (g[i].e > dopo && dopo > g[i].s) g[i].e = dopo;
+    }
+  }
+  function grandi(g) {
+    return g.parole.map(function (q, k) {
+      // lui dice quando comincia ogni parola, non bene quando finisce: per misurarne la forza le si dà la lunghezza giusta
+      var poi = g.parole[k + 1], lunga = q.s + 0.08 + 0.055 * q.w.length; if (!q.fisso && q.e < lunga) q.e = poi ? Math.max(q.e, Math.min(lunga, poi.s - 0.01)) : lunga;
+      if (q.e > nastro.ultimaFine) nastro.ultimaFine = q.e; return { cs: Math.max(q.c, 0.92), s: q.s, e: q.e, w: q.w, p: q.p || piana(q.w), c: q.c, pausa: q.pausa, domanda: q.domanda, grande: true };
+    });
   }
   // quello che gli orecchi stanno ancora scrivendo (può cambiare): serve solo a far vedere l'ordine mentre nasce
   function testoInArrivo(prima) {
@@ -819,16 +948,16 @@
     rumore = storia.length ? Math.min.apply(null, storia) : -90;
     // un apparecchio lento e una sala che non sta mai zitta: fuori da un ordine il ritardo non si accumula, si butta il vecchio
     if (!orecchi.length) { conti.buttati += x.length / HZ; nastro.arrivati += x.length; nastro.fineUltimo = nastro.arrivati; return; }      // si sta riaccendendo
-    if (!ord && !attesa && ritardo() > N.ritardoAttesa) { salta(x, livelli); return; }
-    suPezzi(x, livelli);
+    if (!ord && !attesa && ritardo() > N.ritardoAttesa) { salta(x, livelli, crudo); return; }
+    suPezzi(x, livelli, crudo);
     tic();
   }
-  function salta(x, livelli) {
+  function salta(x, livelli, crudo) {
     conti.buttati += x.length / HZ;
     for (var k = 0; k < livelli.length; k++) { nastro.liv.push({ s: nastro.arrivati + k * PEZZETTO, l: livelli[k], c: crudi[k], g: alzato || 0 }); if (nastro.liv.length > 1400) nastro.liv.shift(); }      // senza, le prime parole dopo sembravano dette da lontanissimo
     if (nastro.aperto) { var P = nastro.aperto; P.b = nastro.arrivati; P.vera = true; nastro.aperto = null; finaleA(P.o, P, true); nastro.fineUltimo = P.b; }
     nastro.chiusure.forEach(function (Q) { porta(Q, Math.min(Q.fino, nastro.arrivati)); finaleA(Q.o, Q, true); }); nastro.chiusure = [];
-    nastro.audio.push({ da: nastro.arrivati, x: x }); if (nastro.audio.length > 80) nastro.audio.shift();
+    nastro.audio.push({ da: nastro.arrivati, x: x, c: crudo }); if (nastro.audio.length > 80) nastro.audio.shift();
     nastro.arrivati += x.length; nastro.fineUltimo = nastro.arrivati; nastro.cand = -1;
   }
 
@@ -986,7 +1115,8 @@
     });
     return out;
   }
-  function sicurezzaDi(pp) { return media(pp.map(function (q) { return q.c; })); }
+  // le parole dell'orecchio grande hanno due sicurezze: c è della parola (un nome storpiato e ritrovato nel menù vale meno, e la riga porta il «?»), cs è della frase: l'ha capita, è qualcuno che parla
+  function sicurezzaDi(pp) { return media(pp.map(function (q) { return q.cs == null ? q.c : q.cs; })); }
   function livelloDi(pp) { return quantile(pp.map(function (q) { return q.liv == null ? -120 : q.liv; }), 0.6); }
   // Il rumore della cucina prende la forma di parole corte del menu: «strie», «speck», «olive», «sprite», anche con sicurezza 100. Al pranzo del 29/12 ne arrivava più di una al
   // minuto, da sole, e dentro un ordine diventavano una pizza in più. Un prodotto detto da solo, senza quantità né articolo, vale se è una voce vera: esce bene dal rumore
@@ -1062,6 +1192,7 @@
     nuove.forEach(suonoDi);
     if (opz.giudice && nuove.length) nuove = opz.giudice(nuove);
     nuove.forEach(function (q) { parole.push(q); });
+    if (opz.diario && P.forte && P.forte.stato !== "no") { nastro.doppie = (nastro.doppie || []).slice(-60); nastro.doppie.push({ s: P.a / HZ, come: P.forte.stato, ms: P.forte.ms || 0, p: P.vosk == null ? P.parole.map(function (q) { return q.w; }).join(" ") : P.vosk, g: P.forte.parole ? (P.forte.parole.straniera ? "(altra lingua)" : P.forte.parole.parole.map(function (q) { return q.w; }).join(" ")) : null }); }
     guarda();
     if (!ord) { var via = fronte() - 30; while (parole.length && parole[0].e < via) parole.shift(); }
   }
@@ -1222,7 +1353,7 @@
   // 20-30 sopra il rumore. Se dice una quantità con un prodotto, l'ora o il nome è lui: prima metà di queste frasi restava fuori, e l'ordine usciva vuoto (telefonate finte del 29/12)
   function quantoLontano(pp) {
     var c = sicurezzaDi(pp), sopra = quantile(pp.map(function (q) { return q.sopraM == null ? 0 : q.sopraM; }), 0.5), dice = c >= N.vivavoce && sopra >= N.vivavoceSopra && (punti(pp, N.vivavoce) >= 0.5 || diceOra(pp) || !!cerca(pp, ["a", "nome"]));
-    return dice ? (sopra >= N.vivavoceSopra + 12 ? N.vivavoceLontano : N.clienteLontano) : c < 0.9 ? N.lontano : N.clienteLontano;
+    return dice ? (sopra >= N.vivavoceSopra + 12 || (pp[0].grande && c >= 0.9) ? N.vivavoceLontano : N.clienteLontano) : c < 0.9 ? N.lontano : N.clienteLontano;
   }
   // Chi apre la telefonata spesso ha la bocca sul microfono (-29 dB) e poi parla normale (-42): misurando da lì le sue stesse parole restavano fuori, «troppo lontane», e la telefonata si
   // chiudeva a metà (vera, 29/12/2026 18:59: sette mezzi metri e l'ora trattata per due minuti)
@@ -1346,7 +1477,7 @@
   // Un'ora tagliata a metà dalla voce di un altro non si scrive intera, si chiede: «per le otto meno |» per il cervello è un'ora sentita a metà
   var ORA_NUDA = /(?:^| )(?:per le|alle|verso le|per l'|all'|per) (?:una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici)(?: e)?$/;
   function inTesto(pp) {
-    var t = ""; pp.forEach(function (q, k) { t += (t && !/ \| $/.test(t) ? " " : "") + q.w; if (q.tagliata && ORA_NUDA.test(t)) t = t.replace(/ e$/, "") + " meno" + (k < pp.length - 1 ? " | " : ""); });
+    var t = ""; pp.forEach(function (q, k) { t += (t && !/ \| $/.test(t) ? " " : "") + q.w; if (q.tagliata && ORA_NUDA.test(t)) t = t.replace(/ e$/, "") + " meno" + (k < pp.length - 1 ? " | " : ""); else if (q.grande && q.pausa && k < pp.length - 1) t += " | "; });      // l'orecchio grande sente dove finisce la frase
     return t;
   }
   // di quanti dB la frase è più forte a sinistra (meno di zero: a destra); niente se l'altro lato non l'ha sentita
@@ -1473,6 +1604,7 @@
   }
   // i secondi passano anche quando nessuno parla
   function tic() {
+    if (nastro.lista.length && nastro.lista[0].finito && nastro.lista[0].forte) assembla();
     if (attesa && fronte() - attesa.e > N.attesaDebole) attesa = null;
     if (chiuso && fronte() - chiuso.fine > chiuso.riapre + 6) archivia();
     if (ord) { ord.ritardoMax = Math.max(ord.ritardoMax, ritardo()); controllaFine(); }
@@ -1535,7 +1667,7 @@
       if (p && (T.numeri[p] != null || p === "zero" || /^\d+$/.test(p))) { corsa.push(tt[k]); continue; }
       svuota();
       var costa = p === "costa" && k && /^quant/.test(piana(tt[k - 1]));
-      if (T.nomi[p] && !costa) { if (out[out.length - 1] !== "NOME") out.push("NOME"); } else out.push(tt[k]);
+      if ((T.nomi[p] || COPERTI[p]) && !costa) { if (out[out.length - 1] !== "NOME") out.push("NOME"); } else out.push(tt[k]);
     }
     svuota();
     return out.join(" ").replace(/\d{5,}/g, "NUMERO");
@@ -1590,6 +1722,11 @@
       return [arr(f.s - o.da, 1), arr(livelloDi(pp), 0), arr(quantile(pp.map(function (q) { return q.sopraM == null ? 0 : q.sopraM; }), 0.5), 0), Math.round(sicurezzaDi(pp) * 100), t ? t.charAt(0) : "", quantoDiQua(pp), copriNomi(pp.map(function (q) { return q.w; }).join(" ").replace(/\[unk\]/g, "\u2026")).slice(0, 120)];
     }).filter(function (x) { lunghe += JSON.stringify(x).length + 1; return lunghe <= 3500; });
   }
+  // i due orecchi a confronto: a che secondo, quello piccolo, quello grande, quanto ci ha messo. Serve a decidere quale tenere, sulle telefonate vere (non più di 2.200 lettere)
+  function confronto(o) {
+    var lunghe = 0;
+    return (nastro && nastro.doppie || []).filter(function (x) { return x.s >= o.da - 3 && x.s <= (o.fine || 1e9) + 1; }).map(function (x) { return [arr(x.s - o.da, 1), copriNomi(x.p).slice(0, 110), x.g == null ? x.come : copriNomi(x.g).slice(0, 130), x.ms]; }).filter(function (x) { lunghe += JSON.stringify(x).length + 1; return lunghe <= 2200; });
+  }
   function diarioChiudi(o) {
     var c = C.capisci(o.testo || "", {}), dubbi = [];
     // nessuna frase sentita bene parlava di prodotti (una domanda, uno sbaglio di numero): quello che sembra un ordine è solo un dubbio
@@ -1608,7 +1745,7 @@
       comanda: copriNomi(C.riassunto({ righe: c.righe, oraTesto: c.oraTesto, nome: "" }).replace(/ \| - \| -$/, "").replace(/ \| -$/, "")),
       righe: c.righe.filter(function (r) { return r.cat !== "menu"; }).map(C.vera || function (r) { return r; }).map(function (r) { var y = { q: r.qta, n: r.n, c: r.cat }; if (r.mod.length) y.m = r.mod.slice(); if (r.note.length) y.t = r.note.slice(); if (r.gusti) y.g = r.gusti.map(function (g) { return g.n; }); return y; }),
       conta: contaRighe(c.righe), ora: c.ora || "", nome: c.nome ? "NOME" : "", dubbi: dubbi.map(copriNomi), domande: (o.domande || []).filter(function (x) { return x !== "ritiro"; }), tolte: o.tolte || 0, ripetuto: !!(o.ripetute || o.daLei || c.riletto),
-      motivo: o.motivo + (o.perche ? " (" + o.perche + ")" : ""), riaperto: o.riaperto, ritardo: arr(o.ritardoMax, 1), rumore: arr(rumore, 0), livello: arr(o.vicino, 0), lei: o.leiVera > -110 ? arr(o.leiVera, 0) : null, frasi: frasiDi(o), telefono: o.quotaTelefono == null ? null : o.quotaTelefono
+      motivo: o.motivo + (o.perche ? " (" + o.perche + ")" : ""), riaperto: o.riaperto, ritardo: arr(o.ritardoMax, 1), rumore: arr(rumore, 0), livello: arr(o.vicino, 0), lei: o.leiVera > -110 ? arr(o.leiVera, 0) : null, frasi: frasiDi(o), grande: confronto(o), telefono: o.quotaTelefono == null ? null : o.quotaTelefono
     });
   }
 
@@ -1904,6 +2041,11 @@
     leiVera: function (db) { if (ord && db > ord.leiVera) ord.leiVera = db; },
     fraseIn: function (pp) { var t = trovaFrase(pp, false); return t ? [t.da, t.a] : null; },
     togli: togli, metti: metti, ripete: ripete, stessoProdotto: stessoProdotto, forteLi: forteLi,
+    // c'è un pezzo di quel momento che l'orecchio grande deve ancora dire, o che non è ancora finito?
+    forteInCorso: function (a, b) { return !!nastro && nastro.lista.some(function (Q) { return Q.a / HZ < b - 0.1 && (Q.b == null || Q.b / HZ > a + 0.1) && (Q.b == null || !Q.forte || Q.forte.stato === "chiesto"); }); },
+    // la cassa, prima di stampare: l'orecchio grande sta ancora rileggendo qualcosa di questo ordine?
+    rilegge: function (id) { return !!nastro && !!(ord ? ord.id === id : chiuso && chiuso.ord.id === id) && nastro.lista.some(function (Q) { return !!Q.forte && (Q.forte.stato === "chiesto" || Q.forte.stato === "suo"); }); },
+    sveglia: function () { if (nastro && nastro.lista.length && nastro.lista[0].finito && nastro.lista[0].forte) assembla(); },
     ripara: function () { if (ctx && ctx.state !== "running" && ctx.resume) ctx.resume(); },
     // com'è arrivato il suono da quando si è aperto il microfono (o dall'ultima volta che lo si è chiesto): buchi, secondi vuoti, tosature
     salute: function (azzera) { var h = salute || saluteNuova(), sec = (orologio() - h.da) / 1000, r = { strada: pompa ? "diretta" : "vecchia", passati: arr(sec, 1), arrivati: arr(h.campioni / HZ, 1), buchi: h.buchi, vuoti: arr(h.vuoti / HZ, 2), tosati: h.tosati, picco: arr(db(h.picco), 0), bande: bandeDi(h), volume: arr(alzato || 0, 0) }; if (azzera) salute = saluteNuova(); return r; },
@@ -2032,6 +2174,35 @@
     var fine = mie.length ? mie[mie.length - 1].e : 0; memoria[lato] = memoria[lato].filter(function (y) { return y.e > fine - 40; }).concat(mie);
     return mie.map(function (x) { return x.q; });
   }
+  // ---------- l'orecchio grande con due lati ----------
+  // La stessa voce arriva su tutti e due: la rilegge il lato dove è più forte, e l'altro prende le stesse parole. Così si lavora una volta sola, e il giudice confronta parole uguali.
+  var riletti = [];      // { lato, da, a, parole, straniera } nel tempo comune ai due
+  function forteDi(lato, a, b) {
+    if (!inDue || !altro) return "mio";
+    var suo = lato === "destra" ? altro : primo, lui = lato === "destra" ? primo : altro, la = lato === "destra" ? "sinistra" : "destra", s0 = scarto[lato] - scarto[la], qui = suo.forteLi(a, b), dila = lui.forteLi(a + s0, b + s0), B = lui.aperto(), apB = !!(B && !B.chiuso);
+    if (qui == null || dila == null) return "mio";
+    if (!apB) return qui >= dila - SOLO_QUI ? "mio" : "no";
+    return qui > dila || (qui === dila && lato === "sinistra") ? "mio" : "suo";
+  }
+  function prestito(lato, a, b) {
+    var lui = lato === "destra" ? primo : altro, la = lato === "destra" ? "sinistra" : "destra", s0 = scarto[lato] - scarto[la], da = a + scarto[lato], fino = b + scarto[lato]; if (!lui) return "chiedi";
+    if (lui.forteInCorso(a + s0, b + s0)) return "aspetta";
+    var l = riletti.filter(function (x) { return x.lato === la && x.a > da + 0.1 && x.da < fino - 0.1; }), pp = [];
+    if (!l.length) return "chiedi";
+    l.forEach(function (x) { x.parole.forEach(function (q) { var m = (q.s + q.e) / 2, y, k; if (m < da - 0.2 || m > fino + 0.2) return; y = {}; for (k in q) y[k] = q[k]; y.s = q.s - scarto[lato]; y.e = q.e - scarto[lato]; pp.push(y); }); });
+    return { parole: pp.sort(function (x, y) { return x.s - y.s; }), straniera: l.every(function (x) { return x.straniera; }) };
+  }
+  function forteTornato(lato, a, b, g) {
+    if (!inDue || !altro) return;
+    var lui = lato === "destra" ? primo : altro, la = lato === "destra" ? "sinistra" : "destra", da = a + scarto[lato], fino = b + scarto[lato], B = lui.aperto();
+    if (g) {
+      var qui = g.parole.map(function (q) { var y = {}; for (var k in q) y[k] = q[k]; y.s = q.s + scarto[lato]; y.e = q.e + scarto[lato]; return y; });
+      riletti = riletti.filter(function (x) { return x.a > fino - 60; }).concat([{ lato: lato, da: da, a: fino, parole: qui, straniera: g.straniera }]);
+      // di là non c'è un ordine: quello che aveva sentito l'orecchio piccolo si cambia con le stesse parole, col volume di là
+      if (!(B && !B.chiuso) && !g.straniera && qui.length) memoria[la] = memoria[la].filter(function (y) { return y.data || y.e < da || y.s > fino; }).concat(qui.map(function (y) { var s = y.s - scarto[la], e = y.e - scarto[la]; return { q: { w: y.w, p: y.p, c: y.c, s: s, e: e, liv: lui.forteLi(s, e) }, s: y.s, e: y.e }; }));
+    }
+    lui.sveglia();
+  }
   var doppie = 0;
   function alSecondo(y) { if (!codaAltro) codaAltro = { x: new Float32Array(4096), n: 0 }; for (var i = 0; i < y.length; i++) { codaAltro.x[codaAltro.n++] = y[i]; if (codaAltro.n === 4096) { var x = codaAltro.x; codaAltro = { x: new Float32Array(4096), n: 0 }; altro.prova.dai(x, 16000); } } }
   function lati() { try { return root.DodiNativo && root.DodiNativo.lati && root.DodiNativo.leggiDue ? Number(root.DodiNativo.lati()) : 0; } catch (e) { return 0; } }
@@ -2049,12 +2220,12 @@
     spartiacque = p.lati = dueLati ? creaSpartiacque() : null;
     if (o.spia) p.spia = function (f) { f.lato = inDue ? "sinistra" : ""; f.vera = primo.oraVera; o.spia(f); };
     if (!inDue) return primo.accendi(p);
-    memoria = { sinistra: [], destra: [] }; comuni = 0; doppie = 0; p.giudice = function (q) { return giudica("sinistra", q); };
+    memoria = { sinistra: [], destra: [] }; comuni = 0; doppie = 0; p.giudice = function (q) { return giudica("sinistra", q); }; riletti = []; p.forteDi = function (a, b) { return forteDi("sinistra", a, b); }; p.prestito = function (a, b) { return prestito("sinistra", a, b); }; p.forteTornato = function (a, b, g) { forteTornato("sinistra", a, b, g); };
     // due ascolti con un orecchio l'uno: in tutto due, invece dei tre di quando è solo. Con quattro, sulla cassa, finiva la memoria: si rompevano uno dopo l'altro e un lato
     // restava sordo (29/12/2026, 10:43 e 10:58). Un orecchio a 0,95 tiene il passo da solo: stessi ordini giusti (40 e 38 su 41, silenzio e cappa).
     p.orecchi = o.orecchi || 1;
     altro = creaAscolto(true); iscritti.forEach(function (q) { if (q.nome !== "lati") q.via.push(altro.quando(q.nome, conLato(altro, "destra", q.fn, q.nome))); });
-    var s = {}; for (k in p) s[k] = p[k]; s.senzaMicrofono = true; s.lati = null; s.giudice = function (q) { return giudica("destra", q); }; if (o.spia) s.spia = function (f) { f.lato = "destra"; f.vera = altro.oraVera; o.spia(f); };
+    var s = {}; for (k in p) s[k] = p[k]; s.senzaMicrofono = true; s.lati = null; s.giudice = function (q) { return giudica("destra", q); }; s.forteDi = function (a, b) { return forteDi("destra", a, b); }; s.prestito = function (a, b) { return prestito("destra", a, b); }; s.forteTornato = function (a, b, g) { forteTornato("destra", a, b, g); }; if (o.spia) s.spia = function (f) { f.lato = "destra"; f.vera = altro.oraVera; o.spia(f); };
     return primo.accendi(p).then(function (i) { return altro.accendi(s).then(function (j) { i.orecchi += j.orecchi; i.lati = 2; return i; }, function (e) { altro = null; inDue = false; i.erroreLati = String((e && e.message) || e); return i; }); });
   };
   O.spegni = function () { if (altro) { altro.spegni(); altro = null; } inDue = false; primo.spegni(); };
@@ -2069,6 +2240,10 @@
   O.finisci = function (id) { if (id) { diChi(id).finisci(); return; } primo.finisci(); if (altro) altro.finisci(); };
   O.misure = function () { var m = primo.misure(); if (altro) { var a = altro.misure(); m.altro = { ascoltati: a.ascoltati, lavoro: a.lavoro, buttati: a.buttati, rifatti: a.rifatti, rotti: a.rotti, ritardo: a.ritardo, orecchi: a.orecchi, rumore: a.rumore, errore: a.errore }; m.orecchi += a.orecchi; m.ritardo = Math.max(m.ritardo, a.ritardo); } m.lati = spartiacque ? spartiacque.misura() : null; m.inDue = inDue; if (inDue) m.doppie = doppie; return m; };
   O.inDue = function () { return inDue; };
+  O.rilegge = function (id) { return primo.rilegge(id) || !!(altro && altro.rilegge(id)); };
+  // come va l'orecchio grande: quante frasi, quanto ci mette, quante volte non ha fatto in tempo
+  O.grande = function () { var K = GRANDE.conti, s = GRANDE.stato || {}; return { c: !!root.DodiGrande, fase: root.DodiGrande ? (grandePronto() ? "acceso" : s.fase || "?") : "", velocita: s.velocita || 0, lavoro: s.lavoro || 0, fili: s.fili || 0, provati: s.provati || "", memoria: s.memoria || 0, errore: s.errore || "", cadute: s.cadute || 0,
+    chieste: K.chieste, tornate: K.tornate, prese: K.prese, vuote: K.vuote, straniere: K.straniere, perse: K.perse, soste: K.soste, secondi: Math.round(K.sec), media: K.tornate ? Math.round(K.ms / K.tornate) : 0, piuLenta: Math.round(K.piuLenta) }; };
   O.prova.lati = creaLati;
   O.prova.daiDue = function (S, D) { spartiacque.arriva(S, D, function (y) { primo.prova.dai(y, 16000); }); };      // solo per le prove: i due lati insieme
   root.DodiOrecchio = O;
