@@ -617,11 +617,15 @@
     nastro.audio.push({ da: t0, x: x });
     while (nastro.audio.length > 80) nastro.audio.shift();           // circa 20 secondi, poi l'audio non c'è più
     nastro.arrivati = t0 + x.length;
+    // La sala prima del servizio (29/12/2026, dalle 11:16): il fondo va su e giù e un pezzo non si chiudeva mai, l'orecchio ascoltava 60 secondi su 60 e restava indietro di 8;
+    // poi buttava anche le frasi buone. Chi resta indietro diventa più severo: lascia perdere i suoni deboli finché non si rimette in pari (dentro un ordine meno). Mai sopra i
+    // -50 dB: lì, col volume che si sistema da solo, c'è una voce vicina
+    var dietro = ritardo(), severo = ord || attesa ? Math.max(0, Math.min(8, (dietro - 3) * 2)) : Math.max(0, Math.min(14, (dietro - 1.5) * 3)), soglia = Math.max(rumore + P_VOCE, Math.min(rumore + P_VOCE + severo, -50));
     for (var k = 0; k < lv.length; k++) {
       var sp = t0 + k * PEZZETTO, ep = sp + PEZZETTO, taglio = -1;
       nastro.liv.push({ s: sp, l: lv[k], c: crudi[k] });
       if (nastro.liv.length > 1400) nastro.liv.shift();         // 45 secondi
-      if (lv[k] > rumore + P_VOCE && lv[k] > -75) {
+      if (lv[k] > soglia && lv[k] > -75) {
         if (!nastro.aperto) { nastro.cand = -1; apriPezzo(Math.max(nastro.fineUltimo, sp - camp(P_PRE)), false); }
         else if (nastro.cand >= 0) {
           taglio = Math.floor((nastro.cand + sp) / 2 / PEZZETTO) * PEZZETTO; nastro.cand = -1;
@@ -763,12 +767,13 @@
     rumore = storia.length ? Math.min.apply(null, storia) : -90;
     // un apparecchio lento e una sala che non sta mai zitta: fuori da un ordine il ritardo non si accumula, si butta il vecchio
     if (!orecchi.length) { conti.buttati += x.length / HZ; nastro.arrivati += x.length; nastro.fineUltimo = nastro.arrivati; return; }      // si sta riaccendendo
-    if (!ord && !attesa && ritardo() > N.ritardoAttesa) { salta(x); return; }
+    if (!ord && !attesa && ritardo() > N.ritardoAttesa) { salta(x, livelli); return; }
     suPezzi(x, livelli);
     tic();
   }
-  function salta(x) {
+  function salta(x, livelli) {
     conti.buttati += x.length / HZ;
+    for (var k = 0; k < livelli.length; k++) { nastro.liv.push({ s: nastro.arrivati + k * PEZZETTO, l: livelli[k], c: crudi[k] }); if (nastro.liv.length > 1400) nastro.liv.shift(); }      // senza, le prime parole dopo sembravano dette da lontanissimo
     if (nastro.aperto) { var P = nastro.aperto; P.b = nastro.arrivati; P.vera = true; nastro.aperto = null; finaleA(P.o, P, true); nastro.fineUltimo = P.b; }
     nastro.chiusure.forEach(function (Q) { porta(Q, Math.min(Q.fino, nastro.arrivati)); finaleA(Q.o, Q, true); }); nastro.chiusure = [];
     nastro.audio.push({ da: nastro.arrivati, x: x }); if (nastro.audio.length > 80) nastro.audio.shift();
@@ -1305,7 +1310,7 @@
     // (se però l'ha aperto la ragazza, c'è l'ora e si sono salutati o c'è il nome, un ordine c'è stato per davvero)
     var intero = o.come === "frase" && !!c.ora && (o.motivo === "saluto" || !!c.nome);
     if (!o.conRighe && !intero && o.come !== "tasto" && c.righe.length) { dubbi.push("forse: " + c.righe.map(function (r) { return r.qta + " " + r.n; }).join(", ")); c = { righe: [], nonCapito: [], avvisi: c.avvisi, ora: "", oraTesto: "", nome: "" }; }
-    c.righe.forEach(function (r) { if (r.dubbio) dubbi.push(r.n + ": " + r.dubbio); });
+    c.righe.map(C.vera || function (r) { return r; }).forEach(function (r) { if (r.dubbio) dubbi.push(r.n + ": " + r.dubbio); });
     if (c.nonCapito.length) dubbi.push("sentito e non messo: " + c.nonCapito.join(", "));
     if (c.nomeChiesto) dubbi.push("nome non capito");
     if (c.avvisi.length) dubbi.push("allergie o intolleranze nominate");
@@ -1315,7 +1320,7 @@
       testo: copriNomi((o.testo || "").replace(/\[unk\]/g, "…")).slice(0, 700), c: arr(sicurezzaDi(o.parole.length ? o.parole : [{ c: 0 }]), 2),
       id: o.id, tipo: o.fonte === "telefono" ? "telefonata" : vera ? "banco" : "altro", sicurezza: arr(o.sicurezza, 2), aperto: o.come, frase: o.frase, inizio: o.inizio, fine: o.fine,
       comanda: copriNomi(C.riassunto({ righe: c.righe, oraTesto: c.oraTesto, nome: "" }).replace(/ \| - \| -$/, "").replace(/ \| -$/, "")),
-      righe: c.righe.filter(function (r) { return r.cat !== "menu"; }).map(function (r) { var y = { q: r.qta, n: r.n, c: r.cat }; if (r.mod.length) y.m = r.mod.slice(); if (r.note.length) y.t = r.note.slice(); if (r.gusti) y.g = r.gusti.map(function (g) { return g.n; }); return y; }),
+      righe: c.righe.filter(function (r) { return r.cat !== "menu"; }).map(C.vera || function (r) { return r; }).map(function (r) { var y = { q: r.qta, n: r.n, c: r.cat }; if (r.mod.length) y.m = r.mod.slice(); if (r.note.length) y.t = r.note.slice(); if (r.gusti) y.g = r.gusti.map(function (g) { return g.n; }); return y; }),
       conta: contaRighe(c.righe), ora: c.ora || "", nome: c.nome ? "NOME" : "", dubbi: dubbi.map(copriNomi), domande: (o.domande || []).filter(function (x) { return x !== "ritiro"; }),
       motivo: o.motivo + (o.perche ? " (" + o.perche + ")" : ""), riaperto: o.riaperto, ritardo: arr(o.ritardoMax, 1), rumore: arr(rumore, 0), livello: arr(o.vicino, 0), telefono: o.quotaTelefono == null ? null : o.quotaTelefono
     });
