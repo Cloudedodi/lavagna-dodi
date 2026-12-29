@@ -277,6 +277,7 @@
     { n: "TIRATA", d: ["tirata"] },
     { n: "ALTA", d: ["alta", "alto", "impasto alto", "^doppio impasto"] },
     { n: "BABY", d: ["baby"] },
+    { n: "BASE MARGHERITA", d: ["^base margherita"], solo: "pizza" },      // «una bufala base margherita» (scritta così dalle ragazze su DISH, 29/12/2026): una nota per chi la fa, non un'altra pizza
     { n: "AL SANGUE", d: ["^al sangue"], solo: "burger" },
     { n: "COTTURA MEDIA", d: ["^cottura media", "^media cottura"], solo: "burger" }
   ];
@@ -976,7 +977,8 @@
     COTTURE.forEach(function (c8) {
       c8.tardi.forEach(function (f8) {
         out.push(f8);
-        if (c8.solo === "burger" || / cott[oi]$|^cotto /.test(f8)) { out.push("un dodi burger " + f8); out.push("uno " + f8); }
+        if (c8.solo === "pizza") { ["una bufala base margherita", "una bufala con base margherita", "la bufala su base margherita", "una base margherita con", "due basi margherite", "base bianca", "una bufala base bianca", "una base bianca con", "due basi bianche", "base rossa", "una base rossa con"].forEach(function (x8) { out.push(x8); }); }
+        else if (c8.solo === "burger" || / cott[oi]$|^cotto /.test(f8)) { out.push("un dodi burger " + f8); out.push("uno " + f8); }
         else { out.push("una margherita " + f8); out.push("tutte " + f8); }
       });
     });

@@ -216,6 +216,9 @@
     { t: "l'ordine lo scrive il computer", dove: "", forte: true },
     { t: "lo scrive il computer", dove: "", forte: true },
     { t: "scrive il computer", dove: "", forte: true },
+    // «Dodi, buonasera» a cui manca l'inizio (cassa, 29/12/2026 18:36). muta = non si insegna all'orecchio: la sente già così da solo
+    { t: "di buonasera", dove: "telefono", forte: true, muta: true },
+    { t: "di buongiorno", dove: "telefono", forte: true, muta: true },
     { t: "chi è il prossimo", dove: "banco" },
     { t: "il prossimo", dove: "banco" },
     { t: "cosa ti preparo", dove: "banco" },
@@ -309,6 +312,10 @@
     dopoSaluto: 2,         // …dopo «ciao», «a dopo», «arrivederci»
     senzaUtili: 15,        // si parla ancora, ma da 15 secondi non si sente niente che c'entri con un ordine
     vuoto: 25,             // aperto con la frase, ma nessuno ordina: si chiude (domande, sbagli di numero)
+    // Al telefono, finché manca un prodotto, l'ora o il nome, si aspetta di più: chi chiama prima chiede («quanti mezzi metri per sei persone?»), la ragazza intanto scrive su DISH, e
+    // l'ordine arriva dopo un minuto. Coi numeri qui sopra due telefonate vere su quattro si sono spezzate (29/12/2026, 18:23 e 18:27)
+    telefono: { silenzio: 25, silenzioPoi: 20, senzaUtili: 60, vuoto: 90, fermo: 40, riapre: 60 },
+    soloNome: { silenzio: 20, silenzioPoi: 15, senzaUtili: 30, vuoto: 90, fermo: 40, riapre: 40 },      // …se manca solo il nome
     riapre: 20,            // chi ricomincia entro 20 secondi riapre lo stesso ordine…
     riapreSaluto: 10,      // …10, se si erano già salutati
     attesaDebole: 14,      // «dimmi pure»: l'ordine deve arrivare entro 14 secondi
@@ -382,7 +389,7 @@
   // tutte le frasi nuove, per l'orecchio e per la prova delle parole
   function frasiNuove() {
     var out = [], volte = function (lista, n) { lista.forEach(function (f) { f = (f.t || f).toLowerCase().replace(/[.,:!?]/g, ""); for (var k = 0; k < n; k++) out.push(f); }); };
-    volte(opz.frasi || FRASI, 3); volte(FRASI_LUNGHE, 3); volte([AVVISO], 3); volte(ESCHE, 3); volte(opz.saluti || SALUTI, 3); volte(SALUTI_LUNGHI, 5);
+    volte((opz.frasi || FRASI).filter(function (f) { return !f.muta; }), 3); volte(FRASI_LUNGHE, 3); volte([AVVISO], 3); volte(ESCHE, 3); volte(opz.saluti || SALUTI, 3); volte(SALUTI_LUNGHI, 5);
     DOMANDE.forEach(function (q) { volte(q.d, 2); }); volte(SERVIZIO_LUNGHE, 2);
     return out;
   }
@@ -428,8 +435,8 @@
       c = c.then(function () { return motoreVeloce ? caricaPezzo(MOTORE_VELOCE).catch(function () { motoreVeloce = false; return caricaPezzo(MOTORE_PRIMA); }) : caricaPezzo(MOTORE_PRIMA); });
     }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
-    se(!w.DodiLingua, "voce/prova/lingua.js?v=15");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=20");
+    se(!w.DodiLingua, "voce/prova/lingua.js?v=16");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=21");
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
   function nuovoRiconoscitore(m, o) {
@@ -1136,7 +1143,7 @@
       if (!attesa || (t.e > attesa.e && !(t.frase.saluto && !attesa.frase.saluto && t.e - attesa.e < N.attesaDebole))) attesa = { frase: t.frase, s: t.s, e: t.e, c: t.c, liv: t.liv, punti: 0 };
     }
     // chi ricomincia subito dopo aver chiuso riapre lo stesso ordine
-    if (chiuso && finita && f.s >= chiuso.fine - 0.5 && f.s - chiuso.fine <= (chiuso.ord.motivo === "saluto" ? N.riapreSaluto : N.riapre) && !(attesa && attesa.e > chiuso.fine)) {
+    if (chiuso && finita && f.s >= chiuso.fine - 0.5 && f.s - chiuso.fine <= (chiuso.ord.motivo === "saluto" ? N.riapreSaluto : chiuso.riapre) && !(attesa && attesa.e > chiuso.fine)) {
       if (((punti(pp) >= 1 && sicurezzaDi(pp) >= 0.9) || loCompleta(pp)) && livelloDi(pp) >= chiuso.ord.vicino - N.lontano && !eUnAltro(f, pp)) { riapri(f); return; }
     }
     if (attesa && f.e > attesa.e) {
@@ -1426,30 +1433,40 @@
   // i secondi passano anche quando nessuno parla
   function tic() {
     if (attesa && fronte() - attesa.e > N.attesaDebole) attesa = null;
-    if (chiuso && fronte() - chiuso.fine > N.riapre + 6) archivia();
+    if (chiuso && fronte() - chiuso.fine > chiuso.riapre + 6) archivia();
     if (ord) { ord.ritardoMax = Math.max(ord.ritardoMax, ritardo()); controllaFine(); }
     if (opz.diario) diarioTic();
     // nessun ordine, nessuno che parla, niente in coda: è il momento di rifare gli orecchi nati da più di 45 minuti
     if (!ord && !attesa && !nastro.aperto && !nastro.chiusure.length && !nastro.scaldo) orecchi.forEach(function (o) { if (!o.coda.length && nastro.arrivati - o.natoA > N.ricrea * HZ) ricrea(o); });
+  }
+  // al telefono ci si saluta sempre: finché non ci si è salutati, e all'ordine manca qualcosa, la telefonata non è finita
+  function pazienza() {
+    if (!ord || ord.come !== "frase" || ord.daFrase !== "telefono") return N;
+    if (ord.provato !== ultimoTesto) {
+      ord.provato = ultimoTesto; ord.manca = "tutto";
+      try { var r = C.capisci(ultimoTesto || "", {}); if (r.righe.length && r.oraTesto) ord.manca = r.nome ? "" : "nome"; } catch (e) {}
+    }
+    return ord.manca === "tutto" ? N.telefono : ord.manca === "nome" ? N.soloNome : N;
   }
   function controllaFine() {
     if (!ord || ord.come === "tasto") { if (ord && adesso() - ord.da > N.massimo) chiudi("silenzio", "troppo lungo"); return; }
     var fr = fronte(), voce = Math.max(nastro.ultimaVoce / HZ, ord.da), zitto = Math.max(0, fr - voce), utile2 = Math.max(ord.ultimoUtile, ord.da), fermo = fr - utile2;
     // salutati: si chiude dopo 2 secondi, anche se in sala si continua a parlare (chi ricomincia davvero riapre)
     if (ord.saluto != null && ord.saluto >= utile2 - 3 && fr - ord.saluto >= N.dopoSaluto) return chiudi("saluto", "", ord.saluto);
+    var P = zitto >= N.silenzioPoi || fermo >= N.silenzio ? pazienza() : N;
     if (ord.conRighe) {
-      if (zitto >= (ord.poi != null && ord.poi >= utile2 - 1 ? N.silenzioPoi : N.silenzio)) return chiudi("silenzio", "", utile2);
-      if (fermo >= N.senzaUtili) return chiudi("silenzio", "si parla d'altro", utile2);
-    } else if (zitto >= N.silenzio + 3 || (fr - ord.da >= N.vuoto && fermo >= N.silenzio)) return chiudi("silenzio", "nessun ordine", utile2);
+      if (zitto >= (ord.poi != null && ord.poi >= utile2 - 1 ? P.silenzioPoi : P.silenzio)) return chiudi("silenzio", "", utile2);
+      if (fermo >= P.senzaUtili) return chiudi("silenzio", "si parla d'altro", utile2);
+    } else if (zitto >= P.silenzio + 3 || (fr - ord.da >= P.vuoto && fermo >= (P.fermo || N.silenzio))) return chiudi("silenzio", "nessun ordine", utile2);
     if (fr - ord.da > N.massimo) chiudi("silenzio", "troppo lungo");
   }
   function chiudi(motivo, perche, quandoE) {
-    var o = ord, fine = quandoE == null ? adesso() : quandoE;
+    var o = ord, fine = quandoE == null ? adesso() : quandoE, riapreP = motivo === "silenzio" && perche !== "un altro ordine" ? pazienza().riapre : N.riapre;
     // quello che si è sentito dopo la fine è di qualcun altro: fuori dall'ordine
     scrivi(true, motivo === "tasto" ? null : motivo === "saluto" ? fine + 4 : fine);
     o.motivo = motivo; o.perche = perche || ""; o.fine = fine; o.testo = ultimoTesto;
     if (motivo !== "tasto") { var dopo = o.parole.filter(function (q) { return q.s > fine + 0.2; }); o.parole = o.parole.filter(function (q) { return q.s <= fine + 0.2; }); if (motivo === "silenzio" && perche !== "un altro ordine") parole = dopo.concat(parole); }
-    ord = null; chiuso = { ord: o, fine: fine };
+    ord = null; chiuso = { ord: o, fine: fine, riapre: riapreP };
     visto = Math.max(visto, fronte() - 0.01); senza = []; attesa = null; nastro.daScaldare = true;
     // l'orecchio riparte da zero per il prossimo cliente, se non sta già ascoltando qualcos'altro
     if (!nastro.aperto && !nastro.chiusure.length) rinfresca();
@@ -1514,6 +1531,16 @@
       if (r.punti >= 2 && r.e - r.s > 1) avvisa("episodio", { id: r.id, tipo: "ritiro", sicurezza: arr(Math.min(0.9, 0.35 + 0.15 * r.punti), 2), aperto: "parole", frase: "", inizio: r.s, fine: r.e, comanda: "", righe: [], conta: contaRighe([]), ora: "", dubbi: [], domande: r.domande.filter(function (x) { return x !== "ritiro"; }), motivo: "silenzio", riaperto: 0, ritardo: 0, rumore: arr(rumore, 0) });
     }
   }
+  // Una riga per frase: a che secondo, quanto è forte, quanto sta sopra il rumore, sicurezza, timbro (t telefono, v voce), da che lato, e le parole coi nomi coperti. Ci sono anche le frasi
+  // rimaste fuori dall'ordine: senza queste misure non si capisce come arriva davvero il cliente dal vivavoce (29/12/2026)
+  // (in tutto non più di 3.500 lettere: l'archivio rifiuta le righe sopra le 8.000, e con quella si fermerebbe tutto il diario)
+  function frasiDi(o) {
+    var lunghe = 0;
+    return inFrasi(o.parole).map(function (f) {
+      var pp = f.parole, t = timbroDi(pp);
+      return [arr(f.s - o.da, 1), arr(livelloDi(pp), 0), arr(quantile(pp.map(function (q) { return q.sopraM == null ? 0 : q.sopraM; }), 0.5), 0), Math.round(sicurezzaDi(pp) * 100), t ? t.charAt(0) : "", quantoDiQua(pp), copriNomi(pp.map(function (q) { return q.w; }).join(" ").replace(/\[unk\]/g, "\u2026")).slice(0, 120)];
+    }).filter(function (x) { lunghe += JSON.stringify(x).length + 1; return lunghe <= 3500; });
+  }
   function diarioChiudi(o) {
     var c = C.capisci(o.testo || "", {}), dubbi = [];
     // nessuna frase sentita bene parlava di prodotti (una domanda, uno sbaglio di numero): quello che sembra un ordine è solo un dubbio
@@ -1532,7 +1559,7 @@
       comanda: copriNomi(C.riassunto({ righe: c.righe, oraTesto: c.oraTesto, nome: "" }).replace(/ \| - \| -$/, "").replace(/ \| -$/, "")),
       righe: c.righe.filter(function (r) { return r.cat !== "menu"; }).map(C.vera || function (r) { return r; }).map(function (r) { var y = { q: r.qta, n: r.n, c: r.cat }; if (r.mod.length) y.m = r.mod.slice(); if (r.note.length) y.t = r.note.slice(); if (r.gusti) y.g = r.gusti.map(function (g) { return g.n; }); return y; }),
       conta: contaRighe(c.righe), ora: c.ora || "", nome: c.nome ? "NOME" : "", dubbi: dubbi.map(copriNomi), domande: (o.domande || []).filter(function (x) { return x !== "ritiro"; }), tolte: o.tolte || 0, ripetuto: !!(o.ripetute || o.daLei || c.riletto),
-      motivo: o.motivo + (o.perche ? " (" + o.perche + ")" : ""), riaperto: o.riaperto, ritardo: arr(o.ritardoMax, 1), rumore: arr(rumore, 0), livello: arr(o.vicino, 0), lei: o.leiVera > -110 ? arr(o.leiVera, 0) : null, telefono: o.quotaTelefono == null ? null : o.quotaTelefono
+      motivo: o.motivo + (o.perche ? " (" + o.perche + ")" : ""), riaperto: o.riaperto, ritardo: arr(o.ritardoMax, 1), rumore: arr(rumore, 0), livello: arr(o.vicino, 0), lei: o.leiVera > -110 ? arr(o.leiVera, 0) : null, frasi: frasiDi(o), telefono: o.quotaTelefono == null ? null : o.quotaTelefono
     });
   }
 

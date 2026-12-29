@@ -191,6 +191,7 @@
       // «le sette e metà», «le otto e me la»: dopo l'ora è «e mezza» sentito male (8 ore sbagliate su 18 nelle serate finte, 29/12)
       if (tok[j + 1] === "meta" && !prodottoLi(tok, j + 2)) return { len: 2, m: 30 };
       if (tok[j + 1] === "me" && tok[j + 2] === "la" && finisceLi(tok, j + 3)) return { len: 3, m: 30 };
+      if (tok[j + 1] === "me" && finisceLi(tok, j + 2)) return { len: 2, m: 30 };
       // «le otto e mezz'ora»: l'orecchio ha allungato «e mezza»
       if (tok[j + 1] === "mezz'" && tok[j + 2] === "ora") return { len: 3, m: 30 };
       if (tok[j + 1] === "mezzora") return { len: 2, m: 30 };
@@ -220,6 +221,8 @@
     if (w === "meta" && /^(allora|quindi)$/.test(tok[j + 1] || "")) return { len: 1, m: 30 };
     if (w === "senza" && tok[j + 1] === "al" && finisceLi(tok, j + 2)) return { len: 2, m: 30 };
     if (w === "me" && tok[j + 1] === "la" && finisceLi(tok, j + 2)) return { len: 2, m: 30 };
+    // «allora alle sette me… ciao»: «mezza» tagliata a metà dal saluto (telefonata vera del 29/12/2026, 18:19: usciva 19:00 invece di 19:30)
+    if (w === "me" && finisceLi(tok, j + 1)) return { len: 1, m: 30 };
     if (w === "con" && tok[j + 1] === "quarto") return { len: 2, m: 15 };
     // «le otto trenta», «le sette quarantacinque», «le otto quarto»: l'ora detta senza la «e». Da quindici in su basta che dopo non venga un prodotto
     // («le otto quindici margherite»); cinque, dieci e venti solo se lì la frase finisce («alle otto dieci margherite» sono dieci pizze)
@@ -255,6 +258,8 @@
   }
 
   // «sono venti e cinquanta», «fanno diciannove e cinquanta», «venti e cinquanta euro»: è il conto, non l'ora di ritiro
+  // «facciamo alle sette», «no alle sette», «anche alle sette»: propone un'altra ora, non ripete quella di prima
+  var PROPONE = / (?:facciamo|faccio|fare|farla|farle|riesco|riusciamo|riesci|riuscite|posso|possiamo|puoi|puo|potete|anzi|invece|anche|prima|meglio|no|non|solo|sposto|spostiamo|spostare|mettiamo|cambio|cambiamo|se|oppure|o|pieno|piena|pieni|piene|scusa|scusi|scusate|volevo|dire|magari|direi|guarda|guardi|aspetta|aspetti) /;
   var CONTO = insieme("sono fanno fa viene vengono costa costano totale tutto devi devo dare spendi paghi paga euro");
   function eIlConto(tok, i, fine, gia, prezzo) {
     if (prezzo || CONTO[tok[i - 1]] || (CONTO[tok[i - 2]] && !NUM[tok[i - 1]]) || tok[fine] === "euro" || tok[fine] === "centesimi" || tok[fine] === "l'") return true;
@@ -332,7 +337,7 @@
     if (!min2 && spunto && tok[j + 1] === "meno" && finisceLi(tok, j + 2)) return { len: j + 2 - i, ora: null, testo: null, persa: true };
     var o = componi(h, min2 ? min2.m : 0);
     if (!o) return null;
-    return { len: j + 1 + (min2 ? min2.len : 0) - i, ora: o, testo: o };
+    return { len: j + 1 + (min2 ? min2.len : 0) - i, ora: o, testo: o, h: h, minuti: !!min2 };
   }
 
   // ---------- nome ----------
@@ -431,7 +436,8 @@
     finitaA: forma(" (?:non (?:ho|abbiamo|c' e|ci sono)(?: piu)?|(?:ho|abbiamo) finito|mi (?:e finit[ao]|sono finit[ei])|sono finit[ei]|e finit[ao]) (?:<A> )?(<P>)(?= )", "g"),
     finitaB: forma(" (?:<A> )?(<P>) (?:non (?:c' e|ci sono|ce l' (?:ho|abbiamo)|l' (?:ho|abbiamo)|ce (?:la|le|li|lo) (?:ho|abbiamo)|si puo fare)(?: piu)?|e terminat[ao]|sono terminat[ei])(?= )", "g"),
     prima: forma(" prima (?:delle|dell'|de le) ((?:(?!non |\\| )[^ ]+ )+)non (?:riesco|riusciamo|ce la (?:faccio|facciamo)|posso|possiamo|si puo|c' e posto|e possibile)(?= )", "g"),
-    zeroLa: forma(" zero (la|le) (<B>)(?= )", "g")
+    zeroLa: forma(" zero (la|le) (<B>)(?= )", "g"),
+    laPizza: forma(" \\| ((?:<MA> )*)(la|le|il|i) (?:pizz[ae]|burger|hamburger) (?:(?:con|alla|al|di) (?:<A> )?|col |coi )?(<P>)(?= )", "g")
   };
   var RIFIUTA = /^(?:no|no no|no no no)(?: (?:grazie|basta|cosi|a|posto|siamo|niente|altro|va|bene|solo|quello|quella|quelli|quelle|ok|anzi|per|adesso|ora|ho|tutto|sono|e|no|signora|scusi|lascia|stare|perdere))*$/;
   var OFFRE = /(?:^| )(?:vuole|vuoi|volete|gradisce|ti metto|le metto|vi metto|ci metto|ci mettiamo|metto anche|aggiungo|ci va|lo facciamo in|la facciamo in|lo fa in|lo vuole in)(?: |$)/;
@@ -523,6 +529,54 @@
       if (/^(?:si|ok|certo|va bene|perfetto)(?: grazie| ok| si)*$/.test(pz[k + 1] || "") && k + 1 < pz.length) pz.splice(k + 1, 1);
     }
     z = []; pz.forEach(function (x, n) { if (n) z.push("|"); if (x) z = z.concat(x.split(" ")); }); return z;
+  }
+  // «Menù con patatine, o solo panino?»: la ragazza lo chiede a ogni burger (telefonate vere del 29/12/2026, due su cinque; «solo» si sente quasi sempre «sono»). La domanda non ordina niente,
+  // conta la risposta: «solo panino, sì» = niente; «menù», «con patatine» = le patatine. Se la risposta non si è sentita si chiede
+  var PAN_SOLO = "(?:(?:solo|sono|soltanto|solamente|sola)(?: (?:il|i|un))? panin[oi]|panin[oi] (?:solo|soli|da solo|da soli|e basta|singolo|singoli|semplice|semplici))";
+  var PAN_MENU = "(?:(?:con|in|a|al|col|il|i|le|la) )*(?:menu|patatine|patate|patatine fritte)(?: (?:con|e|in|menu|il|le|la|da|patatine|patate|fritte|bibita|bibite|bere|completo|combo))*";
+  var PAN_DOM = new RegExp("(?:^| )(?:(?:lo|la|li|le|vuoi|vuole|volete|fai|faccio|facciamo|prendi|prende|prendete|sempre|normale) )*(?:" + PAN_MENU + "(?: (?:o|oppure))? " + PAN_SOLO + "|" + PAN_SOLO + " (?:o|oppure) " + PAN_MENU + ")(?= (?:si|ok|o|e|grazie|per|va|perfetto|allora)(?: |$)|$)");
+  var PAN_RIS = /^(?:(?:no|si|ok|allora|va|bene|perfetto|solo|sono|il|i|un|soltanto) )*panin[oi](?: (?:si|ok|grazie|solo|soli|va|bene|e|basta|cosi|no|perfetto))*$/;
+  function soloPanino(t) {
+    if (!/ panin[oi] /.test(" " + t.join(" ") + " ")) return { t: t, chiedi: false };
+    var pz = t.join(" ").split("|").map(function (x) { return x.trim(); }), out = [], k, chiedi = false, visto = false;
+    function haPanino(x) { var w = x.split(" "); return w.some(function (y, q) { return trova(w, q).some(function (z) { return z.v && (z.v.cat === "burger" || z.v.cat === "panino"); }) || y === "burger" || y === "hamburger" || (/^panin[oi]$/.test(y) && NUM[w[q - 1]] != null); }); }
+    for (k = 0; k < pz.length; k++) {
+      var x = pz[k], m = PAN_DOM.exec(x), prima = m ? x.slice(0, m.index).trim() : "";
+      if (m && (visto || haPanino(prima))) {
+        var q = k + 1; while (/^(?:(?:si|ok|allora|eh|ah) ?)+$/.test(pz[q] || "")) q++;
+        if (PAN_RIS.test(pz[q] || "")) pz[q] = "ok";
+        else if (!new RegExp("^(?:(?:no|si|ok|allora|va bene|anche|facciamo|fai|fammi) )*" + PAN_MENU).test(pz[q] || "")) chiedi = true;
+        x = (prima + " " + x.slice(m.index + m[0].length).trim()).trim() || "ok";
+      } else if (visto && PAN_RIS.test(x)) x = "ok";
+      if (haPanino(x)) visto = true;
+      out.push(x);
+    }
+    return { t: out.join(" | ").split(" ").filter(Boolean), chiedi: chiedi };
+  }
+  // «due dodi burger in menù» si sente spesso «in meno» (voci finte al telefono, 29/12/2026: 5 volte su 24). Vicino a un burger, e se non se ne toglie uno già detto, è il menù
+  function menuPerMeno(t) {
+    if (t.indexOf("meno") < 1) return t;
+    var visti = {}, q = 0, ultimo = -1, primo = false, t2 = t.slice();
+    while (q < t.length) {
+      var c = trova(t, q).filter(function (z) { return z.v && z.v.cat === "burger"; }).sort(function (a, b) { return b.len - a.len; })[0];
+      if (c) { primo = !visti[c.v.n]; visti[c.v.n] = true; q += c.len; ultimo = q; continue; }
+      if (t[q] === "meno" && ultimo >= 0 && /^(in|con|al|il)$/.test(t[q - 1]) && (t[q + 1] === undefined || /^(\||con|e|per|si|ok|o|oppure|grazie|completo)$/.test(t[q + 1]))) {
+        var pr = t[q - 2];
+        if (/^(vuole|vuoi|volete|fai|faccio|facciamo|prendi|prende|prendete|lo|li|la|le|fa|faccia|o|oppure)$/.test(pr) || (primo && (q - 1 === ultimo || (pr === "|" && q - 2 === ultimo)))) t2[q] = "menu";
+      }
+      q++;
+    }
+    return t2;
+  }
+  // «perfetto a dopo ciao spinaci»: dopo i saluti un prodotto senza numero è un rumore, o un altro che parla (telefonata vera del 29/12/2026)
+  function dopoISaluti(t) {
+    var pz = t.join(" ").split("|").map(function (x) { return x.trim(); }), visto = false;
+    return pz.map(function (x) {
+      var w = x.split(" "), m = visto ? /^((?:(?:ok|si|va|bene|perfetto|grazie|mille|allora|ci|vediamo|benissimo) )*(?:a dopo|arrivederci|ciao|buona serata|buona giornata)(?: (?:ciao|grazie|a dopo|buona serata|arrivederci|mille))*) (.+)$/.exec(x) : null;
+      if (m) { var r = m[2].split(" "), c = trova(r, 0).filter(function (z) { return z.v; }).sort(function (a, b) { return b.len - a.len; })[0]; if (c && c.len === r.length) return m[1]; }
+      if (!visto) visto = w.some(function (y, q) { return trova(w, q).some(function (z) { return z.v && !z.v.soloIng; }); });
+      return x;
+    }).join(" | ").split(" ").filter(Boolean);
   }
   function raddrizza(tok0) {
     var A, s;
@@ -697,6 +751,8 @@
     regola(F.prima, function (m, h) { return " per le " + h.trim(); });
     s = s.replace(/ c' e anche (?=N\d+ [PQB]\d+ )/g, " anche ");
     regola(F.zeroLa, function (m, a, p) { return " " + a + " " + p + " zero"; });
+    // «una pizza con la pancetta… | la pizza pancetta, cheddar…»: con «la» è quella già detta, non un'altra (telefonata vera del 29/12/2026)
+    regola(F.laPizza, function (m, ma, art, p, o) { return gia(p, o) && /^(pizza|burger)$/.test(che(p).cat) ? " | " + ma + art + " " + p : null; });
     s = s.replace(/(?: \|)+(?= )/g, " |");
     return leggi().join(" ").replace(/^(?:\| )+/, "").replace(/(?: \|)+$/, function (m) { return tok0[tok0.length - 1] === "|" ? " |" : ""; }).split(" ").filter(Boolean);
   }
@@ -758,6 +814,26 @@
     }).join(" ").split(" ").filter(Boolean);
     // «una patate patatine»: detta una volta, sentita due. Con «patate» davanti è la porzione
     tok = tok.map(function (w, k) { return w === "patatine" && tok[k - 1] === "patate" ? "fritte" : w; });
+    // «due di metri margherita»: «due mezzi metri» · «un panino col pollo»: è il chicken burger, altri panini col pollo non ce ne sono · «cinque burger» senza dire quali: è «chicken burger» sentito male
+    // (telefonate vere del 29/12/2026). Se subito dopo dice quali («cinque burger, due dodi e tre chicken») restano cinque
+    var cinqueB = !!opz.cinque;
+    if (!opz.tok && !opz.grezzo) tok = (" " + tok.join(" ") + " ").replace(/ (un|uno|una|due|tre|quattro|cinque|sei) di (metr[io]) /g, function (m, n7, x7) { return " " + n7 + (x7 === "metro" ? " mezzo metro " : " mezzi metri "); })
+      .replace(/ (?:panin[oi]|burger|hamburger)(?: (?:con|col|coi|al|di|con il|con lo|con del))? pollo /g, " chicken burger ")
+      .replace(/ (un |una |uno |due |tre |quattro |sei )?cinque (?:burger|hamburger) (?=(.*))/g, function (m, n7, x7) {
+        var poi7 = x7.split(" ").slice(0, 14), quali7 = poi7.some(function (y, k) { return trova(poi7, k).some(function (z) { return z.v && z.v.cat === "burger" && z.v.n !== "BURGER"; }) && (k < 2 || NUM[poi7[k - 1]] != null); });
+        if (!n7 && !quali7) cinqueB = true;
+        return n7 ? " " + n7 + "chicken burger " : quali7 ? m : " chicken burger ";
+      }).split(" ").filter(Boolean);
+    // «una bufala base margherita», «…con base bianca»: di che base la vuole. Bianca e rossa si capiscono già da sole; «base margherita» è una nota per chi la fa. Se davanti c'è il numero
+    // invece della pizza («una base margherita con le patatine») è proprio la margherita
+    if (!opz.tok && /(^| )bas[ei] /.test(tok.join(" "))) tok = (" " + tok.join(" ") + " ").replace(/ (?:con |su |sulla |a |in )?(?:la |una )?bas[ei] (bianca|bianche|rossa|rosse) /g, function (m, c9) { return (/^ una bas/.test(m) ? " una " : " ") + c9 + " "; })
+      .replace(/ ((?:con |su |sulla |a |in )(?:la |una )?|la )?bas[ei] (margherit[ae]) /g, function (m, p9, c9, da9, t9) {
+        var prima9 = t9.slice(0, da9).trim().split(" ").filter(Boolean), u9 = prima9[prima9.length - 1];
+        var sua = !u9 || NUM[u9] != null || (u9 === "|" && !prima9.some(function (x, k) { return x !== "|" && trova(prima9, k).some(function (y) { return y.v && !y.v.soloIng && y.v.cat === "pizza"; }); }));
+        return sua && !p9 ? " " + c9 + " " : " base margherita ";
+      }).split(" ").filter(Boolean);
+    var paninoB = !!opz.paninoB;
+    if (!opz.tok && !opz.grezzo) { var sp9 = soloPanino(dopoISaluti(menuPerMeno(tok))); tok = sp9.t; paninoB = sp9.chiedi; }
     if (!opz.tok && !opz.grezzo) tok = raddrizza(porzioneOPizza(tok));
     // quante volte un pezzo è ridetto uguale subito dopo («due margherite | due margherite | una diavola | una diavola»): da due in su è la ragazza che ripete ogni cosa
     var ripete = opz.ripete || 0;
@@ -1249,6 +1325,18 @@
     }
     // l'inizio e la fine del pezzo, fra due pause, in cui sta la parola j
     function daPezzo(j) { while (j > 0 && tok[j - 1] !== "|") j--; return j; }
+    function ecoIngredienti(j) {
+      var b = S.cur && S.cur.seg >= S.seg - 3 && S.righe.indexOf(S.cur) >= 0 && S.cur.reparto !== "conto" && S.cur.cat !== "menu" && !S.cur.gusti ? S.cur : null, f = finoPezzo(j), quanti = 0, k = j, nudi = 0;
+      if (!b || S.qta != null || S.cat || S.modo || S.inAttesa.length) return 0;
+      while (k < f) {
+        if (/^(e|con|col|coi|il|la|le|i|gli|lo|l'|si|ok|allora|va|bene|anche|poi|piu|perfetto)$/.test(tok[k])) { k++; continue; }
+        var c = scegli(trova(tok, k), function (x) { return x.ing || x.soloIng; }); if (!c || !b.mod.length) return 0;
+        var r = risolvi(c, b); if (!righeDi(b, r.n).filter(ePiu).length) return 0;
+        if (c.v && !c.v.soloIng && !c.v.ing) nudi++;
+        quanti++; k += c.len;
+      }
+      return quanti && !nudi ? f : 0;
+    }
     function finoPezzo(j) { while (j < tok.length && tok[j] !== "|") j++; return j; }
     // il prodotto detto in «j»: le sue righe già in comanda (vuoto se non c'è ancora), e se il nome è anche un ingrediente
     function dettoA(j) {
@@ -1399,7 +1487,7 @@
           if (o6 && o6.ora && (pocheN || !(h6 >= 11 && h6 <= 14 || h6 >= 17))) {                           // «per le otto | anzi tre», «no scusa due»: tre margherite, non le tre. «anzi le due» è l'ora
             o6 = null; if (pocheN && !dettoA(j + n.len) && numeroSolo(j + n.len) && S.cur && S.righe.indexOf(S.cur) >= 0 && S.cur.cat !== "menu") { quante([S.cur], n.n); return j + n.len - i; }
           }
-          if (o6 && !eProdottoA(j + o6.len) && !(n && dettoA(j + n.len))) { S.eventi[i] = true; S.ora = o6.ora; S.oraTesto = o6.testo; S.oraFine = j + o6.len; chiudiContesto(); return j + o6.len - i; }
+          if (o6 && !eProdottoA(j + o6.len) && !(n && dettoA(j + n.len))) { S.eventi[i] = true; S.ora = o6.ora; S.oraTesto = o6.testo; S.oraDetta = o6; S.oraAltra = null; S.oraFine = j + o6.len; chiudiContesto(); return j + o6.len - i; }
         }
         // «due margherite e una coca | no scusa margherite»: il numero si è perso. Sono quelle che ci sono già, e si chiede quante
         if (!n && RIPENSA[w] && !sospeso && (d = dettoA(j)) && d.plurale && d.righe.length && !d.marca && !d.doppio && !eIngrediente(j, d) &&
@@ -2008,6 +2096,8 @@
           var jq = B[0].da - 1;
           while (jq >= 0 && tok[jq] === "|") jq--;
           if (h === 1 && (tok[jq] === "con" || tok[jq] === "col" || tok[jq] === "senza") && B[0].mod.length > O[0].mod.length) precisa = true;
+          // «una crudo e porcini | una pizza crudo, porcini e salsiccia»: ridetta per intero, senza «e» davanti (telefonata vera del 29/12/2026). «Una margherita | una margherita con le olive» sono due
+          if (h === 1 && tuttiSup && !tuttiSub && O[0].mod.length && B[0].mod.length > O[0].mod.length && !B[0].agg && !B[0].gusti && B[0].qta0 === O[0].qta0 && B[0].seg - O[0].seg >= 1 && B[0].seg - O[0].seg <= 2) precisa = true;
           var dopoPrima = O[h - 1].dopo == null ? O[h - 1].da : O[h - 1].dopo;
           if (h === 1 && !tuttiSub && B[0].dopo != null && CONFERMA[tok[B[0].dopo]] && B[0].n === O[0].n && B[0].cat === O[0].cat &&
               (!B[0].qtaDetta0 || B[0].qta0 === O[0].qta0) && !tok.slice(dopoPrima, B[0].da).some(function (x) { return CONFERMA[x]; })) {
@@ -2068,7 +2158,10 @@
         lasciaInAttesa();
         guardaRipetizioni(false);
         S.seg++; S.catDa = null;
-        i++; continue;
+        i++;
+        // «una margherita con aglio e cipolla, tirata | aglio, cipolla | tirata»: la ragazza ripete solo gli ingredienti. Ci sono già tutti: non è un'altra pizza (telefonata vera del 29/12/2026)
+        if (!opz.grezzo) { var eco8 = ecoIngredienti(i); if (eco8) { S.eventi[i] = true; i = eco8; } }
+        continue;
       }
       // «ricapitolo…», «ripeto…»: quello che segue è il riepilogo dell'ordine già preso. Le righe che ci sono già non si scrivono
       // un'altra volta; se nel riepilogo c'è una cosa che in comanda non c'è, si aggiunge con la domanda.
@@ -2225,7 +2318,10 @@
       if (m) {
         chiudiCategoria();
         S.eventi[i] = true;
-        if (!m.persa) { S.ora = m.ora; S.oraTesto = m.testo; }
+        // «sette e mezza | allora alle sette | ciao»: chi ripete ha perso i minuti, non ha cambiato l'ora. Resta quella intera, e l'altra si fa vedere
+        var o7 = S.oraDetta, pezzo7 = " " + tok.slice(daPezzo(i), i).join(" ") + " ";
+        if (!m.persa && S.ora && o7 && o7.minuti && !m.minuti && m.ora && m.h === o7.h && m.ora !== S.ora && !PROPONE.test(pezzo7)) S.oraAltra = m.ora;
+        else if (!m.persa) { S.ora = m.ora; S.oraTesto = m.testo; S.oraDetta = m; S.oraAltra = null; }
         S.qta = null; S.oraChiesta = !!m.persa; fineRichiamo(); fineMenu(); chiudiContesto(); if (S.oraDa == null) S.oraDa = i; S.oraFine = i + m.len;
         if (S.cur) S.cur.aperto = false;
         i += m.len; continue;
@@ -2471,6 +2567,9 @@
         cands = trova(tok, i);
         if (!scegli(cands, function (x) { return x.cat === "burger"; })) {
           chiudiCategoria();
+          // «un dodi burger senza cipolla, burger, patatine»: «burger» da solo e senza numero è quello di prima (telefonata vera del 29/12/2026)
+          var suo8 = S.qta == null && !opz.grezzo ? S.righe.filter(function (r) { return r.cat === "burger" && r.n !== "BURGER" && r.seg >= S.seg - 1; }).pop() : null;
+          if (suo8) { S.eventi[i] = true; if (S.cur) S.cur.aperto = false; fineRichiamo(); S.cur = suo8; S.riferita = true; S.ultimaMod = null; chiudiContesto(); i++; continue; }
           nuovaRiga({ n: "BURGER", cat: "burger", reparto: "cucina", dubbio: "quale burger?" });
           i++; continue;
         }
@@ -2775,6 +2874,15 @@
             if (prima1 !== "e") { var suaR = S.cur; modifica("con", c, true); if (suaR.n !== "BIANCA" && suaR.n !== "ROSSA") dubbio(suaR, v.n + ": in pi\u00f9, o \u00e8 un'altra?"); S.attaccato = true; S.modo = "con"; S.extra = ""; S.modoUsato = true; i += c.len; continue; }      // («… wurstel e patatine»: anche le patatine)
             if (v.n !== "PATATINE" && !CONFERMA[tok[i + c.len]]) { rigaDaVoce(v); dubbio(S.cur, v.n + ": un'altra, o sopra quella prima?"); i += c.len; continue; }
           }
+          // «un dodi burger cipolla», «un dodi burger zola»: attaccato al burger e senza numero parla del burger, non è la pizza che si chiama così (telefonata vera del
+          // 29/12/2026: ne usciva una pizza alla cipolla). Se nella ricetta c'è già, si è perso «senza»: vale quello se di quel burger l'aveva già detto, se no si chiede
+          if (v.ing && v.cat === "pizza" && v.n !== "PATATINE" && S.qta == null && !S.cat && S.cur && S.cur.cat === "burger" && S.cur.seg === S.seg && !opz.grezzo && S.cur.dopo === i && !RICHIAMA[prima1]) {
+            var suB = S.cur, inB = risolvi(c, suB);
+            if (c.tok.join(" ") === "cotto") { mettiCottura(suB, { n: "BEN COTTA", burger: "BEN COTTO" }); dubbio(suB, "ben cotto: giusto?"); i += c.len; continue; }
+            if (!inB.dentro) { modifica("con", c, true); dubbio(suB, inB.n + ": in pi\u00f9, o \u00e8 un'altra?"); S.attaccato = true; S.modo = "con"; S.extra = ""; S.modoUsato = true; i += c.len; continue; }
+            if (S.righe.some(function (r) { return r !== suB && r.n === suB.n && r.cat === "burger" && r.mod.indexOf(MENO + " " + inB.n) >= 0; })) modifica("senza", c, false); else dubbio(suB, inB.n + ": con o senza?");
+            i += c.len; continue;
+          }
           // «patatine» da sole, senza dire pizza: sono le patate fritte
           if (v.n === "PATATINE") {
             // «una patatine con i wurstel»: sopra le patate fritte i wurstel non si mettono, quindi è la pizza
@@ -3062,9 +3170,11 @@
       var viaParole = {};
       S.tagli.forEach(function (t) { for (var q = t[0]; q < t[1]; q++) viaParole[q] = true; });
       var segni = S.segni.filter(function (g) { return g.riga.da != null && !viaParole[g.riga.da] && S.righe.indexOf(g.riga) >= 0; }).map(function (g) { var da = 0; for (var q = 0; q < g.riga.da; q++) if (!viaParole[q]) da++; return { da: da, t: g.t, n: g.n, nome: g.nome }; });
-      return capisci("", { adesso: adesso, tok: tok.filter(function (x, q) { return !viaParole[q]; }), giro: (opz.giro || 0) + 1, segni: segni, ripete: ripete, rilette: (opz.rilette || 0) + S.rilette.length });
+      return capisci("", { adesso: adesso, tok: tok.filter(function (x, q) { return !viaParole[q]; }), giro: (opz.giro || 0) + 1, segni: segni, ripete: ripete, cinque: cinqueB, paninoB: paninoB, rilette: (opz.rilette || 0) + S.rilette.length });
     }
     burgerDetti(); birreDette();
+    if (paninoB && !S.righe.some(function (r) { return r.cat === "menu" || r.n === "PATATE FRITTE"; })) { var ult9 = S.righe.filter(function (r) { return r.cat === "burger" || r.cat === "panino"; }).pop(); if (ult9) dubbio(ult9, "con le patatine, o solo panino?"); }
+    if (cinqueB) S.righe.forEach(function (r) { if (r.n === "CHICKEN BURGER" && !r.qtaDetta) dubbio(r, "uno, o cinque burger?"); });
     // «la gustosa», detta una volta sola, con l'articolo e senza «vorrei»: spesso è una domanda che l'orecchio ha preso a metà. Due in fila («la diavola e la capricciosa») sono un ordine
     S.righe.forEach(function (r) {
       // «tre margherite e una diavola | poi margherita»: detta ancora da sola, senza numero (spesso è «togli una margherita» sentito male): si chiede
@@ -3089,6 +3199,7 @@
     return {
       righe: S.righe, ora: S.ora, oraTesto: S.oraTesto, nome: S.nome, nomeChiesto: S.nomeChiesto && !S.nome,
       avvisi: S.avvisi, nonCapito: S.nonCapito.map(function (x) { return x.t; }),
+      oraAltra: S.oraAltra && S.oraAltra !== S.ora ? S.oraAltra : "",
       riletto: S.righe.length > 0 && ((opz.rilette || 0) + S.rilette.length) * 2 > S.righe.filter(function (r) { return r.cat !== "menu"; }).length      // la ragazza ha ripetuto l'ordine, o almeno più di metà
     };
   }
@@ -3220,7 +3331,10 @@
           righe.push({ tipo: "mod", testo: "* " + (gi + 1) + "\u00b0 " + g.n });
           g.mod.forEach(function (x) { righe.push({ tipo: "mod", testo: "* " + (gi + 1) + "\u00b0 " + x }); });
         });
-        r.mod.forEach(function (x) { righe.push({ tipo: "mod", testo: x }); });
+        // una pizza senza pomodoro in cucina si chiama «bianca»: così la scrivono le ragazze su DISH (comanda vera del 29/12/2026). Sta per prima: è la base
+        var bianca = (r.cat === "pizza" || r.cat === "calzone") && r.mod.indexOf(MENO + " POMODORO") >= 0;
+        if (bianca) righe.push({ tipo: "mod", testo: "BIANCA" });
+        r.mod.forEach(function (x) { if (!bianca || x !== MENO + " POMODORO") righe.push({ tipo: "mod", testo: x }); });
         r.note.forEach(function (x) { righe.push({ tipo: "mod", testo: x }); });
       });
       if (!righe.length) return;
