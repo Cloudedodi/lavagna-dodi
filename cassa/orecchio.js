@@ -323,6 +323,9 @@
     sicuraDentro: 0.86,    // …e non conta come «si sta ancora ordinando». Le chiacchiere sentite come menu stanno quasi sempre sotto
     sicuraFrase: 0.7,      // …ma se l'ordine l'ha aperto la ragazza (con la frase o col tasto) una quantità con un prodotto sentito bene basta anche col rumore
     lontano: 12,           // dB sotto la voce della ragazza: è qualcuno in sala, non il cliente
+    clienteLontano: 22,    // …ma chi risponde alla ragazza con un ordine chiaro è il cliente, anche se sta a un metro e mezzo e lei a trenta centimetri dal microfono
+    // un prodotto detto da solo, senza quantità: sotto 12 dB dal rumore non è una voce; fra 12 e 20 vale se è forte come chi ordina; mai se è 10 dB più debole di lui
+    nudaRumore: 12, nudaSopra: 20, nudaVicino: 3, nudaSotto: 10,
     ricrea: 45 * 60,       // ogni 45 minuti di audio l'orecchio si rifà da capo (memoria pulita)
     ritardoAttesa: 8       // fuori da un ordine non si accumulano più di 8 secondi: il resto si butta
   };
@@ -371,6 +374,8 @@
       chiede: CHIEDE.map(pezzetti), cliente: CLIENTE.map(pezzetti), nomi: {} };
     L.NOMI.concat(L.COGNOMI).forEach(function (n) { T.nomi[piana(n)] = true; });
     T.numeri = {}; Object.keys(L.NUMERI).forEach(function (n) { T.numeri[piana(n)] = L.NUMERI[n]; });
+    // le parole dei prodotti e degli ingredienti, senza quelle che si dicono anche per altro
+    T.nudi = {}; L.VOCI.forEach(function (v) { (v.forme || []).forEach(function (f) { pezzetti(f.t).forEach(function (x) { if (x.length > 3 && T.numeri[x] == null && !/^(alla|alle|allo|agli|dalla|della|delle|dello|degli|nella|senza|sopra|sotto|mezzo|mezzi|mezza|metro|metri|zero|bianca|grande|piccola|normale|naturale|frizzante)$/.test(x)) T.nudi[x] = true; }); }); });
   }
   // tutte le frasi nuove, per l'orecchio e per la prova delle parole
   function frasiNuove() {
@@ -421,8 +426,8 @@
       c = c.then(function () { return motoreVeloce ? caricaPezzo(MOTORE_VELOCE).catch(function () { motoreVeloce = false; return caricaPezzo(MOTORE_PRIMA); }) : caricaPezzo(MOTORE_PRIMA); });
     }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
-    se(!w.DodiLingua, "voce/prova/lingua.js?v=14");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=17");
+    se(!w.DodiLingua, "voce/prova/lingua.js?v=15");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=18");
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
   function nuovoRiconoscitore(m, o) {
@@ -634,7 +639,7 @@
     var dietro = ritardo(), severo = ord || attesa ? Math.max(0, Math.min(8, (dietro - 3) * 2)) : Math.max(0, Math.min(14, (dietro - 1.5) * 3)), soglia = Math.max(rumore + P_VOCE, Math.min(rumore + P_VOCE + severo, -50));
     for (var k = 0; k < lv.length; k++) {
       var sp = t0 + k * PEZZETTO, ep = sp + PEZZETTO, taglio = -1;
-      nastro.liv.push({ s: sp, l: lv[k], c: crudi[k] });
+      nastro.liv.push({ s: sp, l: lv[k], c: crudi[k], g: alzato || 0 });
       if (nastro.liv.length > 1400) nastro.liv.shift();         // 45 secondi
       if (lv[k] > soglia && lv[k] > -75) {
         if (!nastro.aperto) { nastro.cand = -1; apriPezzo(Math.max(nastro.fineUltimo, sp - camp(P_PRE)), false); }
@@ -773,6 +778,8 @@
     ultimoCampione = prec;
     var n = nastro.ore.length; if (!n || adesso() - nastro.ore[n - 1].t >= 1 || Date.now() - nastro.ore[n - 1].w > 3000) { nastro.ore.push({ t: adesso(), w: Date.now() }); if (n > 1500) nastro.ore.splice(0, 300); }
     livelloOra = db(Math.sqrt(s / x.length)); ultimoBlocco = orologio();
+    // se il volume automatico si muove, si muove anche il rumore di prima: se no, mentre sale, per qualche secondo il fondo sembra una voce e il pezzo non si chiude mai
+    if (alzato != null) { var mosso = alzato - (alzatoPrima == null ? alzato : alzatoPrima); if (mosso) storia = storia.map(function (v) { return v + mosso; }); alzatoPrima = alzato; }
     if (basso > -100) storia.push(basso);
     if (storia.length > 20) storia.shift();
     rumore = storia.length ? Math.min.apply(null, storia) : -90;
@@ -784,7 +791,7 @@
   }
   function salta(x, livelli) {
     conti.buttati += x.length / HZ;
-    for (var k = 0; k < livelli.length; k++) { nastro.liv.push({ s: nastro.arrivati + k * PEZZETTO, l: livelli[k], c: crudi[k] }); if (nastro.liv.length > 1400) nastro.liv.shift(); }      // senza, le prime parole dopo sembravano dette da lontanissimo
+    for (var k = 0; k < livelli.length; k++) { nastro.liv.push({ s: nastro.arrivati + k * PEZZETTO, l: livelli[k], c: crudi[k], g: alzato || 0 }); if (nastro.liv.length > 1400) nastro.liv.shift(); }      // senza, le prime parole dopo sembravano dette da lontanissimo
     if (nastro.aperto) { var P = nastro.aperto; P.b = nastro.arrivati; P.vera = true; nastro.aperto = null; finaleA(P.o, P, true); nastro.fineUltimo = P.b; }
     nastro.chiusure.forEach(function (Q) { porta(Q, Math.min(Q.fino, nastro.arrivati)); finaleA(Q.o, Q, true); }); nastro.chiusure = [];
     nastro.audio.push({ da: nastro.arrivati, x: x }); if (nastro.audio.length > 80) nastro.audio.shift();
@@ -825,8 +832,8 @@
   // di una parola: quanto è forte, e quanto forti sono le tre fasce
   function suonoDi(q) {
     var k, l = [], m = -140, a = -140, s = null, L0 = nastro.liv.length ? nastro.liv[0].s : 0;
-    for (k = Math.max(0, Math.floor((q.s * HZ - L0) / PEZZETTO)); k < nastro.liv.length && nastro.liv[k].s < q.e * HZ; k++) l.push(nastro.liv[k].l);
-    q.liv = l.length ? quantile(l, 0.75) - (alzato || 0) : -120;                        // com'era all'uscita del microfono, senza il volume aggiunto qui
+    for (k = Math.max(0, Math.floor((q.s * HZ - L0) / PEZZETTO)); k < nastro.liv.length && nastro.liv[k].s < q.e * HZ; k++) l.push(nastro.liv[k].l - (nastro.liv[k].g || 0));
+    q.liv = l.length ? quantile(l, 0.75) : -120;                                        // com'era all'uscita del microfono, senza il volume aggiunto qui (quello di quel momento)
     var tt = nastro.timbri, lo = 0, hi = tt.length;
     while (lo < hi) { var mid = (lo + hi) >> 1; if (tt[mid].t < q.s - 0.03) lo = mid + 1; else hi = mid; }
     for (k = lo; k < tt.length && tt[k].t < q.e + 0.03; k++) { if (tt[k].m > m) m = tt[k].m; if (tt[k].a > a) a = tt[k].a; if (tt[k].s != null && (s == null || tt[k].s > s)) s = tt[k].s; }
@@ -905,7 +912,7 @@
       m.nuovo(P.id, RESTA, RESTA_PAUSE, function (t) { if (pul === P) senzaPulizia(t); }); pul = P;
     }).catch(function (e) { infoOrecchio.pulizia = "non parte: " + String((e && e.message) || e).slice(0, 80); });
   }
-  var alzato = null;                                                                   // di quanti dB è alzato adesso il suono di questo ascolto
+  var alzatoPrima = null, alzato = null;                                                                   // di quanti dB è alzato adesso il suono di questo ascolto
   function alzaVolume(x) {
     if (opz.volume === false) return x;
     if (alzato === null) { if (!VOLUME.letto) { VOLUME.letto = true; VOLUME.vuole = VOLUME.scritto = Math.max(0, Math.min(ALZA_MAX, volumeMemoria())); } alzato = VOLUME.vuole; }
@@ -941,6 +948,20 @@
   }
   function sicurezzaDi(pp) { return media(pp.map(function (q) { return q.c; })); }
   function livelloDi(pp) { return quantile(pp.map(function (q) { return q.liv == null ? -120 : q.liv; }), 0.6); }
+  // Il rumore della cucina prende la forma di parole corte del menu: «strie», «speck», «olive», «sprite», anche con sicurezza 100. Al pranzo del 29/12 ne arrivava più di una al
+  // minuto, da sole, e dentro un ordine diventavano una pizza in più. Un prodotto detto da solo, senza quantità né articolo, vale se è una voce vera: esce bene dal rumore
+  // (le parole false stavano quasi tutte fra 8 e 19 dB, le frasi vere fra 21 e 37) e non è molto più debole di chi sta ordinando.
+  function nuda(f) { return f.parole.length <= 3 && f.parole.every(function (q) { return T.nudi[q.p] && q.liv != null && q.liv > -110 && q.sopraM != null; }); }
+  function chiOrdina(frasi) {
+    var l = frasi.filter(function (f) { return f.parole.length > 1 && !nuda(f) && sicurezzaDi(f.parole) >= N.sicura && livelloDi(f.parole) > -110; }).map(function (f) { return livelloDi(f.parole); });
+    if (ord && ord.vicino > -110) l.push(ord.vicino);
+    return l.length ? quantile(l, 0.25) : -120;
+  }
+  function soloRumore(f, chi) {
+    if (!nuda(f)) return false;
+    var sopra = quantile(f.parole.map(function (q) { return q.sopraM; }), 0.5), l = livelloDi(f.parole);
+    return sopra < N.nudaRumore || (chi > -110 ? l < chi - (sopra < N.nudaSopra ? N.nudaVicino : N.nudaSotto) : sopra < N.nudaSopra);
+  }
   function testoDi(pp) { return inFrasi(pp).map(function (f) { return f.parole.map(function (q) { return q.w; }).join(" "); }).join(" | "); }
   function ha(pp, liste) { for (var k = 0; k < liste.length; k++) if (cerca(pp, liste[k])) return true; return false; }
 
@@ -1111,29 +1132,45 @@
     var pp = f.parole, c = sicurezzaDi(pp), aperto = ord.come === "frase" || ord.come === "tasto";
     if (c < (aperto ? N.sicuraFrase : N.sicuraDentro)) return false;
     if (ord.vicino > -110 && livelloDi(pp) < ord.vicino - N.lontano) return false;
+    if (soloRumore(f, chiOrdina(inFrasi(ord.parole)))) return false;
     if (c < N.sicuraDentro) return punti(pp, N.sicuraFrase) >= 0.55;      // (punti vale 0,6 per ogni «quantità + prodotto» quando la frase non è sicurissima)
     if (ha(pp, CONVERSA)) return true;
     if (pp.length === 1) return c >= 0.95 && (T.numeri[pp[0].p] != null || !!T.nomi[pp[0].p] || pp[0].p === "si" || pp[0].p === "ok");
     var r; try { r = C.capisci(pp.map(function (q) { return q.c >= 0.7 ? q.w : "[unk]"; }).join(" "), {}); } catch (e) { return false; }
     return r.righe.length > 0 || !!r.ora || !!r.nome;
   }
+  // La ragazza è vicina al microfono, il cliente no: al banco la sua voce arriva 15-20 dB più bassa. Con la misura presa su di lei un ordine detto solo dal cliente si vedeva
+  // sullo schermo e poi, dopo 25 secondi, spariva («nessun ordine»). Chi dice chiaro una quantità con un prodotto è il cliente: da lì in poi le distanze si prendono da lui
+  function trovaCliente(frasi) {
+    if (!(ord.vicino > -110)) return;
+    frasi.forEach(function (f) {
+      var pp = f.parole, ultima = pp[pp.length - 1], l = livelloDi(pp);
+      if (ultima.guardata === pp.length || l >= ord.vicino || l < ord.vicino - N.clienteLontano) return;
+      ultima.guardata = pp.length;
+      if (sicurezzaDi(pp) >= 0.9 && punti(pp) >= 0.8 && !confusa(pp)) ord.vicino = l;
+    });
+  }
   function guardaDentro() {
     var dentro = ord.parole, ultima = dentro.length ? dentro[dentro.length - 1].e : ord.da;
     parole.forEach(function (q) { if ((q.s + q.e) / 2 > Math.max(ultima, ord.da)) dentro.push(q); });
     parole = [];
-    var frasi = inFrasi(dentro), k, f, nuovo = null, resto2 = null;
+    var frasi = inFrasi(dentro), k, f, nuovo = null, resto2 = null, salutati = false, finoA = null;
     // un'altra telefonata mentre questo ordine è ancora aperto: si chiude questo e se ne apre un altro. Col rumore le pause non si sentono, e l'ora, i saluti
     // e il «pronto» di dopo arrivano tutti insieme: prima si guarda fin dove arriva questo ordine, poi si chiude
     for (k = 0; k < frasi.length && !nuovo; k++) {
       f = frasi[k];
       if (f.e < ord.da + 4) continue;
       var t = trovaFrase(f.parole, true);
-      if (t && t.s >= ord.da + 4 && t.frase.dove === "telefono" && t.c >= 0.75 && (t.da <= 3 || trovaSaluto({ parole: f.parole.slice(0, t.da), e: t.s }))) nuovo = t;
+      // (se si erano già salutati è un'altra telefonata anche quando la frase arriva attaccata alle chiacchiere: «vorrei due olive pizzeria dodi buonasera dimmi pure»)
+      if (t && t.s >= ord.da + 4 && t.frase.dove === "telefono" && t.c >= 0.75 && (t.da <= 3 || salutati || trovaSaluto({ parole: f.parole.slice(0, t.da), e: t.s }))) { nuovo = t; if (salutati) finoA = f.s; }
+      var sf = f.s >= (ord.riapertoDa || 0) - 0.01 ? trovaSaluto(f) : null; if (sf && sf.forte) salutati = true;
     }
     if (nuovo) {
       resto2 = dentro.filter(function (q) { return q.s >= nuovo.s - 0.01; });
-      ord.parole = dentro = dentro.filter(function (q) { return q.s < nuovo.s - 0.01; }); frasi = inFrasi(dentro);
+      // (dopo i saluti, quello che viene prima della frase nuova sono chiacchiere: non va né di qua né di là)
+      ord.parole = dentro = dentro.filter(function (q) { return q.s < (finoA != null ? finoA : nuovo.s) - 0.01; }); frasi = inFrasi(dentro);
     }
+    trovaCliente(frasi);
     // l'ultima frase utile, e il saluto dopo di lei
     if (!ord.conRighe) ord.conRighe = frasi.some(function (f1) { return utile(f1) && punti(f1.parole, N.sicuraFrase) >= 0.4; });
     ord.saluto = null; ord.poi = null;
@@ -1175,11 +1212,12 @@
   // Il testo dell'ordine. Nella frase del saluto l'orecchio scrive spesso un prodotto che non c'è («ok, a dopo» -> «coca a dopo»):
   // lì un prodotto vale solo se ha la sua quantità davanti. Le voci lontane sentite male (la sala) restano fuori.
   function testoOrdine(fino) {
-    var pezzi = [];
-    inFrasi(ord.parole).forEach(function (f) {
+    var pezzi = [], tutte = inFrasi(ord.parole), chi = chiOrdina(tutte); ord.tolte = 0;
+    tutte.forEach(function (f) {
       if (fino != null && f.s > fino + 0.2) return;
+      if (soloRumore(f, chi)) { ord.tolte++; return; }
       var pp = f.parole, s = trovaSaluto(f);
-      if (ord.vicino > -110 && livelloDi(pp) < ord.vicino - N.lontano && sicurezzaDi(pp) < 0.9) return;
+      if (ord.vicino > -110 && livelloDi(pp) < ord.vicino - (sicurezzaDi(pp) < 0.9 ? N.lontano : N.clienteLontano)) return;
       if (s && s.forte && ord.conRighe && !pp.slice(0, s.da).some(function (q) { return T.numeri[q.p] != null || q.p === "un'"; })) pp = pp.slice(s.da);
       pezzi.push(pp.map(function (q) { return q.w; }).join(" "));
     });
@@ -1332,7 +1370,7 @@
       id: o.id, tipo: o.fonte === "telefono" ? "telefonata" : vera ? "banco" : "altro", sicurezza: arr(o.sicurezza, 2), aperto: o.come, frase: o.frase, inizio: o.inizio, fine: o.fine,
       comanda: copriNomi(C.riassunto({ righe: c.righe, oraTesto: c.oraTesto, nome: "" }).replace(/ \| - \| -$/, "").replace(/ \| -$/, "")),
       righe: c.righe.filter(function (r) { return r.cat !== "menu"; }).map(C.vera || function (r) { return r; }).map(function (r) { var y = { q: r.qta, n: r.n, c: r.cat }; if (r.mod.length) y.m = r.mod.slice(); if (r.note.length) y.t = r.note.slice(); if (r.gusti) y.g = r.gusti.map(function (g) { return g.n; }); return y; }),
-      conta: contaRighe(c.righe), ora: c.ora || "", nome: c.nome ? "NOME" : "", dubbi: dubbi.map(copriNomi), domande: (o.domande || []).filter(function (x) { return x !== "ritiro"; }),
+      conta: contaRighe(c.righe), ora: c.ora || "", nome: c.nome ? "NOME" : "", dubbi: dubbi.map(copriNomi), domande: (o.domande || []).filter(function (x) { return x !== "ritiro"; }), tolte: o.tolte || 0,
       motivo: o.motivo + (o.perche ? " (" + o.perche + ")" : ""), riaperto: o.riaperto, ritardo: arr(o.ritardoMax, 1), rumore: arr(rumore, 0), livello: arr(o.vicino, 0), telefono: o.quotaTelefono == null ? null : o.quotaTelefono
     });
   }
@@ -1578,7 +1616,7 @@
       M.ingressi().then(function (lista) { var usb = !!M.usb(lista); if (!mic || (usb === mic.usb && mic.sicuro && flusso && flusso.getAudioTracks()[0] && flusso.getAudioTracks()[0].readyState === "live" && mic.zittoDa == null)) return; if (!usb && mic.usb) mic.caduto = "il cavo del microfono si è staccato"; riapriMicrofono(orologio()); });
     }, 700);
   }
-  function azzeraAscolto() { nastro = nuovoNastro(); rumore = -60; storia = []; ord = chiuso = attesa = ritiro = null; parole = []; senza = []; precedente = null; visto = -1; ultimoCampione = 0; nMucchio = 0; if (pul) pul.nAvanzo = 0; resto = new Float32Array(0); restoPos = 0; }
+  function azzeraAscolto() { nastro = nuovoNastro(); rumore = -60; storia = []; ord = chiuso = attesa = ritiro = null; parole = []; senza = []; precedente = null; visto = -1; ultimoCampione = 0; nMucchio = 0; alzatoPrima = null; if (pul) pul.nAvanzo = 0; resto = new Float32Array(0); restoPos = 0; }
   function spegni() {
     if (!acceso) return;
     if (ord) chiudi("tasto", "spento");

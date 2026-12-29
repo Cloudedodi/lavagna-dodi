@@ -17,7 +17,7 @@
 (function (root) {
   "use strict";
 
-  var VERSIONE = "lingua-dodi-8";
+  var VERSIONE = "lingua-dodi-10";
 
   // ---------- menu ----------
   // reparto: pizzeria | cucina | conto (non stampa). peso: quanto spesso si ordina (serve all'orecchio).
@@ -471,6 +471,99 @@
   aggiungi(PANINI, "panino", "pizzeria", { m: true, soloDopo: true });
   aggiungi(INSALATONE, "insalatona", "cucina", { soloDopo: true });
   aggiungi(BEVANDE, "bevanda", "conto");
+
+  // ---------- margherita o bianca più un ingrediente: si parte dall'ingrediente ----------
+  // Dorjan, 29/12/2026: «margherita con la salsiccia vale come una salsiccia, margherita con le patate vale come una patate: se il cliente dice bianca o margherita più un
+  // ingrediente, noi partiamo direttamente dall'altro ingrediente». Vale per la comanda, per il prezzo e per riconoscere la ragazza che rilegge «allora una salsiccia».
+  // Con più ingredienti «si parte sempre dal più caro, secondo gli ingredienti» (Dorjan, 29/12/2026): la pizza che costa di più fra quelle di quegli ingredienti, compresa
+  // quella che ne ha due nel nome (zola e noci); a pari prezzo quella dell'ingrediente che in aggiunta costa di più, poi la prima detta. Così «cipolla e salsiccia» e «salsiccia
+  // e cipolla» sono la stessa pizza allo stesso prezzo. Vale anche senza dire margherita, se il conto cambia: «una cipolla con la salsiccia» è una salsiccia con la cipolla.
+  // La bufala no: non ha la mozzarella, quindi non si può scambiare con un'altra. Un ingrediente che non ha la sua pizza (grana, uova, panna…) resta un'aggiunta. Con la bianca resta «− POMODORO».
+  var PIZZA_DI = {}, INGREDIENTI_DI = {}, RICETTA_DI = {}, SENZA_POMODORO = "\u2212 POMODORO";
+  var COMPOSTE = [["ZOLA E NOCI", "ZOLA", "NOCI"], ["ZOLA E SALAMINO", "ZOLA", "SALAME PICCANTE"], ["CIME DI RAPA E ACCIUGHE", "CIME DI RAPA", "ACCIUGHE"]];
+  VOCI.forEach(function (v) {
+    if (v.cat === "pizza" && !v.soloIng) RICETTA_DI[v.n] = v.c || [];
+    if (v.cat === "pizza" && v.ing) PIZZA_DI[v.agg || v.n] = v.n; else if (v.soloIng && v.pizza) PIZZA_DI[v.n] = v.pizza;
+  });
+  PIZZA_DI["4 FORMAGGI"] = "4 FORMAGGI";
+  // [la pizza, il suo ingrediente in aggiunta], in euro da asporto: servono solo a scegliere la più cara. Sono quelli di cassa/listino.js e ricette.test.js controlla che
+  // siano uguali: se si cambia listino vanno cambiati anche qui.
+  var EURO_DI = {
+    "SALMONE": [8.5, 2.5], "CRUDO": [8.5, 1.5], "SPECK": [8.5, 1.5], "4 FORMAGGI": [8.5, 1], "ZOLA E NOCI": [8.5, 9], "ZOLA E SALAMINO": [8.5, 9], "CIME DI RAPA E ACCIUGHE": [8.5, 9],
+    "BUFALA": [8, 1.5], "CIME DI RAPA": [8, 1], "PORCINI": [8, 1], "TONNO": [8, 1], "VERDURE GRIGLIATE": [8, 1], "COTTO": [8, 0.5], "DIAVOLA": [8, 0.5], "PANCETTA": [8, 0.5],
+    "SALSICCIA": [8, 0.5], "WURSTEL": [8, 0.5], "ACCIUGHE": [7.5, 0.5], "CARCIOFI": [7.5, 0.5], "FUNGHI": [7.5, 0.5], "GORGONZOLA": [7.5, 0.5], "MELANZANE": [7.5, 0.5],
+    "NOCI": [7.5, 0.5], "OLIVE": [7.5, 0.5], "PATATINE": [7.5, 0.5], "PEPERONI": [7.5, 0.5], "POMODORINI": [7.5, 0.5], "RADICCHIO": [7.5, 0.5], "RUCOLA": [7.5, 0.5],
+    "SPINACI": [7.5, 0.5], "STRACCHINO": [7.5, 0.5], "ZUCCHINE": [7.5, 0.5], "CIPOLLA": [7, 0.5]
+  };      // (le pizze coi due ingredienti nel nome hanno 9: a pari prezzo vincono loro)
+  Object.keys(PIZZA_DI).forEach(function (x) { INGREDIENTI_DI[PIZZA_DI[x]] = [x]; });
+  COMPOSTE.forEach(function (x) { INGREDIENTI_DI[x[0]] = [x[1], x[2]]; });
+  var AGGIUNTA = /^\+ (?:(DOPPI[AOEI]|POC[AO]|POCH[EI]|TANT[AOEI]) )?(.+?)(?: (A PARTE|FUORI COTTURA|IN COTTURA))?$/;
+  function aggiunte(mod) { return (mod || []).map(function (t) { var m = AGGIUNTA.exec(t); return m ? { t: t, quanto: m[1] || "", ing: m[2], dove: m[3] || "" } : null; }).filter(Boolean); }
+  // «una cipolla con la salsiccia» scritta come se fosse una margherita: [+ CIPOLLA, + SALSICCIA]. null = da questa pizza non ci si sposta
+  function conIlSuo(n, mod) {
+    var suo = INGREDIENTI_DI[n], via = false, dentro = "", resto = [];
+    if (!suo || suo.length !== 1 || RICETTA_DI[n].indexOf("MOZZARELLA") < 0) return null;
+    mod.forEach(function (t) {
+      var a = /^\+ /.test(t) ? AGGIUNTA.exec(t) : null, nota = /^[+\u2212] /.test(t) ? null : AGGIUNTA.exec("+ " + t);
+      if (t === "\u2212 " + suo[0]) via = true;
+      if (a && a[2] === suo[0] && /^DOPPI/.test(a[1] || "") && !dentro) dentro = t; else if (nota && nota[2] === suo[0] && !dentro) dentro = "+ " + t; else resto.push(t);
+    });
+    return via ? null : [dentro || "+ " + suo[0]].concat(resto);
+  }
+  function unaPizza(n, mod, dubbio, sempre) {
+    var sua = n !== "MARGHERITA" && n !== "BIANCA", nome = "", scelti = [], out = [], agg;
+    if (sua && !(mod.length && (mod = conIlSuo(n, mod)))) return null;
+    agg = aggiunte(mod);
+    function prova(pizza, chi) {      // (la prima che arriva resta, se le altre non costano di più)
+      var a = EURO_DI[pizza] || [0, 0], b = EURO_DI[nome] || [-1, 0];
+      if (a[0] > b[0] || (a[0] === b[0] && a[1] > b[1])) { nome = pizza; scelti = chi; }
+    }
+    agg.forEach(function (a) { if (PIZZA_DI[a.ing] && !(sua && a.ing === "BUFALA")) prova(PIZZA_DI[a.ing], [a]); });
+    COMPOSTE.forEach(function (x) { var due = [x[1], x[2]].map(function (i) { return agg.filter(function (a) { return a.ing === i; })[0]; }); if (due[0] && due[1]) prova(x[0], due); });
+    // «con la bufala al posto della mozzarella»: è una bufala, con sopra il resto
+    if (!sua && mod.indexOf("\u2212 MOZZARELLA") >= 0) agg.some(function (a) { if (a.ing !== "BUFALA") return false; nome = "BUFALA"; scelti = [a]; return true; });
+    if (!nome || nome === n) return null;
+    // chi ha detto il nome di una pizza la ritrova con quel nome, se il conto viene uguale: «una diavola con lo zola» costa già come una zola e salamino
+    if (sua) {
+      var diPiu = function (via) { return agg.reduce(function (t, a) { return t + (PIZZA_DI[a.ing] && via.indexOf(a.ing) < 0 ? EURO_DI[PIZZA_DI[a.ing]][1] : 0); }, 0); };
+      if (EURO_DI[nome][0] + diPiu(INGREDIENTI_DI[nome]) === EURO_DI[n][0] + diPiu(INGREDIENTI_DI[n])) return null;
+    }
+    // finché c'è la domanda «sopra questa, o un'altra pizza?», «dentro o a parte?» la riga resta com'è stata detta
+    if (!sempre && String(dubbio || "").split("; ").some(function (d) { return /in pi\u00f9, o \u00e8 un'altra|dentro o a parte/.test(d) && scelti.some(function (a) { return d.indexOf(a.ing + ":") === 0 || d.indexOf(PIZZA_DI[a.ing] + ":") === 0; }); })) return null;
+    mod.forEach(function (t) {
+      var a = scelti.filter(function (x) { return x.t === t; })[0];
+      if (!a) { if (!(n === "BIANCA" && t === "+ POMODORO") && !(t === "\u2212 MOZZARELLA" && RICETTA_DI[nome].indexOf("MOZZARELLA") < 0)) out.push(t); }      // (nella bufala la mozzarella non c'è già)
+      else if (/^DOPPI/.test(a.quanto)) out.push(t);
+      else if (a.quanto || a.dove) out.push(t.slice(2));
+    });
+    if (n === "BIANCA" && mod.indexOf("+ POMODORO") < 0 && out.indexOf(SENZA_POMODORO) < 0 && RICETTA_DI[nome].indexOf("POMODORO") >= 0) out.unshift(SENZA_POMODORO);
+    return { n: nome, mod: out };
+  }
+  // -> la riga come va scritta e pagata, oppure null se non cambia. «sempre»: anche se c'è ancora una domanda (serve al prezzo)
+  function partiDa(r, sempre) {
+    var o = {}, d, cambia = false;
+    if (!r || (r.cat !== "pizza" && r.cat !== "mezzometro")) return null;
+    if (r.cat === "pizza") { if (!(d = unaPizza(r.n, r.mod || [], r.dubbio, sempre))) return null; }
+    else {
+      var gusti = (r.gusti || []).map(function (g) { var x = g.n === "MARGHERITA" || g.n === "BIANCA" ? unaPizza(g.n, g.mod || [], r.dubbio, sempre) : null; if (!x) return g; cambia = true; var y = {}; for (var q in g) y[q] = g[q]; y.n = x.n; y.mod = x.mod; return y; });
+      if (!cambia) return null; d = { gusti: gusti };
+    }
+    for (var k in r) o[k] = r[k];
+    for (k in d) o[k] = d[k];
+    // «una margherita con le verdure grigliate, senza peperoni»: nella verdure grigliate i peperoni ci sono
+    if (d.n && r.dubbio) o.dubbio = r.dubbio.split("; ").filter(function (x) { var m = /^(.+): non c'\u00e8$/.exec(x); return !(m && RICETTA_DI[d.n].indexOf(m[1]) >= 0); }).join("; ");
+    return o;
+  }
+  // Il contrario, per i confronti: la pizza scritta come margherita più i suoi ingredienti (SALSICCIA -> MARGHERITA + SALSICCIA · BIANCA -> MARGHERITA − POMODORO).
+  // null = non è una di queste
+  function comeMargherita(r) {
+    var suoi = r.n === "MARGHERITA" ? [] : r.n === "BIANCA" ? [SENZA_POMODORO] : INGREDIENTI_DI[r.n] ? INGREDIENTI_DI[r.n].map(function (x) { return "+ " + x; }) : null, o = {};
+    if (r.cat !== "pizza" || !suoi) return null;
+    for (var k in r) o[k] = r[k];
+    o.n = "MARGHERITA"; o.mod = suoi.concat((r.mod || []).filter(function (t) { return suoi.indexOf(t) < 0; }));
+    o.con = aggiunte(o.mod).map(function (a) { return a.ing; }).filter(function (x, q, l) { return l.indexOf(x) === q; }).sort().join("|");
+    return o;
+  }
   aggiungi(MENU, "menu", "conto", { m: true });
 
   // ---------- come si dice un ingrediente ----------
@@ -1032,7 +1125,8 @@
     VERSIONE: VERSIONE, VOCI: VOCI, MENU_REGOLE: MENU_REGOLE, COTTURE: COTTURE, DOVE: DOVE, GENERICHE: GENERICHE, PER_CATEGORIA: PER_CATEGORIA,
     AMBIGUE: AMBIGUE, GRUPPI: GRUPPI, GENERE: GENERE, NUMERI: NUMERI, NOMI: NOMI.concat(NOMI_2), COGNOMI: COGNOMI.concat(COGNOMI_2), NOMI_SCRITTI: NOMI_SCRITTI,
     GENERE_DETTO: GENERE_DETTO, CONTORNO: CONTORNO, CONTORNO_2: CONTORNO_2, chiave: chiave, senzaAccenti: senzaAccenti,
-    modiDiDire: modiDiDire, articolo: articolo, genereDi: genereDi, frasiPerOrecchio: frasiPerOrecchio
+    modiDiDire: modiDiDire, articolo: articolo, genereDi: genereDi, frasiPerOrecchio: frasiPerOrecchio,
+    partiDa: partiDa, comeMargherita: comeMargherita, COMPOSTE: COMPOSTE, EURO_DI: EURO_DI, PIZZA_DI: PIZZA_DI
   };
   if (typeof module !== "undefined" && module.exports) module.exports = L;
   else root.DodiLingua = L;
