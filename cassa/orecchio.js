@@ -176,7 +176,7 @@
     return pulitore;
   }
   function creaAscolto(secondo) {
-  var VERSIONE = "orecchio-2";
+  var VERSIONE = "orecchio-3";
 
   // =====================================================================================================================
   // 1. LE FRASI — si cambiano qui. Ogni parola deve essere conosciuta dal modello: lo controlla cassa/prove/orecchio-lingua.test.js
@@ -196,6 +196,7 @@
     { t: "pizza da dodi", dove: "telefono", forte: true },
     { t: "pronto dodi", dove: "telefono", forte: true },
     { t: "pizzeria buonasera", dove: "telefono", forte: true },
+    { t: "pizzeria buongiorno", dove: "telefono", forte: true },
     { t: "l'ordine lo scrive il computer", dove: "", forte: true },
     { t: "lo scrive il computer", dove: "", forte: true },
     { t: "scrive il computer", dove: "", forte: true },
@@ -210,7 +211,19 @@
     { t: "ciao ditemi", dove: "banco" },
     { t: "buonasera ditemi", dove: "banco" },
     { t: "buonasera dimmi", dove: "banco" },
-    { t: "ditemi", dove: "banco" }
+    // al banco si dice in tanti modi (29/12: con le frasi di prima si apriva 21 volte su 70). Sono tutte deboli: aprono solo se subito dopo si sente un ordine
+    { t: "ditemi", dove: "banco" }, { t: "ditemi tutto", dove: "banco" }, { t: "dimmi tutto", dove: "banco" }, { t: "buongiorno ditemi", dove: "banco" }, { t: "buongiorno dimmi", dove: "banco" },
+    { t: "prego dimmi", dove: "banco" }, { t: "prego ditemi", dove: "banco" }, { t: "allora dimmi", dove: "banco" }, { t: "eccomi dimmi", dove: "banco" }, { t: "sì dimmi", dove: "banco" }, { t: "ok dimmi", dove: "banco" },
+    { t: "mi dica", dove: "banco" }, { t: "dica pure", dove: "banco" }, { t: "prego dica", dove: "banco" }, { t: "buonasera dica", dove: "banco" }, { t: "buongiorno dica", dove: "banco" }, { t: "dite pure", dove: "banco" },
+    { t: "cosa prendi", dove: "banco" }, { t: "cosa prendete", dove: "banco" }, { t: "cosa prende", dove: "banco" },
+    { t: "cosa ti faccio", dove: "banco" }, { t: "cosa vi faccio", dove: "banco" }, { t: "cosa le faccio", dove: "banco" }, { t: "cosa desidera", dove: "banco" }, { t: "cosa desiderate", dove: "banco" },
+    { t: "a chi tocca", dove: "banco" }, { t: "tocca a te", dove: "banco" }, { t: "tocca a lei", dove: "banco" }, { t: "tocca a voi", dove: "banco" },
+    { t: "avete deciso", dove: "banco" }, { t: "avete già deciso", dove: "banco" }, { t: "hai deciso", dove: "banco" }, { t: "hai già deciso", dove: "banco" }, { t: "ha già deciso", dove: "banco" },
+    { t: "avete scelto", dove: "banco" }, { t: "hai scelto", dove: "banco" }, { t: "ha scelto", dove: "banco" },
+    { t: "vuoi ordinare", dove: "banco" }, { t: "volete ordinare", dove: "banco" }, { t: "vuole ordinare", dove: "banco" },
+    // il solo saluto (o la frase col nome del locale sentita a metà): apre soltanto se subito dopo arriva un ordine detto bene, con la sua quantità
+    // («dimmi» e «dica» da soli li dicono tutti, anche fra colleghe: stessa regola)
+    { t: "dimmi", dove: "banco", saluto: true }, { t: "dica", dove: "banco", saluto: true }, { t: "buonasera", dove: "", saluto: true }, { t: "buongiorno", dove: "", saluto: true }
   ];
   // La frase che avvisa il cliente e fa partire l'ascolto insieme.
   var AVVISO = "Dodi, buonasera. L'ordine lo scrive il computer: dimmi pure.";
@@ -218,16 +231,24 @@
   var FRASI_LUNGHE = ["dodi buonasera dimmi", "dodi buonasera ditemi", "dodi buonasera dimmi pure", "pizzeria dodi buonasera", "pizza da dodi buonasera",
     "pizza da dodi buonasera dimmi pure", "pronto pizzeria dodi", "pronto pizzeria dodi buonasera", "ciao dimmi pure", "buonasera ditemi pure", "buonasera dimmi pure",
     "che cosa ti preparo", "l'ordine lo scrive il computer dimmi pure", "dodi buonasera l'ordine lo scrive il computer dimmi pure",
-    "buonasera l'ordine lo scrive il computer dimmi pure"];
+    "buonasera l'ordine lo scrive il computer dimmi pure",
+    "dodi buongiorno dimmi", "dodi buongiorno ditemi", "dodi buongiorno dimmi pure", "dodi buongiorno mi dica", "pizzeria dodi buongiorno", "pizza da dodi buongiorno", "pizza da dodi buongiorno dimmi pure",
+    "pronto pizzeria dodi buongiorno", "dodi buonasera mi dica", "da dodi buonasera", "da dodi buongiorno", "buongiorno dimmi", "buongiorno ditemi", "buongiorno dimmi pure", "buongiorno ditemi pure", "buongiorno mi dica",
+    "buongiorno dica", "buonasera mi dica", "buonasera dica", "buonasera dica pure", "mi dica", "mi dica pure", "dica pure", "prego mi dica", "prego dica", "prego dimmi", "prego dimmi pure", "prego ditemi", "signora mi dica", "signore mi dica",
+    "dimmi tutto", "ditemi tutto", "ciao dimmi tutto", "allora dimmi", "allora ditemi", "allora mi dica", "eccomi dimmi", "eccomi dimmi pure", "sì dimmi", "sì dimmi pure", "sì mi dica", "tocca a te dimmi", "tocca a te dimmi pure",
+    "ciao cosa prendi", "ciao cosa prendete", "che cosa prendi", "che cosa prendete", "allora cosa prendi", "cosa ti faccio oggi", "ciao cosa ti faccio", "allora avete deciso", "ciao avete già deciso", "avete già scelto", "ciao volete ordinare"];
 
   // Frasi che somigliano a quelle qui sopra ma non sono la ragazza che prende un ordine. L'orecchio le deve conoscere, se no le scambia:
   // senza queste, il «signori, buonasera» del televisore diventava «dodi buonasera» (3 ordini inventati in un'ora di chiacchiere).
   var ESCHE = ["signori buonasera", "signora buonasera", "signore buonasera", "buonasera signora", "buonasera signori", "buonasera a tutti", "a tutti buonasera", "buonasera buonasera",
     "buonasera e benvenuti", "ragazzi buonasera", "buonasera ragazzi", "salve buonasera", "ciao buonasera", "buonasera accomodatevi", "buonasera avete posto", "buonasera siamo in quattro",
-    "in pizzeria", "la pizzeria", "una pizzeria", "sono in pizzeria", "pizza da asporto", "pizza da portare via", "dimmi una cosa", "dimmi se", "dimmi quando", "dimmi come", "dimmi tutto",
-    "ditemi se", "ditemi quando", "ditemi voi", "cosa ti porto", "cosa ti serve", "cosa ti prendo", "cosa facciamo", "il prossimo anno", "il prossimo mese", "la prossima volta", "la prossima settimana", "il computer", "al computer"];
+    "in pizzeria", "la pizzeria", "una pizzeria", "sono in pizzeria", "pizza da asporto", "pizza da portare via", "dimmi una cosa", "dimmi se", "dimmi quando", "dimmi come",
+    "ditemi se", "ditemi quando", "ditemi voi", "cosa ti porto", "cosa ti serve", "cosa ti prendo", "cosa facciamo", "il prossimo anno", "il prossimo mese", "la prossima volta", "la prossima settimana", "il computer", "al computer",
+    "signori buongiorno", "signora buongiorno", "signore buongiorno", "buongiorno signora", "buongiorno signori", "buongiorno a tutti", "a tutti buongiorno", "buongiorno buongiorno", "ragazzi buongiorno", "buongiorno ragazzi",
+    "salve buongiorno", "ciao buongiorno", "buongiorno avete posto", "buongiorno a lei", "avete già ordinato", "hai già ordinato", "devi ordinare", "tocca a me", "tocca a noi", "non tocca a me", "dica che", "mi dica una cosa",
+    "cosa prendo", "cosa prendiamo", "cosa faccio", "cosa hai deciso", "non ho deciso", "abbiamo deciso", "ha deciso di", "hai fatto", "cosa fai"];
   // dopo una frase debole, queste parole dicono che si sta parlando d'altro: «dimmi una cosa», «il prossimo anno»
-  var ALTRO_DISCORSO = "anno mese cosa se quando come perche che dove chi volta settimana sabato venerdi domenica lunedi".split(" ");
+  var ALTRO_DISCORSO = "anno mese cosa se quando come com'e cos'e dov'e perche che dove chi volta settimana sabato venerdi domenica lunedi un'altra".split(" ");
 
   // Il saluto che chiude. «forte» chiude (se poi non si parla più dell'ordine); gli altri accorciano solo l'attesa,
   // perché dopo «a posto così» di solito viene ancora «per che ora?» e «a che nome?».
@@ -277,6 +298,9 @@
     attesaDebole: 14,      // «dimmi pure»: l'ordine deve arrivare entro 14 secondi
     finestra: 15,          // senza frase (solo diario): le parole del menu si contano su 15 secondi
     puntiDebole: 0.6, puntiCliente: 1.6, puntiSenzaFrase: 2,
+    // …ma se la frase della ragazza si è sentita chiara, a chi risponde si chiede meno: sta più lontano dal microfono, e «una diavola | per le otto» è già un ordine
+    chiara: 0.9, puntiChiara: 0.6, sicuraChiara: 0.8, lontanoChiara: 18,
+    puntiSaluto: 1, sicuraSaluto: 0.9,       // dopo un semplice «buonasera», invece, l'ordine dev'essere chiaro lui
     massimo: 420,          // un ordine non dura più di 7 minuti
     sicura: 0.8,           // sotto questa sicurezza (media della frase) una frase non conta per aprire
     fraseForte: 0.8, fraseDebole: 0.7,       // quanto dev'essere sicura la frase della ragazza
@@ -326,7 +350,7 @@
   function preparaFrasi() {
     function conTok(x) { var y = {}; for (var k in x) y[k] = x[k]; y.tok = pezzetti(x.t); return y; }
     var fr = (opz.frasi || FRASI).map(conTok), sa = (opz.saluti || SALUTI).map(conTok);
-    fr.sort(function (a, b) { return (b.forte ? 1 : 0) - (a.forte ? 1 : 0) || b.tok.length - a.tok.length; });
+    fr.sort(function (a, b) { return (b.forte ? 1 : 0) - (a.forte ? 1 : 0) || (a.saluto ? 1 : 0) - (b.saluto ? 1 : 0) || b.tok.length - a.tok.length; });
     sa.sort(function (a, b) { return b.tok.length - a.tok.length; });
     T = { frasi: fr, saluti: sa, domande: DOMANDE.map(function (q) { return { id: q.id, nome: q.nome, muta: q.muta, d: q.d.map(pezzetti).sort(function (a, b) { return b.length - a.length; }) }; }),
       chiede: CHIEDE.map(pezzetti), cliente: CLIENTE.map(pezzetti), nomi: {} };
@@ -372,7 +396,7 @@
     se(!opz.motore && !w.Vosk, "voce/motore/vosk.js?v=7");
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=10");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=11");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=12");
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
   function nuovoRiconoscitore(m, o) {
@@ -860,20 +884,33 @@
     if (pp.length < 3) p = Math.min(p, 0.8);
     return p * (c >= 0.9 ? 1 : 0.6);
   }
+  // Le chiacchiere sentite come menu sono piene di parole che non c'entrano («…scamorza panna più i volevo al bene levami»): in un ordine vero ce n'è al massimo una.
+  // Provato il 29/12 su 11 frasi di chiacchiere e 12 ordini: due o più fuori posto (nomi di persona compresi) succede solo nelle chiacchiere
+  function confusa(pp) {
+    var n = 0, r; pp.forEach(function (q, k) { var d = k ? pp[k - 1].p : ""; if (T.nomi[q.p] && d !== "nome" && d !== "di" && d !== "sono" && !T.nomi[d]) n++; });
+    try { r = C.capisci(pp.map(function (q) { return q.c >= 0.7 ? q.w : "[unk]"; }).join(" "), {}); } catch (e) { return false; }
+    return n + (r.nonCapito || []).length >= 2;
+  }
+  function diceOra(pp) { try { return !!C.capisci(pp.map(function (q) { return q.c >= 0.7 ? q.w : "[unk]"; }).join(" "), {}).ora; } catch (e) { return false; } }
   function trovaFrase(pp, soloForti) {
+    var debole = null;
     for (var k = 0; k < T.frasi.length; k++) {
       var f = T.frasi[k];
-      if (soloForti && !f.forte) continue;
+      if ((soloForti || debole) && !f.forte) continue;
       var q = cerca(pp, f.tok);
       if (!q) continue;
       var dentro = pp.slice(q.da, q.a + 1), c = sicurezzaDi(dentro);
-      if (c < (f.forte ? N.fraseForte : N.fraseDebole)) continue;
+      if (c < N.fraseDebole) continue;
+      // una frase forte sentita così così («dodi, buonasera» col rumore) vale come una debole: apre se subito dopo arriva un ordine
+      if (f.forte && c < N.fraseForte) { if (soloForti || debole) continue; f = { t: f.t, tok: f.tok, dove: f.dove, forte: false }; }
       // le frasi deboli valgono solo se aprono il discorso: «…e poi dimmi pure se…» non è la ragazza che prende un ordine
       if (!f.forte && q.da > 3) continue;
       if (!f.forte && pp[q.a + 1] && pp[q.a + 1].s - pp[q.a].e < 0.4 && (ALTRO_DISCORSO.indexOf(pp[q.a + 1].p) >= 0 || (pp[q.a + 2] && pp[q.a + 2].p === "cosa"))) continue;
-      return { frase: f, da: q.da, a: q.a, c: c, s: dentro[0].s, e: dentro[dentro.length - 1].e, liv: livelloDi(dentro) };
+      var trovata = { frase: f, da: q.da, a: q.a, c: c, s: dentro[0].s, e: dentro[dentro.length - 1].e, liv: livelloDi(dentro) };
+      if (f.forte) return trovata;
+      debole = trovata;
     }
-    return null;
+    return debole;
   }
 
   // la frase della ragazza sta arrivando: si chiude subito il pezzo, così l'orecchio la conferma senza aspettare la pausa
@@ -942,7 +979,7 @@
     if (opz.spia && finita) opz.spia({ s: f.s, e: f.e, testo: pp.map(function (q) { return q.w; }).join(" "), c: sicurezzaDi(pp), liv: livelloDi(pp), punti: punti(pp), timbro: timbroDi(pp), sopra: arr(quantile(pp.map(function (q) { return q.sopraM == null ? 0 : q.sopraM; }), 0.5), 0), frase: t && t.frase.t, attesa: !!attesa });
     if (t && (t.frase.forte || finita || pp.length > t.a + 1)) {
       if (t.frase.forte) { apri({ fonte: t.frase.dove || "banco", sicurezza: 0.6 + 0.3 * t.c, frase: t.frase, da: t.e, inizio: t.s, come: "frase", liv: t.liv, c: t.c }); return; }
-      if (!attesa || t.e > attesa.e) attesa = { frase: t.frase, s: t.s, e: t.e, c: t.c, liv: t.liv, punti: 0 };
+      if (!attesa || (t.e > attesa.e && !(t.frase.saluto && !attesa.frase.saluto && t.e - attesa.e < N.attesaDebole))) attesa = { frase: t.frase, s: t.s, e: t.e, c: t.c, liv: t.liv, punti: 0 };
     }
     // chi ricomincia subito dopo aver chiuso riapre lo stesso ordine
     if (chiuso && finita && f.s >= chiuso.fine - 0.5 && f.s - chiuso.fine <= (chiuso.ord.motivo === "saluto" ? N.riapreSaluto : N.riapre) && !(attesa && attesa.e > chiuso.fine)) {
@@ -951,16 +988,18 @@
     if (attesa && f.e > attesa.e) {
       if (f.s - attesa.e > N.attesaDebole) attesa = null;
       else {
-        var dopo = pp.filter(function (q) { return q.s >= attesa.e - 0.05; }), p = dopo.length && livelloDi(dopo) >= attesa.liv - N.lontano ? punti(dopo) : 0;
-        if (finita || p >= N.puntiDebole) {
-          if (sicurezzaDi(dopo) >= N.sicuraDentro) attesa.punti += p;      // (briciole sentite male non fanno un ordine)
-          if (attesa.punti >= N.puntiDebole) { apri({ fonte: attesa.frase.dove || "banco", sicurezza: 0.5 + 0.25 * attesa.c, frase: attesa.frase, da: attesa.e, inizio: attesa.s, come: "frase", liv: attesa.liv, c: attesa.c }); return; }
+        var saluto = !!attesa.frase.saluto, bene = attesa.c >= N.chiara && !saluto, basta = saluto ? N.puntiSaluto : bene ? Math.min(N.puntiChiara, N.puntiDebole) : N.puntiDebole;
+        var dopo = pp.filter(function (q) { return q.s >= attesa.e - 0.05; }), p = dopo.length && livelloDi(dopo) >= attesa.liv - (bene || saluto ? Math.max(N.lontanoChiara, N.lontano) : N.lontano) && !confusa(dopo) ? punti(dopo) : 0;
+        var poiOra = attesa.punti > 0 && !p && dopo.length && diceOra(dopo); if (poiOra) p = 0.4;      // «una diavola» e poi, dopo una pausa, «per le otto»
+        if (finita || p >= basta) {
+          if (sicurezzaDi(dopo) >= (saluto ? N.sicuraSaluto : bene ? Math.min(N.sicuraChiara, N.sicuraDentro) : N.sicuraDentro)) attesa.punti = poiOra ? attesa.punti + p : Math.max(attesa.punti, p);      // (briciole sentite male non fanno un ordine, nemmeno messe insieme)
+          if (attesa.punti >= basta) { apri({ fonte: attesa.frase.dove || (timbroDi(dopo) === "telefono" ? "telefono" : "banco"), sicurezza: 0.5 + 0.25 * attesa.c, frase: attesa.frase, da: attesa.e, inizio: attesa.s, come: "frase", liv: attesa.liv, c: attesa.c }); return; }
         }
       }
     }
     // un ordine senza la frase: nel diario si apre lo stesso, così si conta quante volte manca
     if ((opz.diario || opz.ancheCliente) && finita && !ord) {
-      var ps = punti(pp), cs = sicurezzaDi(pp), dati = { fonte: timbroDi(pp) === "telefono" ? "telefono" : "banco", frase: null, come: "parole del menu", liv: livelloDi(pp) };
+      var ps = confusa(pp) ? 0 : punti(pp), cs = sicurezzaDi(pp), dati = { fonte: timbroDi(pp) === "telefono" ? "telefono" : "banco", frase: null, come: "parole del menu", liv: livelloDi(pp) };
       if (ps >= N.puntiCliente && cs >= N.sicuraCliente && ha(pp, T.cliente)) { dati.sicurezza = 0.5; dati.da = f.s - 0.02; dati.inizio = f.s; apri(dati); return; }
       if (!opz.diario) return;
       senza.push({ s: f.s, e: f.e, p: cs >= N.sicuraSenza ? ps : 0 });
@@ -1597,7 +1636,13 @@
   };
   O.spegni = function () { if (altro) { altro.spegni(); altro = null; } inDue = false; primo.spegni(); };
   function diChi(id) { var d; if (altro && id) { d = altro.prova.dentro().ord; if (d && d.id === id) return altro; } return primo; }
-  O.inizia = function (come, extra) { var chi = altro && inDue && (extra && extra.lato ? extra.lato === "destra" : spartiacque && spartiacque.piuForte() === "destra") ? altro : primo; return chi.inizia(come, extra); };
+  // «Ascolta»: il lato dove adesso c'è più voce; se lì c'è già un ordine che ascolta e l'altro è libero, l'altro. Così il secondo «Ascolta» non zittisce il primo
+  O.inizia = function (come, extra) {
+    if (!altro || !inDue) return primo.inizia(come, extra);
+    var destra = extra && extra.lato ? extra.lato === "destra" : !!spartiacque && spartiacque.piuForte() === "destra", preso = function (x) { return !!x.prova.dentro().ord; };
+    if (!(extra && extra.lato) && preso(destra ? altro : primo) && !preso(destra ? primo : altro)) destra = !destra;
+    return (destra ? altro : primo).inizia(come, extra);
+  };
   O.finisci = function (id) { if (id) { diChi(id).finisci(); return; } primo.finisci(); if (altro) altro.finisci(); };
   O.misure = function () { var m = primo.misure(); if (altro) { var a = altro.misure(); m.altro = { ascoltati: a.ascoltati, lavoro: a.lavoro, buttati: a.buttati, rifatti: a.rifatti, ritardo: a.ritardo, orecchi: a.orecchi, rumore: a.rumore, errore: a.errore }; m.orecchi += a.orecchi; m.ritardo = Math.max(m.ritardo, a.ritardo); } m.lati = spartiacque ? spartiacque.misura() : null; m.inDue = inDue; if (inDue) m.doppie = doppie; return m; };
   O.inDue = function () { return inDue; };

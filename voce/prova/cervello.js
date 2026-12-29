@@ -546,6 +546,11 @@
     // «una sei carciofi», «capricciosa sei carciofi»: è «senza» sentito male, se i carciofi in quella pizza ci sono. «e sei funghi» no: sono sei pizze
     function seiPerSenza(j) {
       if (tok[j] !== "sei" || !S.cur || S.cat || S.cur.reparto === "conto" || S.modo || tok[j - 1] === "e" || !(S.attaccato || UNO[tok[j - 1]])) return false;
+      // «una diavola sei pollo»: «senza cipolla». Se la cipolla in quella pizza non c'è, si chiede
+      if (tok[j + 1] === "pollo" && (S.cur.cat === "pizza" || S.cur.gusti)) {
+        if ((ricettaDi(bersaglio()) || []).indexOf("CIPOLLA") >= 0) { tok[j] = "senza"; tok[j + 1] = "cipolla"; } else { dubbio(S.cur, "cipolla: con o senza?"); tok[j] = tok[j + 1] = "ok"; }
+        return true;
+      }
       var c = scegli(trova(tok, j + 1), function (x) { return x.ing; }), b = bersaglio(), ric = c && ricettaDi(b), n = ric && risolvi(c, b).n;
       if (!ric || ric.indexOf(n) < 0 || n === b.n) return false;
       tok[j] = "senza"; return true;
@@ -842,6 +847,29 @@
       else if (c === "birra") nuovaRiga({ n: "BIRRA", cat: "bevanda", reparto: "conto", dubbio: "quale birra?", da: S.catDa, dopo: Math.min(i, tok.length) });
       else if (c === "pizza" && (forza || (S.qta != null && S.pizzaSola))) nuovaRiga({ n: "PIZZA", cat: "pizza", reparto: "pizzeria", ing: true, dubbio: "quale pizza?", da: S.catDa, dopo: Math.min(i, tok.length) });
       S.pizzaSola = false;
+    }
+    // «due birre e una coca», «due panini per che ora»: quello che è stato detto col suo numero ma senza il nome non si perde, si scrive con la domanda.
+    // («tre pizze» no: è quasi sempre un annuncio, e i nomi arrivano dopo)
+    function categoriaRimasta() { if (S.qta != null && (S.cat === "birra" || S.cat === "piadina" || S.cat === "panino" || S.cat === "insalatona")) chiudiCategoria(true); }
+    // dopo «due birre», il numero che arriva dice quali sono («una bud e una moretti») o parla d'altro («una coca», «una per le otto»)?
+    function diceQuali(j) {
+      while (tok[j] === "di" || tok[j] === "la" || tok[j] === "il" || tok[j] === "l'" || tok[j] === "al" || tok[j] === "alla" || tok[j] === "allo") j++;
+      var c = S.cat, ammessi = L.MENU_REGOLE.birre;
+      if (c !== "birra" && (tok[j] === "piadina" || tok[j] === "panino" || tok[j] === "insalatona" || tok[j] === "con" || tok[j] === "senza" || tok[j] === "bianca" || tok[j] === "rossa")) return true;
+      return trova(tok, j).some(function (x) { return x.v && (c === "birra" ? ammessi.indexOf(x.v.n) >= 0 : x.v.cat === c || (c === "panino" && x.v.cat === "burger") || !!x.v.ing || !!x.v.soloIng); });
+    }
+    // «per che ora?» della ragazza sentito male e seguito dall'ora: «più uova per le otto», «per uova | per le otto», «poi ancora per le nove». Se no in cucina arrivano le uova.
+    // Ritorna quante parole sono (0 = no). «con più uova» resta un'aggiunta.
+    function perCheOra(j) {
+      var a = tok[j], b = tok[j + 1], n = 0, k;
+      if ((a === "per" || a === "fina") && b === "uova") return 2;
+      if ((a === "piu" || a === "poi" || a === "che") && b === "uova" && tok[j - 1] !== "con") n = 2;
+      else if (a === "uova" && !S.modo && (j === 0 || tok[j - 1] === "|" || tok[j - 1] === "e" || (S.cur && S.cur.dopo === j))) n = 1;
+      else if ((a === "poi" || a === "che" || a === "per") && b === "ancora") n = 2;
+      else if (a === "per" && (b === "coca" || b === "poca" || b === "una")) n = 2;
+      if (!n) return 0;
+      k = j + n; if (tok[k] === "|") k++;
+      return (tok[k] === "per" || tok[k] === "alle" || tok[k] === "all'" || tok[k] === "verso" || tok[k] === "entro") && leggiOra(tok, k, adesso, false, null, false) ? n : 0;
     }
     function scegli(cands, filtro) {
       for (var k = 0; k < cands.length; k++) if (cands[k].v && filtro(cands[k].v)) return cands[k];
@@ -1158,9 +1186,13 @@
       }
 
       // --- la cassiera chiede l'ora o il nome ---
-      if ((w === "che" || w === "quale") && (tok[i + 1] === "ora" || tok[i + 1] === "orario")) { S.oraChiesta = true; S.qta = null; chiudiContesto(); i += 2; continue; }
-      if ((w === "tra" || w === "fra") && tok[i + 1] === "quanto") { S.oraChiesta = true; S.qta = null; chiudiContesto(); i += 2; continue; }
-      if (w === "quando" && (tok[i + 1] === "passi" || tok[i + 1] === "passa" || tok[i + 1] === "vieni" || tok[i + 1] === "viene")) { S.oraChiesta = true; S.qta = null; chiudiContesto(); i += 2; continue; }
+      if ((w === "che" || w === "quale") && (tok[i + 1] === "ora" || tok[i + 1] === "orario")) { categoriaRimasta(); S.oraChiesta = true; S.qta = null; chiudiContesto(); i += 2; continue; }
+      if ((w === "tra" || w === "fra") && tok[i + 1] === "quanto") { categoriaRimasta(); S.oraChiesta = true; S.qta = null; chiudiContesto(); i += 2; continue; }
+      if (w === "quando" && (tok[i + 1] === "passi" || tok[i + 1] === "passa" || tok[i + 1] === "vieni" || tok[i + 1] === "viene")) { categoriaRimasta(); S.oraChiesta = true; S.qta = null; chiudiContesto(); i += 2; continue; }
+      // «un'acqua quattro stagioni», tutto attaccato: è «una quattro stagioni» con una sillaba di troppo (chi vuole l'acqua dice «un'acqua e una…»)
+      if (w === "acqua" && (tok[i - 1] === "un'" || tok[i - 1] === "un" || tok[i - 1] === "una") && tok[i + 1] === "quattro" && (tok[i + 2] === "stagioni" || tok[i + 2] === "formaggi")) { i++; continue; }
+      var finta = perCheOra(i);
+      if (finta) { categoriaRimasta(); S.oraChiesta = true; S.qta = null; chiudiContesto(); if (S.cur) S.cur.aperto = false; i += finta; continue; }
       if (S.nomeChiesto && !S.nome && NOMI[w]) {
         var pn = [nomeScritto(w)];
         if (NOMI[tok[i + 1]]) pn.push(nomeScritto(tok[i + 1]));
@@ -1534,7 +1566,7 @@
           if (c) { if (!richiamoDopoCategoria(c)) rigaDaVoce(c.v); i += c.len; continue; }
           chiudiCategoria();
         } else if (S.cat === "birra") {
-          c = scegli(cands, function (x) { return x.cat === "bevanda"; });
+          c = scegli(cands, function (x) { return x.cat === "bevanda" && L.MENU_REGOLE.birre.indexOf(x.n) >= 0; });
           if (c) { rigaDaVoce(c.v); i += c.len; continue; }
           chiudiCategoria();
         } else if (S.cat === "fritto") {
@@ -1713,6 +1745,8 @@
       if (w === "otto" && (UNO[tok[i - 1]] || tok[i - 1] === "|" || i === 0) && ((tok[i + 1] === "e" && ingA(i + 2) && !prodottoLi(tok, i + 3)) || (UNO[tok[i - 1]] && ingA(i + 1)))) { tok[i] = "cotto"; continue; }
       // «una tonno pollo»: sulle pizze il pollo non c'è, è la cipolla
       if (w === "pollo" && S.cur && (S.cur.cat === "pizza" || S.cur.gusti) && (S.attaccato || S.dopoE || S.modo)) { tok[i] = "cipolla"; continue; }
+      // «una diavola | pollo per che ora»: dopo una pausa non si sa se era «con» o «senza»
+      if (w === "pollo" && S.qta == null && S.cur && (S.cur.cat === "pizza" || S.cur.gusti) && tok[i - 1] === "|" && S.cur.seg === S.seg - 1) { dubbio(S.cur, "cipolla: con o senza?"); i++; continue; }
       if (UNO[w]) seiPerSenza(i + 1);
 
       // --- quantità ---
@@ -1728,6 +1762,9 @@
           if (cotto) { modifica("senza", cotto, false); i++; continue; }
         }
         var n = quartoPerQuattro ? 4 : tePerTre ? 3 : buePerDue ? 2 : NUM[w], len = 1;
+        // «due birre | una per le otto e mezza»: è «per che ora?» sentito male, o un avanzo. Non è una pizza e non è il numero di quello che viene prima
+        if (n === 1 && S.qta == null && tok[i + 1] === "per" && leggiOra(tok, i + 1, adesso, false, null, false)) { S.oraChiesta = true; i++; continue; }
+        if (n === 1 && S.cat && tok[i + 1] === "per" && leggiOra(tok, i + 1, adesso, false, null, false)) { categoriaRimasta(); S.oraChiesta = true; i++; continue; }
         if (n === 1 && S.cur && !S.cat) {
           var umq = S.ultimaMod;
           // «senza il cotto, una con salamino»: su una riga da un pezzo solo, subito dopo una tolta, è «ma con salamino» sentito male
@@ -1756,6 +1793,8 @@
           i = jj + 1; if (tok[i] === "uguale" || tok[i] === "uguali") i++;
           continue;
         }
+        if (S.cat && S.qta != null && S.cat !== "pizza" && (tok[i - 1] === "anzi" || tok[i - 1] === "no" || tok[i - 1] === "scusa") && !prodottoLi(tok, i + len)) { S.qta = n; S.qtaDa = i; i += len; continue; } // «due birre, anzi tre»
+        if (!diceQuali(i + len)) categoriaRimasta();
         if (S.cat === "pizza" || S.cat === "birra") { S.cat = null; S.pizzaSola = false; } // «tre pizze: una margherita…» era solo un annuncio
         else if (S.cat === "piadina" || S.cat === "panino" || S.cat === "insalatona") { S.catPref = S.cat; S.cat = null; } // «due piadine: una crudo e una sagra»
         else chiudiCategoria();
