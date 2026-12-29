@@ -1,0 +1,385 @@
+diff -ruN repo/src/context.rs dodi/src/context.rs
+--- repo/src/context.rs	2026-12-29 23:12:19.159684193 +0100
++++ dodi/src/context.rs	2026-12-29 23:35:34.162396050 +0100
+@@ -83,6 +83,37 @@
+         Some(Self::from_token_seqs(&seqs, pieces.len(), score))
+     }
+ 
++    /// Dodi: tutte le frasi del menù (senza il limite di 64), ognuna com'è scritta e con la maiuscola.
++    pub fn from_many(pieces: &[String], allowed_ids: &[u32], phrases: &[&str], score: f32) -> Option<Self> {
++        let bpe = BpeEncoder::new(pieces, allowed_ids);
++        let mut by = alloc::collections::BTreeMap::new();
++        for &id in &bpe.allowed {
++            by.entry(pieces[id as usize].as_str()).or_insert(id);
++        }
++        let mut seqs: Vec<Vec<u32>> = Vec::new();
++        for &raw in phrases.iter().take(8000) {
++            let p = raw.trim();
++            if p.is_empty() {
++                continue;
++            }
++            // «Due margherite» a inizio frase: maiuscola solo la prima
++            let mut capo = String::with_capacity(p.len() + 2);
++            let mut cs = p.chars();
++            if let Some(c) = cs.next() {
++                capo.extend(c.to_uppercase());
++                capo.push_str(cs.as_str());
++            }
++            for v in [String::from(p), capo, title_case(p)] {
++                if let Some(ids) = bpe.encode_bpe_with(&v, &by) {
++                    if !ids.is_empty() && ids.len() <= 24 && !seqs.contains(&ids) {
++                        seqs.push(ids);
++                    }
++                }
++            }
++        }
++        if seqs.is_empty() { None } else { Some(Self::from_token_seqs(&seqs, pieces.len(), score)) }
++    }
++
+     /// Build the Aho-Corasick automaton directly from token ID sequences (also used by unit tests).
+     pub(crate) fn from_token_seqs(seqs: &[Vec<u32>], vocab_size: usize, score: f32) -> Self {
+         let mut nodes = vec![Node { edges: Vec::new(), fail: 0, pending: 0.0, output: 0.0 }];
+@@ -302,6 +333,51 @@
+         Some(out)
+     }
+ 
++    /// Dodi: i pezzi come li scrive davvero il modello (BPE: si uniscono i due vicini che il vocabolario ha imparato
++    /// per primi, cioè col numero più basso). `encode_word` prende il minor numero di pezzi, che è un'altra cosa:
++    /// «margherite» le veniva m|ar|gh|er|ite e il modello scrive m|ar|g|h|eri|te, così il suggerimento non serviva.
++    fn encode_bpe(&self, word: &str, by: &alloc::collections::BTreeMap<&'a str, u32>) -> Option<Vec<u32>> {
++        let mut s: Vec<String> = Vec::new();
++        s.push(String::from("▁"));
++        for c in word.chars() {
++            let mut x = String::new();
++            x.push(c);
++            s.push(x);
++        }
++        loop {
++            let mut best: Option<(u32, usize)> = None;
++            for i in 0..s.len().saturating_sub(1) {
++                let mut u = s[i].clone();
++                u.push_str(&s[i + 1]);
++                if let Some(&id) = by.get(u.as_str()) {
++                    if best.is_none_or(|b| id < b.0) {
++                        best = Some((id, i));
++                    }
++                }
++            }
++            let Some((_, i)) = best else { break };
++            let r = s.remove(i + 1);
++            s[i].push_str(&r);
++        }
++        s.iter().map(|x| by.get(x.as_str()).copied()).collect()
++    }
++
++    fn encode_bpe_phrase(&self, phrase: &str) -> Option<Vec<u32>> {
++        let mut by = alloc::collections::BTreeMap::new();
++        for &id in &self.allowed {
++            by.entry(self.pieces[id as usize].as_str()).or_insert(id);
++        }
++        self.encode_bpe_with(phrase, &by)
++    }
++
++    fn encode_bpe_with(&self, phrase: &str, by: &alloc::collections::BTreeMap<&'a str, u32>) -> Option<Vec<u32>> {
++        let mut out = Vec::new();
++        for w in phrase.split_whitespace() {
++            out.extend(self.encode_bpe(w, by)?);
++        }
++        if out.is_empty() { None } else { Some(out) }
++    }
++
+     /// Encode a single word or multi-word phrase (space-separated).
+     fn encode_phrase(&self, phrase: &str) -> Option<Vec<u32>> {
+         let mut out = Vec::new();
+@@ -313,6 +389,19 @@
+     }
+ }
+ 
++/// Dodi, per le prove: i pezzi di una frase, separati da |.
++pub fn pezzi_di(pieces: &[String], allowed_ids: &[u32], frase: &str) -> String {
++    let bpe = BpeEncoder::new(pieces, allowed_ids);
++    let mut o = String::new();
++    if let Some(ids) = bpe.encode_bpe_phrase(frase) {
++        for i in ids {
++            o.push_str(&pieces[i as usize]);
++            o.push('|');
++        }
++    }
++    o
++}
++
+ /// Extract the top rare / OOV words and title bigrams from prioritized raw text sources using the model's BPE vocab.
+ ///
+ /// Drops common words that encode to a single BPE token (meaning the model already knows them well),
+diff -ruN repo/src/ffi.rs dodi/src/ffi.rs
+--- repo/src/ffi.rs	2026-12-29 23:12:19.159684193 +0100
++++ dodi/src/ffi.rs	2026-12-29 23:53:57.200434010 +0100
+@@ -619,3 +619,141 @@
+         );
+     }
+ }
++
++
++// ---------------------------------------------------------------- Dodi: una frase già tagliata, coi nomi del menù
++/// Una frase alla volta (il taglio lo fa la pagina), coi nomi del menù suggeriti: restituisce i pezzi di parola con quando cominciano e quanto sono sicuri.
++pub struct CFrase {
++    m: &'static Models,
++    lang: usize,
++    cg: Option<crate::context::ContextGraph>,
++    enc: Option<(Vec<f32>, usize)>, // l'ultima frase ascoltata: si può rileggere con altri suggerimenti senza riascoltarla
++    out: Vec<u8>,
++}
++
++/// # Safety: m da tinyasr_load; lang una stringa.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn dodi_frase_new(m: *const Models, lang: *const c_char) -> *mut CFrase {
++    if m.is_null() {
++        return core::ptr::null_mut();
++    }
++    let m: &'static Models = unsafe { &*m };
++    match m.one_lang(unsafe { text(lang) }) {
++        Ok(lang) => Box::into_raw(Box::new(CFrase { m, lang, cg: None, enc: None, out: Vec::new() })),
++        Err(_) => core::ptr::null_mut(),
++    }
++}
++
++/// Le frasi da suggerire, una per riga; peso <= 0 o testo vuoto: nessuna. Restituisce quante righe ha preso.
++/// # Safety: f da dodi_frase_new; frasi una stringa.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn dodi_frase_suggerisci(f: *mut CFrase, frasi: *const c_char, peso: f32) -> u32 {
++    let Some(f) = (unsafe { f.as_mut() }) else { return 0 };
++    let l: Vec<&str> = unsafe { text(frasi) }.split('\n').map(|s| s.trim()).filter(|s| !s.is_empty()).collect();
++    f.cg = if peso > 0.0 && !l.is_empty() { f.m.asr.build_context_many(f.lang, &l, peso) } else { None };
++    if f.cg.is_some() { l.len() as u32 } else { 0 }
++}
++
++/// Ascolta n campioni (16 kHz, mono): il lavoro pesante. Restituisce quanti passi da 40 ms ha sentito (0: troppo corta).
++/// # Safety: f da dodi_frase_new; pcm n float.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn dodi_frase_ascolta(f: *mut CFrase, pcm: *const f32, n: usize) -> u32 {
++    let Some(f) = (unsafe { f.as_mut() }) else { return 0 };
++    let x = unsafe { samples(pcm, n) };
++    let (m, lang) = (f.m, f.lang);
++    f.enc = m.with_threads(|| m.asr.encode_audio(x, lang));
++    f.enc.as_ref().map_or(0, |e| e.1 as u32)
++}
++
++/// Legge la frase ascoltata: {"h":[{"lp":-3.2,"p":["▁due",...],"f":[12,...],"c":[-0.1,...]},...]} le `quante` letture migliori; f: il passo (40 ms) dove comincia il pezzo; c: log-probabilità.
++/// # Safety: f da dodi_frase_new.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn dodi_frase_leggi(f: *mut CFrase, beam: u32, quante: u32) -> *const c_char {
++    let Some(f) = (unsafe { f.as_mut() }) else { return core::ptr::null() };
++    let (m, lang, cg) = (f.m, f.lang, f.cg.as_ref());
++    let h = match &f.enc {
++        Some((enc, te)) => m.with_threads(|| m.asr.letture(enc, *te, lang, beam as usize, quante as usize, cg)),
++        None => Vec::new(),
++    };
++    let mut o = String::from("{\"h\":[");
++    for (i, (lp, tk)) in h.iter().enumerate() {
++        if i > 0 {
++            o.push(',');
++        }
++        o.push_str("{\"lp\":");
++        push_fixed(&mut o, *lp, 3);
++        let tk: Vec<_> = tk.iter().filter(|k| k.id != crate::text::EOU_TOKEN).collect();
++        o.push_str(",\"p\":[");
++        for (j, k) in tk.iter().enumerate() {
++            if j > 0 {
++                o.push(',');
++            }
++            esc(m.asr.pieces.get(k.id as usize).map_or("", |s| s.as_str()), &mut o);
++        }
++        o.push_str("],\"f\":[");
++        for (j, k) in tk.iter().enumerate() {
++            if j > 0 {
++                o.push(',');
++            }
++            push_u64(&mut o, k.frame as u64);
++        }
++        o.push_str("],\"c\":[");
++        for (j, k) in tk.iter().enumerate() {
++            if j > 0 {
++                o.push(',');
++            }
++            push_fixed(&mut o, k.logp, 2);
++        }
++        o.push_str("]}");
++    }
++    o.push_str("]}");
++    put(&mut f.out, &o)
++}
++
++/// # Safety: f da dodi_frase_new (o null).
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn dodi_frase_free(f: *mut CFrase) {
++    if !f.is_null() {
++        drop(unsafe { Box::from_raw(f) });
++    }
++}
++
++/// Presta a `f` quello che ha ascoltato `da` (per leggerla con altri suggerimenti).
++/// # Safety: tutti e due da dodi_frase_new.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn dodi_frase_presta(f: *mut CFrase, da: *const CFrase) {
++    if let (Some(f), Some(da)) = (unsafe { f.as_mut() }, unsafe { da.as_ref() }) {
++        f.enc = da.enc.clone();
++    }
++}
++
++/// Per le prove: come il motore scrive a pezzi una frase.
++/// # Safety: f da dodi_frase_new; frase una stringa.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn dodi_pezzi(f: *mut CFrase, frase: *const c_char) -> *const c_char {
++    let Some(f) = (unsafe { f.as_mut() }) else { return core::ptr::null() };
++    let s = f.m.asr.pezzi_di(f.lang, unsafe { text(frase) });
++    put(&mut f.out, &s)
++}
++
++/// Per le prove: numero e pezzo che il motore può scrivere in questa lingua.
++/// # Safety: f da dodi_frase_new.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn dodi_vocabolario(f: *mut CFrase) -> *const c_char {
++    let Some(f) = (unsafe { f.as_mut() }) else { return core::ptr::null() };
++    let s = f.m.asr.vocabolario(f.lang);
++    put(&mut f.out, &s)
++}
++
++/// Carica il modello (.tzf già decompresso) solo per le frasi già tagliate: con questi usare solo le dodi_frase_*. Si libera con tinyasr_free.
++/// # Safety: asr n byte; err err_len byte o null.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn dodi_carica(asr: *const u8, n: usize, err: *mut c_char, err_len: usize) -> *mut Models {
++    match unsafe { bytes(asr, n) }.ok_or("no recognizer model").and_then(Models::solo_frasi) {
++        Ok(m) => Box::into_raw(Box::new(m)),
++        Err(e) => {
++            unsafe { put_err(e, err, err_len) };
++            core::ptr::null_mut()
++        }
++    }
++}
+diff -ruN repo/src/lib.rs dodi/src/lib.rs
+--- repo/src/lib.rs	2026-12-29 23:12:19.159684193 +0100
++++ dodi/src/lib.rs	2026-12-29 23:53:57.196797332 +0100
+@@ -154,6 +154,18 @@
+ }
+ 
+ impl Models {
++    /// Dodi: solo per le frasi già tagliate (`dodi_frase_*`), senza il file del VAD.
++    #[cfg(feature = "c-api")]
++    pub(crate) fn solo_frasi(asr: &[u8]) -> Result<Models, &'static str> {
++        Ok(Models {
++            asr: crate::model::Model::from_bytes(asr)?,
++            vad: Vad::vuoto(),
++            para: None,
++            #[cfg(feature = "std")]
++            exec: None,
++        })
++    }
++
+     pub fn load(f: Files) -> Result<Models, &'static str> {
+         Ok(Models {
+             asr: crate::model::Model::from_bytes(f.asr)?,
+diff -ruN repo/src/model.rs dodi/src/model.rs
+--- repo/src/model.rs	2026-12-29 23:12:19.160780834 +0100
++++ dodi/src/model.rs	2026-12-29 23:35:34.164158597 +0100
+@@ -2217,7 +2217,7 @@
+         lang: usize,
+         beam: usize,
+         ctx: Option<&crate::context::ContextGraph>,
+-    ) -> Vec<Token> {
++    ) -> Vec<Hyp> {
+         let ep = self.joiner.enc.apply(enc, t);
+         let mut ihc = IhCache::default();
+         let (out, ids) = &self.joiner.out[lang];
+@@ -2350,7 +2350,7 @@
+                 h.logp += cg.finalize(h.ctx);
+             }
+         }
+-        Model::best(&done)
++        done
+     }
+ 
+     fn start_beam(&self, lang: usize) -> Vec<Hyp> {
+@@ -2429,7 +2429,7 @@
+         let search = || {
+             if beam > 1 {
+                 if let Some(dur) = &self.dur {
+-                    return self.beam_tdt(dur, enc, te, lang, beam, ctx);
++                    return Model::best(&self.beam_tdt(dur, enc, te, lang, beam, ctx));
+                 }
+                 let mut hyps = self.start_beam(lang);
+                 self.beam_rnnt(enc, te, lang, &mut hyps, 0, beam, ctx);
+@@ -2446,6 +2446,58 @@
+         if serial_dec { crate::par::serial(search) } else { search() }
+     }
+ 
++    /// Dodi: le letture migliori di una frase, dalla più probabile: (punteggio, pezzi).
++    pub fn letture(&self, enc: &[f32], te: usize, lang: usize, beam: usize, quante: usize, ctx: Option<&crate::context::ContextGraph>) -> Vec<(f32, Vec<Token>)> {
++        let mut h = if let Some(dur) = &self.dur {
++            self.beam_tdt(dur, enc, te, lang, beam.max(2), ctx)
++        } else {
++            let mut hyps = self.start_beam(lang);
++            self.beam_rnnt(enc, te, lang, &mut hyps, 0, beam.max(2), ctx);
++            if let Some(cg) = ctx {
++                for h in &mut hyps {
++                    h.logp += cg.finalize(h.ctx);
++                }
++            }
++            hyps
++        };
++        h.sort_by(|a, b| b.logp.total_cmp(&a.logp));
++        h.truncate(quante.max(1));
++        h.into_iter().map(|h| (h.logp, h.toks)).collect()
++    }
++
++    /// Dodi: i pezzi con cui il modello scrive davvero una lingua: i segni comuni e il suo blocco, non quello dell'inglese.
++    fn propri(&self, lang: usize) -> Vec<u32> {
++        let ids = &self.joiner.out[lang].1;
++        if lang == 0 {
++            return ids.clone();
++        }
++        let en: alloc::collections::BTreeSet<u32> = self.joiner.out[0].1.iter().copied().collect();
++        ids.iter().copied().filter(|i| *i < 32 || !en.contains(i)).collect()
++    }
++
++    /// Dodi, per le prove: i pezzi che può scrivere in una lingua.
++    pub fn vocabolario(&self, lang: usize) -> String {
++        let (_, ids) = &self.joiner.out[lang];
++        let mut o = String::new();
++        for &i in ids {
++            o.push_str(&crate::compat::cat2(&alloc::format!("{i}"), "\t"));
++            o.push_str(&self.pieces[i as usize]);
++            o.push('\n');
++        }
++        o
++    }
++
++    /// Dodi, per le prove: i pezzi di una frase.
++    pub fn pezzi_di(&self, lang: usize, frase: &str) -> String {
++        crate::context::pezzi_di(&self.pieces, &self.propri(lang), frase)
++    }
++
++    /// Dodi: i nomi del menù da suggerire, tutti.
++    pub fn build_context_many(&self, lang: usize, phrases: &[&str], score: f32) -> Option<crate::context::ContextGraph> {
++        self.joiner.out.get(lang)?;
++        crate::context::ContextGraph::from_many(&self.pieces, &self.propri(lang), phrases, score)
++    }
++
+     /// Second pass + P(the speaker has finished) from the end-of-turn head (None if the file has no head): the last
+     /// HEAD_K encoder frames and the decoder output after the last text tokens (<eou>, id 12, skipped).
+     pub fn full_head(&self, audio: &[f32], lang: usize) -> (Vec<Token>, Option<f32>) {
+diff -ruN repo/src/vad.rs dodi/src/vad.rs
+--- repo/src/vad.rs	2026-12-29 23:12:19.160780834 +0100
++++ dodi/src/vad.rs	2026-12-29 23:53:57.196465152 +0100
+@@ -53,6 +53,12 @@
+ }
+ 
+ impl Vad {
++    /// Dodi: nessuno. Le frasi le taglia la pagina, il VAD non si chiama mai.
++    pub(crate) fn vuoto() -> Vad {
++        let p = || Packed::from_rows(&[0.0], 1, 1);
++        Vad { basis: p(), convs: Vec::new(), w_ih: p(), w_hh: p(), b: Vec::new(), out_w: Vec::new(), out_b: 0.0 }
++    }
++
+     #[cold]
+     pub fn from_onnx(b: &[u8]) -> Result<Vad, &'static str> {
+         let g = Graph::parse(b)?;

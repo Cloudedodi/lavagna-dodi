@@ -22,6 +22,12 @@ voce/prova/comuni.js
   Le parole italiane più comuni, senza nomi di persona, ricavate il 29/12/2026 da wordfreq 3.1.1 di Robyn Speer (https://github.com/rspeer/wordfreq),
   dati con licenza Creative Commons Attribuzione - Condividi allo stesso modo 4.0 (CC BY-SA 4.0). SCELTE E RIDOTTE per Dodi voce: anche comuni.js ha quella licenza.
 
+leggero/dodi.wasm, leggero/dodi-r.wasm, leggero/it.tzf.gz
+  TinyASR (https://github.com/dkaraush/tinyasr, https://huggingface.co/TelegramMessenger/TinyASR), libreria e modelli, licenza Apache 2.0 dal 29/12/2026.
+  Il motore è MODIFICATO il 29/12/2026 per Dodi voce: i suggerimenti usano i pezzi di parola giusti per l'italiano e non hanno il limite di 64 frasi; funzioni nuove dodi_* per dare
+  una frase già tagliata. Le modifiche ai sorgenti sono in leggero/modifiche.diff. Il modello en-es-it-pt è quello originale, addestrato soprattutto su YODAS v3 di ESPnet
+  (https://huggingface.co/datasets/espnet/yodas3, licenza Creative Commons Attribuzione 3.0).
+
 L'orecchio grande (non sta qui: se lo scarica l'app «Cassa Dodi», dalla versione 9)
   Modello «Parakeet TDT 0.6B Ultra» di Moondream, ricavato da «Parakeet TDT 0.6B v3» di NVIDIA, licenza Creative Commons Attribuzione 4.0 (CC BY 4.0),
   nella versione a 8 bit preparata dal progetto sherpa-onnx (https://github.com/k2-fsa/sherpa-onnx), che è anche il programma che lo fa girare: licenza Apache 2.0.

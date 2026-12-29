@@ -57,7 +57,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
 </main>
 <footer><button id="principale" type="button">Comincia</button><button id="copia" type="button">Copia il diario</button></footer>
 <button id="tocca" type="button">Tocca lo schermo per ricominciare ad ascoltare</button>
-<script src="orecchio.js?v=593e1796"></script>
+<script src="orecchio.js?v=ca08b1d4"></script>
 <script>
 /* Il diario della serata. La pagina resta aperta e scrive solo testo: quando, telefonata o banco, che ordine ha capito, che cosa non era chiaro.
    Mai audio, mai nomi, mai numeri di telefono (al loro posto NOME e NUMERO). Resta su questo apparecchio e, se il suo codice è stato acceso nel nostro
@@ -69,7 +69,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   var URL_API = "https://mwebwmxmtxsgeoktmhkc.supabase.co/rest/v1/rpc/", FUNZIONE = "cassa_filo";
   var CHIAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13ZWJ3bXhtdHhzZ2Vva3RtaGtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMjcxNjIsImV4cCI6MjEwNjYwMzE2Mn0.dpHkU74-N-_tFRhBT4PT54IAaiedBtCoCyfX_tGPQm8";
   var GIORNI = 30, PREFISSO = "dodi-diario-", VIVO = "dodi-diario-vivo", APERTA = "dodi-diario-aperta";
-  var PAGINA = "diario-31";
+  var PAGINA = "diario-32";
   /* Con le voci vere del locale l'orecchio è meno sicuro che con quelle finte: il 28/12, primo giorno, 3 ordini presi e nessuno segnato. Nel diario conviene
      segnare anche quelli dubbi («forse»): qui non stampa niente nessuno. La cassa usa i numeri di orecchio.js, più severi. */
   var LARGO = { sicura: 0.6, sicuraDentro: 0.65, sicuraSenza: 0.7, sicuraCliente: 0.7, fraseForte: 0.6, fraseDebole: 0.55, puntiDebole: 0.4, puntiCliente: 1, puntiSenzaFrase: 1.4, lontano: 18 };
@@ -118,7 +118,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   }
   function accendi() {
     var t0 = Date.now(); segnaBuco(true, "si stava accendendo", t0);
-    O.accendi({ diario: true, orecchi: Number(param("orecchi")) || 0, spia: spia, numeri: param("severo") === "1" ? {} : LARGO, strada: param("strada") || "diretta", lati: param("lati") !== "0", traccia: traccia }).then(function (i) {
+    O.accendi({ diario: true, orecchi: Number(param("orecchi")) || 0, spia: spia, numeri: param("severo") === "1" ? {} : LARGO, strada: param("strada") || "diretta", lati: param("lati") !== "0", traccia: traccia, leggero: param("leggero") === "0" ? null : { peso: Number(param("peso")) || 1.6, larghezza: Number(param("larghezza")) || 4 }, confronta: param("confronta") === "1" || (param("confronta") !== "0" && (new Date().getHours() >= 23 || new Date().getHours() < 9)) }).then(function (i) {
       riprove = 0; inizioAscolto = Date.now();
       scrivi("serata", Date.now(), { che: "orecchio pronto", velocita: i.velocita, motore: i.motore, piattaforma: navigator.platform || "", orecchi: i.orecchi, secondi: Math.round((Date.now() - t0) / 1000) });
     }).catch(function (e) {
@@ -162,7 +162,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     d.textContent = ""; d.appendChild(testo(document.createElement("b"), "Cosa sente"));
     sentite.forEach(function (r) { var x = document.createElement("div"); if (r.ordine) {  x.appendChild(testo(document.createElement("i"), r.q + "  ▶ ORDINE  " + (r.lato ? "[" + r.lato + "]  " : "") + (r.f ? "«" + r.f + "»  " : "") + r.t)); x.appendChild(document.createTextNode(r.come ? "  " + r.come : "")); d.appendChild(x); return; } x.appendChild(document.createTextNode(r.q + "  " + (r.lato ? "[" + r.lato + "]  " : "") + r.c + "%  " + r.l + " dB  " + (r.p ? "p" + r.p + "  " : "") + (r.f ? "★ " : ""))); x.appendChild(testo(document.createElement("i"), r.t)); d.appendChild(x); });
     d.appendChild(testo(document.createElement("p"), "suono " + min(O.prova.adesso()) + " min su " + min(dal) + " · voce " + min(m.ascoltati) + " min · frasi " + frasi.tutte + ", chiare " + frasi.bene + ", col menù " + frasi.menu + " · orecchi " + m.orecchi + " a " + m.velocita + " · indietro " + m.ritardo + " s · buttati " + min(m.buttati) + "  min · rumore " + m.rumore + " · suono " + O.salute().strada + ", buchi " + O.salute().buchi + " · filo " + (rete.stato || "…") + " · " + PAGINA));
-    if (window.DodiGrande) { var G = O.grande(); d.appendChild(testo(document.createElement("p"), "orecchio grande: " + G.fase + (G.fase === "acceso" ? ", " + G.fili + " processori, " + G.velocita + " · frasi " + G.tornate + " su " + G.chieste + ", in media " + arrot(G.media / 1000) + " s, la più lenta " + arrot(G.piuLenta / 1000) + " · non ha fatto in tempo " + G.perse + " · senza parole " + G.vuote + " · altra lingua " + G.straniere : "") + (G.errore ? " · " + G.errore : ""))); }
+    if (window.DodiGrande || window.DodiLeggero) { var G = O.grande(); d.appendChild(testo(document.createElement("p"), "orecchio " + (G.chi === "leggero" ? "leggero" : "grande") + ": " + G.fase + (G.fase === "acceso" ? ", " + G.fili + " processori, " + G.velocita + " · frasi " + G.tornate + " su " + G.chieste + ", in media " + arrot(G.media / 1000) + " s, la più lenta " + arrot(G.piuLenta / 1000) + " · non ha fatto in tempo " + G.perse + " · senza parole " + G.vuote + " · altra lingua " + G.straniere : "") + (G.errore ? " · " + G.errore : ""))); }
   }
   setInterval(function () { if (accesa) disegnaSente(); }, 5000);
 

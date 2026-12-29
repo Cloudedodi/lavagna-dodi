@@ -1,0 +1,12 @@
+L'ORECCHIO LEGGERO
+
+dodi.wasm, dodi-r.wasm   il motore: TinyASR (https://github.com/dkaraush/tinyasr, commit c2e03f2 del 29/12/2026), Copyright degli autori di TinyASR, licenza Apache 2.0 (il testo è in ../LICENZE.txt).
+                         Ricostruito per girare in una pagina, con le modifiche elencate in modifiche.diff:
+                         - src/context.rs, src/model.rs: i suggerimenti si scrivono coi pezzi di parola che il modello usa davvero per la lingua scelta (BPE vera, solo il suo blocco del vocabolario);
+                           nell'originale per l'italiano finivano nel blocco dell'inglese e non facevano effetto. Tolto il limite di 64 frasi.
+                         - src/ffi.rs, src/lib.rs, src/vad.rs: funzioni nuove dodi_* per dare una frase già tagliata, rileggerla con altri suggerimenti e avere più letture coi tempi e la sicurezza di ogni pezzo.
+                         dodi-r.wasm è lo stesso con le istruzioni «relaxed simd», per i browser che le conoscono.
+it.tzf.gz                il modello en-es-it-pt di TinyASR, com'è nel loro archivio (models/en-es-it-pt.tzf.gz), licenza Apache 2.0. Addestrato da Telegram soprattutto su YODAS v3 (ESPnet, CC BY 3.0).
+modifiche.diff           le modifiche ai sorgenti (cartella src).
+
+Lo usa voce/prova/leggero.js.
