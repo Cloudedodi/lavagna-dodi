@@ -54,7 +54,7 @@
     { n: "PORCELLONE", d: ["porcellone"], peso: 1, c: "POMODORO, MOZZARELLA, COTTO, SALAME PICCANTE, PANCETTA, SALSICCIA, WURSTEL" },
     { n: "PUGLIESE", d: ["pugliese", "+pugliesi"], peso: 1, c: "POMODORO, CIPOLLA, GRANA" },
     { n: "PUTTANESCA", d: ["puttanesca"], peso: 1, c: "POMODORO, MOZZARELLA, AGLIO, OLIVE, PEPERONCINO, ACCIUGHE, CAPPERI" },
-    { n: "REGINA BUFALA", d: ["regina bufala", "+regine bufala"], peso: 1, c: "POMODORO, BUFALA, BASILICO" },
+    { n: "REGINA BUFALA", d: ["regina bufala", "+regine bufala", "+regine bufale"], peso: 1, c: "POMODORO, BUFALA, BASILICO" },
     { n: "REGINA MARGHERITA", d: ["regina margherita", "+regine margherita"], peso: 1, c: "POMODORO, MOZZARELLA, BASILICO" },
     { n: "RUSTICA", d: ["rustica", "+rustiche"], peso: 1, c: "MOZZARELLA, SALSICCIA, PANCETTA, WURSTEL, GRANA, SPINACI" },
     { n: "SEGRETA", d: ["segreta", "+segrete"], peso: 1 },

@@ -395,8 +395,8 @@
     function se(manca, rel) { if (manca) c = c.then(function () { return caricaPezzo(rel); }); }
     se(!opz.motore && !w.Vosk, "voce/motore/vosk.js?v=7");
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
-    se(!w.DodiLingua, "voce/prova/lingua.js?v=12");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=14");
+    se(!w.DodiLingua, "voce/prova/lingua.js?v=13");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=15");
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
   function nuovoRiconoscitore(m, o) {
