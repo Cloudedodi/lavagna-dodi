@@ -17,7 +17,7 @@
 (function (root) {
   "use strict";
 
-  var VERSIONE = "lingua-dodi-6";
+  var VERSIONE = "lingua-dodi-7";
 
   // ---------- menu ----------
   // reparto: pizzeria | cucina | conto (non stampa). peso: quanto spesso si ordina (serve all'orecchio).
@@ -221,7 +221,7 @@
 
   var BEVANDE = [
     { n: "COCA COLA", d: ["coca cola", "coca", "+coche", "^lattina di coca", "+lattine di coca", "^coca in lattina"], peso: 8, f: true },
-    { n: "COCA COLA BOTTIGLIA", d: ["bottiglia di coca cola", "coca cola grande", "coca grande", "coca cola in bottiglia", "^bottiglia di coca", "+bottiglie di coca"], peso: 2, f: true },
+    { n: "COCA COLA BOTTIGLIA", d: ["bottiglia di coca cola", "coca cola grande", "coca grande", "coca cola in bottiglia", "^coca in bottiglia", "+coche in bottiglia", "+coche grandi", "^bottiglia di coca", "+bottiglie di coca"], peso: 2, f: true },
     { n: "COCA ZERO", d: ["coca zero", "coca cola zero", "+coche zero"], peso: 3, f: true },
     { n: "FANTA", d: ["fanta"], peso: 3, f: true },
     { n: "SPRITE", d: ["sprite"], peso: 2, f: true },
@@ -1006,6 +1006,17 @@
       out.push(scegli(["al posto " + della + f11, "invece " + della + f11])); out.push(scegli([la + f11 + " non " + lo + " voglio più", la + f11 + " " + lo + " cambio con", la + f11 + " no", "al posto " + della + f11]));
       if (v.cat === "pizza" && !v.ing) out.push(scegli(["una delle " + p11 + " senza", "le " + p11 + " facciamole tre", "in tutto " + n11 + " " + p11, "allora " + n11 + " " + p11 + " e una"]));
     });
+
+    // 12. altri modi di correggersi, di offrire e di ordinare per qualcun altro (secondo controllo, 29/12/2026). Poche parole nuove e quasi sempre dentro una frase
+    //     intera: ogni parola in più è una parola che l'orecchio può scambiare con un'altra.
+    ["volevo dire tre", "volevo dire due", "no volevo dire", "scusa volevo dire tre", "mi sono sbagliato", "mi sono sbagliata", "ho sbagliato", "ho detto tre", "ho detto due", "avevo detto due", "cioè tre", "cioè due", "ho cambiato idea", "anzi due sole", "no una sola", "anzi una sola",
+      "per mio marito una", "per mia moglie una", "per mio figlio una", "per mia figlia una", "per i bambini", "per i bambini due", "per il bambino una", "per la bambina una", "per lui una", "per lei una", "per me una", "per noi", "e per mio marito", "e per mia moglie", "mio marito", "mia moglie",
+      "la stessa cosa", "e una uguale", "due uguali", "quante", "quante porzioni", "quante ne faccio", "quanti", "da bere", "qualcosa da bere", "vuole da bere", "da bere due coche", "da bere una coca", "vuole una coca", "vuole le patatine", "vuoi una coca", "ti metto una coca",
+      "normali o zero", "normale o zero", "lattina o bottiglia", "in lattina o in bottiglia", "naturale o frizzante", "alta o normale", "quattro stagioni o quattro formaggi", "dentro o a parte", "due normali e una zero", "una normale e una zero", "in bottiglia", "una in bottiglia", "tutte normali",
+      "manca una coca", "manca una margherita", "annulla tutto", "togli tutto", "la prima senza", "la prima con", "non ho la coca", "la coca non c'è", "è finita la bufala", "a che ora chiudete", "fino a che ora", "prima delle otto non riesco", "prima delle nove non riesco",
+      "mettine due", "mettine tre", "fanne tre", "fammene due", "me ne metti due", "la cambio con", "la diavola la cambio con", "non la voglio la diavola", "non voglio più la", "falla marinara", "invece della", "al posto della", "due coche in bottiglia", "due coche grandi", "una coca in bottiglia"
+    ].forEach(function (c12) { out.push(c12); });
+    ["da bere", "quante", "volevo dire", "la stessa cosa", "per mio marito", "per mia moglie", "per i bambini"].forEach(function (c12) { volte(2, c12); });
 
     out.push("[unk]");
     return out.map(function (f) { return f.replace(/\s+/g, " ").trim(); }).filter(Boolean);

@@ -104,7 +104,8 @@
     "diviso divisa dividi gusti gusto facciamo facciamole facciamone facciamoli lasciala lascialo stare cambio lui lei stessa stesso abbiamo aggiungo vuole quale sera farcito").split(" ").forEach(function (w) { RIEMPI[w] = true; });
   (L.CONTORNO_2 || []).forEach(function (c) { L.chiave(c).split(" ").forEach(function (w) { RIEMPI[w] = true; }); });
   ("ma vorrei sopra dentro su tutto tutta quella quello quelle quelli cosi com' e' gia bella bello bene meglio davvero mi raccomando " +
-    "attenzione magari tipo cioe praticamente diciamo insomma comunque eh ehm me te ce lo").split(" ").forEach(function (w) { RIEMPI[w] = true; });
+    "attenzione magari tipo cioe praticamente diciamo insomma comunque eh ehm me te ce lo " +
+    "ah oh beh ho avevo detto sbagliato sbagliata cambiato idea sole sola mio mia miei mie marito moglie figlio figlia bambina noi quante quanti faccio qualcosa vuoi ti metto manca annulla seconda chiudete fino riesco mettine fanne fammene falla bere dire").split(" ").forEach(function (w) { RIEMPI[w] = true; });
   var ALLERGIA = insieme("allergia allergie allergico allergica celiaco celiaca intollerante intolleranza glutine lattosio");
   var DOPPIO = insieme("doppia doppio doppi doppie");
   var TANTO = insieme("tanta tanto tanti tante molta molto molti molte abbondante abbondanti");
@@ -122,17 +123,21 @@
   var UNO = insieme("un uno una");
   var SOLO_IMPASTO = insieme("BABY ALTA SOTTILE TIRATA");
   // la cassiera che ripete: parole che aggiungono («e una margherita», «un'altra»), che confermano, e dove finisce una riga detta
-  var AGGIUNGE = insieme("e ed poi dopo anche inoltre ancora piu pure aggiungi aggiunga aggiungiamo aggiungete aggiungere aggiungimi aggiungici");
-  var APRE_RIEPILOGO = insieme("allora quindi dunque perfetto ok okay bene ecco");
+  var AGGIUNGE = insieme("e ed poi dopo anche inoltre ancora piu pure aggiungi aggiunge aggiunga aggiungiamo aggiungete aggiungere aggiungimi aggiungici");
+  var APRE_RIEPILOGO = insieme("allora quindi dunque perfetto ok okay bene ecco ripeto ricapitolo ricapitolando ricapitoliamo riepilogo");
   var ALTRA = insieme("altra altro altre altri");
   // il cliente ci ripensa: «anzi», «no scusa»… e quello che si può dire prima del numero nuovo («anzi facciamo tre», «le margherite fammene tre»)
   var RIPENSA = insieme("anzi no scusa scusi scusate");
   var FAMMENE = insieme("facciamo facciamole facciamoli facciamone fai fa fate falle falli fanne fammele fammeli fammene fammi faccia faccio metti metta mettile mettili mettine mettimene mettimi " +
     "sono siano diventano diventa voglio vorrei vogliamo prendo prendiamo dammi dammene in tutto ne me mi ce le li ci che erano era aspetta aspetti meglio piuttosto allora solo soltanto");
+  // «facciamone tre», «mettine tre»: dopo, il numero da solo vale per l'ultima cosa detta
+  var FARNE = insieme("facciamo facciamone fanne fammene mettine mettimene mettiamone dammene fai fate faccia metta metti");
   var CAMBIA = insieme("cambio cambiamo cambi cambia cambiala cambialo cambiamela cambiamelo cambiami cambiarla cambiarlo sostituisci sostituisco sostituiamo sostituiscila diventa scambiala");
   // piadine e panini che si chiamano come quello che c'è dentro: «una piadina crudo e rucola» è una sola
   var PIADINA_ING = insieme("CRUDO COTTO SPECK SALSICCIA TONNO MORTADELLA PIADINA PANINO");
   var NORMALE = insieme("normale normali classica classico semplice");
+  var UGUALE = insieme("uguale uguali identica identico identiche identici");
+  var MASCHI = insieme("funghi wurstel crudo cotto tonno speck carciofi peperoni porcini pomodorini salmone stracchino gorgonzola radicchio spinaci prosciutto carciofi friarielli");
   var CATEGORIA = insieme("pizza pizze piadina piadine panino panini insalatona insalatone birra birre acqua acque porzione porzioni bibita bibite");
   var LASCIA = insieme("lasciala lascialo lasciale lasciali lascia lasciamo");
   var SEGNA_LEI = insieme("aggiungo segno scrivo metto confermo");
@@ -142,6 +147,14 @@
     "per alle verso tra fra entro che nome ricapitolo ricapitolando ricapitoliamo ripeto riepilogo cancella elimina buonasera arrivederci ciao");
   // «la quattro stagioni bianca», «il dodi burger senza cipolla»: l'articolo davanti a una voce già in comanda la richiama
   var RICHIAMA = insieme("la le il lo i gli alla alle al allo ai agli sulla sulle sul sullo sui nella nelle nel nei quella quelle quello quelli");
+  // parole di chi ordina, mai di chi rilegge: «mettimi due margherite», «vorrei una coca»
+  var CHIEDE_LUI = insieme("mettimi mettici dammi fammi vorrei volevo vorremmo voglio vogliamo prendo prendiamo prenderei facciamo vuole");
+  // cose dette in generale, che richiamano una riga precisa: «togli l'acqua», «la piadina no», «il burger no»
+  var IN_GENERALE = { acqua: ["ACQUA", "ACQUA NATURALE", "ACQUA FRIZZANTE"], acque: ["ACQUA", "ACQUA NATURALE", "ACQUA FRIZZANTE"], the: ["THE FREDDO", "THE FREDDO LIMONE", "THE FREDDO PESCA"], te: ["THE FREDDO", "THE FREDDO LIMONE", "THE FREDDO PESCA"],
+    coca: ["COCA COLA", "COCA ZERO", "COCA COLA BOTTIGLIA"], coche: ["COCA COLA", "COCA ZERO", "COCA COLA BOTTIGLIA"], piadina: "piadina", piadine: "piadina", panino: "panino", panini: "panino", burger: "burger", hamburger: "burger", insalatona: "insalatona", insalatone: "insalatona",
+    patatine: ["PATATE FRITTE"], patate: ["PATATE FRITTE"] };
+  // «per mio marito», «io…», «lui…», «per i bambini», «il secondo ordine»: chi parla ordina per un'altra persona, non sta ripetendo
+  var PERSONA = /(?:^| )((?:per |a )(?:me|lui|lei|loro|noi)|(?:(?:il|la|i|le|gli) )?(?:mi[oae]|miei|mie|su[oa]|tu[oa]|suoi|sue)(?: [a-z']+)?|(?:il|la|i|le) (?:bambin[oaie]|bimb[oaie]|ragazz[oaie]|figli[oae]?|nonn[oaie]|marito|moglie|mamma|papa|piccol[oaie]|signor[ea]|suocer[oa])|io|lui|lei|un altro ordine|l' altro ordine|altro ordine|(?:il )?(?:primo|secondo|terzo)(?: ordine)?)(?= |$)/;
   var UNA_SOLA = insieme("la il lo alla al allo sulla sul sullo nella nel quella quello");
   var FRA_VOCE_E_MODIFICA = insieme("poi pero ma invece la le lo li l' voglio vorrei volevo me mi fai fa fate fammi fammela falla fatela fatemela e " +
     "deve devono essere per favore proprio tutta tutte tutto |");
@@ -365,11 +378,307 @@
     return null;
   }
 
+  // ---------- prima di leggere: le frasi storte si mettono in riga ----------
+  // Il cliente si corregge in mille modi («volevo dire tre», «la bufala | non la voglio più», «una coca la cambio con una fanta»), la ragazza offre e il cliente
+  // rifiuta («vuole una coca? | no grazie»), chiede «normali o zero?», elenca le birre che ci sono. Qui, una volta sola e prima di tutto il resto, la frase si riscrive
+  // nella forma che il cervello conosce già, oppure si toglie se non ordina niente. Ogni regola nasce da un errore trovato (secondo controllo, 29/12/2026).
+  // Le parole diventano una riga di codici: N1 = numero, P2 = prodotto, Q3 = prodotto che è anche un ingrediente, B4 = bibita, M5 = menù, I6 = ingrediente.
+  var COD = { "<P>": "[PQB]\\d+", "<F>": "[PQ]\\d+", "<S>": "[PB]\\d+", "<B>": "B\\d+", "<I>": "[QI]\\d+", "<T>": "[PQBMI]\\d+", "<N>": "N\\d+", "<A>": "(?:la|il|lo|le|i|gli|l')", "<D>": "(?:di|del|dello|della|dell'|dei|degli|delle|d')",
+    "<CAT>": "(?:pizz[ae]|piadin[ae]|panin[oi]|birr[ae]|acqu[ae]|bibit[ae]|porzion[ei]|burger|hamburger|insalaton[ae]|men[u\u00f9])",
+    "<MA>": "(?:no|anzi|scus[ai]|scusate|ma|eh|ah|aspett[ai]|guard[ai]|sent[ai]|si|ok|sa cosa|allora)",
+    "<CORR>": "(?:vole(?:vo|vamo) dire|intendev(?:o|amo)|dicev(?:o|amo)|(?:avevo|avevamo|ho) detto|mi sono sbagliat[oa]|ho sbagliato|mi correggo|mi sono confus[oa]|cioe|(?:ho )?cambi(?:o|ato) idea|ci (?:ho ripensato|ripenso)|dovevano essere|doveva essere|erano|(?:e )?(?:il|al) contrario)",
+    "<FAI>": "(?:facciamo|facciamone|fai|fa|faccia|fate|fammi|fammene|fanne|metti|metta|mettiamo|mettine|mettimene|mettimi|mettiamone|dammi|dammene|me ne fai|me ne fa|me ne faccia|me ne metta|me ne metti|ne facciamo|ne faccia|ne metta)",
+    "<CAMBIA>": "(?:cambio|cambiamo|cambi|cambia|cambiala|cambialo|cambiale|cambiali|cambiamela|cambiamelo|cambiami|cambiarla|cambiarlo|cambiare|cambiarmi|sostituisci|sostituisco|sostituiamo|sostituire|sostituiscila|scambia|scambiala)",
+    "<FALLA>": "(?:falla|fallo|falle|falli|fammela|fammelo|fatela|fatelo|facciamola|facciamolo|facciamole|facciamoli|la faccio|la facciamo|la fai|la fa|la faccia|lo faccio|diventa)",
+    "<TOGLI>": "(?:togli|toglimi|toglie|togliete|togliamo|tolgo|tolga|leva|levami|leviamo|levo|levi|annulla|annullami|annulliamo|cancella|cancellami|elimina|eliminami)" };
+  function forma(t, g) { return new RegExp(t.replace(/<[A-Z]+>/g, function (m) { return COD[m] || m; }), g || ""); }
+  var F = {
+    corregge: forma(" (?:<MA> )*<CORR>(?: (?:che|sono|<MA>|<FAI>|\\|))*(?= <N> )", "g"),
+    anziPausa: forma(" (?:no|anzi)(?: (?:<MA>|\\|))*(?= (?:<FAI> )?<N> )", "g"),
+    nonDue: forma(" (?:<MA> )*non <N> (?:\\| )?(?:ma |sono )*(?=<N> )", "g"),
+    nonSono: forma(" (?:<A>|<D>) (<P>) non (?:sono |erano )?<N> (?:\\| |ma |sono |erano )*(<N>)(?= )", "g"),
+    togliTutto: forma(" (?:<TOGLI> (?:tutto(?: l' ordine| quanto)?|l' ordine)|non vogl(?:io|iamo) piu niente|lasci(?:a|amo) (?:stare|perdere) tutto)(?= \\| )", "g"),
+    togliamola: forma(" (?:(?:togliam|leviam|togl|annull|cancell|elimin|lev)[a-z]*l[aoei]) (<A> (?:<P>|<CAT>))(?= )", "g"),
+    allora: forma(" \\| (?:(?:ok|si|perfetto|bene) )*(?:allora|quindi|dunque) (?:<A> )?(<P>)((?: e)? (?:<A> )?<P>)+(?= \\| )", "g"),
+    invece: forma(" (?:invece|al posto) <D> <N> (<P>) (?:\\| )?(?:<FAI> )?(<N>)(?= (?:\\||e|per|grazie) )", "g"),
+    anziDi: forma(" (?:anzi|<FAI>) (<N>) (?:<D> |(?:pizz[ae]|piadin[ae]|panin[oi]|birr[ae]|porzion[ei]|burger|hamburger|insalaton[ae]) )(<P>)(?= )", "g"),
+    togliDi: forma(" (?:togline|toglimene|togliamone|levane|levamene|leviamone) (<N>) <D> (<P>)(?= )", "g"),
+    inMeno: forma(" (<N>) in meno (?:<D> )?(<P>)(?= )", "g"),
+    togliPausa: forma(" (<TOGLI>|niente) \\| (?=(?:<A> |<N> )?(?:<P>|<CAT>) )", "g"),
+    pausaVia: forma(" \\| ((?:(?:<MA>|senta|senti) )*<A> (?:<P>|<CAT>)) \\| (?=(?:no \\||no (?:per|alle|grazie)|toglil[aoei]|levala|(?:leviam|togliam|elimin|annull|cancell)[a-z]*l[aoei]|lasc(?:ia|i|iamo) (?:stare|perdere)|non (?:la|lo|le|li|l') (?:voglio|vorrei|vogliamo|fare|metter[ae]|metta)|(?:me |ce )?(?:la |lo |le |li )<CAMBIA>)(?: |$))", "g"),
+    togli: forma(" <TOGLI>(?= (?:<A> |<N> (?:<D> )?)?(<P>|<CAT>) )", "g"),
+    nonLa: forma(" (<A>) (<P>|<CAT>) (?:non (?:la|lo|le|li|l') (?:voglio|vorrei|vogliamo|fare|faccia|fai|prendo|prendiamo|metti|mettere|metta)|non (?:(?:mi |ci )?serv(?:e|ono)|farl[aoei]|metterl[aoei])|non me (?:la|lo|le|li) (?:fare|fai|faccia|metta|mettere)|(?:la|lo|le|li) (?:tolgo|togliamo|leviamo|levo|levi|togli|tolga|toglie|elimino|elimina|annulla|annullo|cancella)|(?:leviam|togliam|lev|togl|togli|elimin|annull|cancell)[a-z]*l[aoei]|elimina|annulla|cancella|(?:(?:la|lo|le|li) )?lasc(?:ia|i|iamo) (?:stare|perdere))( piu)?(?= )", "g"),
+    nonVoglio: forma(" non (?:la voglio|voglio|vogliamo|vorrei|fare|farmi|farci|mettere|mettermi|metterci|metta|fai|faccia|prendo|prendiamo|mi fare|mi mettere)( piu)? <A> (<P>)(?= (?:\\||per|e|grazie|scus[ai]|ok|allora) )", "g"),
+    niente: forma(" \\| (?:(?:<MA>|facciamo) )*(?:niente|senza)( piu)? (?:<A> )?(<P>)(?= \\| )", "g"),
+    unaCambia: forma(" (<N>) (?:<D> )?(<P>) (?:me |ce )?(?:la |lo |le |li )?<CAMBIA> (?:con |in )?(?:(<N>) |<A> )?(<P>)(?= )", "g"),
+    unaFalla: forma(" (<N>) (?:<D> )?(<P>) (?:me |ce )?(?:la |lo |le |li )?<FALLA> (?:diventare )?(?:(<N>) |<A> )?(P\\d+)(?= )", "g"),
+    laCambia: forma(" (<A>) (<P>) (?:me |ce )?(?:la |lo |le |li )?<CAMBIA> (?:\\| )?(?:con |in )?(?:(<N>) |<A> )?(<P>)(?= )", "g"),
+    laFalla: forma(" (<A>) (<P>) (?:me |ce )?(?:la |lo |le |li )?<FALLA> (?:\\| )?(?:diventare )?(?:(<N>) |<A> )?(P\\d+)(?= )", "g"),
+    cambiaLa: forma(" (?:(?:mi|ci|me|posso|possiamo|puo|vorrei|si puo) )*<CAMBIA> (<A>|<N>) (<P>) (?:con|in|per) (?:(<N>) |<A> )?(<P>)(?= )", "g"),
+    inveceChe: forma(" (?:invece|al posto|anziche) (?:che )?(<A>) (<P>)(?= )", "g"),
+    laAnzi: forma(" (<A>) (<P>) anzi (<N>) (<P>)(?= )", "g"),
+    postoPausa: forma(" (<N> <P>) \\| (?:invece|al posto) (<D>) (<P>)(?= \\| )", "g"),
+    quanteDi: forma(" \\| (?:(?:e|ma) )?quant[ei] (<P>) \\| (?:<MA> )*(<N>)(?= (?:\\||per|grazie|e|scus[ai]) )", "g"),
+    quanteP: forma(" \\| (?:(?:e|ma) )?quant[ei] (<P>)(?= \\| )", "g"),
+    quante: forma(" (?:<N> |<A> |<D> )?(<P>) \\| (?:(?:e|ma) )?(?:quant[ei](?: porzion[ei]| ne [a-z']+)?|<N> porzion[ei]) \\| (?:<MA> )*(<N>)(?= (?:\\||per|grazie|e|scus[ai]) )", "g"),
+    manca: forma(" manca(?:no)? (?:anche |ancora )?(<N>) (<P>)(?= )", "g"),
+    finitaA: forma(" (?:non (?:ho|abbiamo|c' e|ci sono)(?: piu)?|(?:ho|abbiamo) finito|mi (?:e finit[ao]|sono finit[ei])|sono finit[ei]|e finit[ao]) (?:<A> )?(<P>)(?= )", "g"),
+    finitaB: forma(" (?:<A> )?(<P>) (?:non (?:c' e|ci sono|ce l' (?:ho|abbiamo)|l' (?:ho|abbiamo)|ce (?:la|le|li|lo) (?:ho|abbiamo)|si puo fare)(?: piu)?|e terminat[ao]|sono terminat[ei])(?= )", "g"),
+    prima: forma(" prima (?:delle|dell'|de le) ((?:(?!non |\\| )[^ ]+ )+)non (?:riesco|riusciamo|ce la (?:faccio|facciamo)|posso|possiamo|si puo|c' e posto|e possibile)(?= )", "g"),
+    zeroLa: forma(" zero (la|le) (<B>)(?= )", "g")
+  };
+  var RIFIUTA = /^(?:no|no no|no no no)(?: (?:grazie|basta|cosi|a|posto|siamo|niente|altro|va|bene|solo|quello|quella|quelli|quelle|ok|anzi|per|adesso|ora|ho|tutto|sono|e|no|signora|scusi|lascia|stare|perdere))*$/;
+  var OFFRE = /(?:^| )(?:vuole|vuoi|volete|gradisce|ti metto|le metto|vi metto|ci metto|ci mettiamo|metto anche|aggiungo|ci va|lo facciamo in|la facciamo in|lo fa in|lo vuole in)(?: |$)/;
+  // le scelte che la ragazza fa scegliere con «o»: di che cosa si parla
+  var SCELTE = { normale: "tipo", normali: "tipo", zero: "tipo", lattina: "formato", bottiglia: "formato", piccola: "formato", piccole: "formato", grande: "formato", grandi: "formato", alta: "impasto", baby: "impasto", sottile: "impasto", tirata: "impasto",
+    cotto: "salume", crudo: "salume", stagioni: "quattro", formaggi: "quattro", dentro: "dove", sopra: "dove", parte: "dove" };
+  // Mezzo secondo di pausa in mezzo a una frase («per le | otto», «una quattro | formaggi», «non | la voglio», «vuole una | coca») non la deve spezzare: la pausa
+  // si toglie quando la parola prima non può chiudere una frase, quella dopo non può aprirla, o le due insieme sono un nome solo.
+  var NON_CHIUDE = insieme("la il lo le i gli l' un' di del dello della dell' dei degli delle d' a al alla alle ai agli all' da dal in con col per tra fra su e ed o non anzi invece anche altre altri togline toglimene quant' com' cos' c'");
+  var NON_APRE = insieme("o e' fritte fritti cola");
+  function comeUltimo(t) { for (var z = Math.max(0, t.length - 4); z < t.length; z++) if (trova(t, z).some(function (x) { return x.v && z + x.len === t.length; })) return true; return false; }
+  // E il contrario: due voci attaccate senza pausa («due margherite vuole una coca | no grazie», «normali o zero normali»): la pausa si rimette
+  function aggiungiPause(t) {
+    var out = [], k;
+    for (k = 0; k < t.length; k++) {
+      var a = out[out.length - 1], b = t[k], sin = out.slice(out.lastIndexOf("|") + 1);
+      if (a && a !== "|" && sin.length > 1) {
+        var due9 = b + " " + (t[k + 1] || "");
+        if ((/^(vuole|vuoi|volete|gradisce|aggiungo)$/.test(b) || /^(ti|le|vi|ci) (metto|mettiamo|vuole)$/.test(due9) || /^(lo|la) facciamo$/.test(due9) && t[k + 2] === "in") && comeUltimo(out) && !PERSONA.test(sin.slice(-2).join(" "))) out.push("|");
+        else if (/^quant[ei]$/.test(b) && (t[k + 1] === "|" || t[k + 1] === "porzioni" || t[k + 1] === "ne") && comeUltimo(out)) out.push("|");
+        else if (/^no (grazie|no|basta|senza|solo)$/.test(due9) && /(^| )(vuole|vuoi|volete|metto|aggiungo|con|anche|facciamo|una porzione)( |$)/.test(sin.join(" "))) out.push("|");
+        else if (SCELTE[a] && SCELTE[a] === SCELTE[b] && sin[sin.length - 2] === "o") out.push("|");                // «lattina o bottiglia | bottiglia»
+        else if (/^(ok|allora|bene)$/.test(b) && NUM[t[k + 1]] != null && trova(t, k + 2).some(function (x) { return x.v; }) && comeUltimo(out) && sin.length > 2) out.push("|");
+      }
+      out.push(b);
+    }
+    return out;
+  }
+  function inOra(t) {                                                                                        // «alle diciotto e venti», «per le sei quindici»: l'ultimo numero è dell'ora
+    var z = t.length - 1; while (z >= 0 && t[z] !== "|" && (NUM[t[z]] != null || /^(e|meno|un|mezza|mezzo|quarto|quarti)$/.test(t[z]))) z--;
+    return z >= 0 && /^(le|alle|all'|l'|ore|verso|per|dopo|entro|prima|siamo|in|sono|dalle)$/.test(t[z]);
+  }
+  function unisciPause(t) {
+    var out = [], k;
+    for (k = 0; k < t.length; k++) {
+      if (t[k] !== "|" || !out.length || t[k + 1] === undefined || out[out.length - 1] === "|") { out.push(t[k]); continue; }
+      var a = out[out.length - 1], aa = out[out.length - 2], b = t[k + 1], solo = aa === undefined || aa === "|", unisci = false, z, q;
+      var fine = k + 1; while (fine < t.length && t[fine] !== "|" && fine < k + 6) fine++;
+      var dopo = t.slice(k + 1, fine), num = NUM[a] != null && NUM[a] <= 30 && !/^(fanno|fa|euro)$/.test(aa || "") && !inOra(out);
+      var comeProd = trova(dopo, 0).some(function (x) { return x.v; }) || CATEGORIA[b] != null, conO = dopo.indexOf("o") >= 0 || (t[fine] === "|" && t[fine + 1] === "o");
+      var inizio = out.lastIndexOf("|") + 1, prima = out.slice(inizio).join(" "), poi = dopo.join(" ");
+      if (NON_CHIUDE[a] && !(NUM[b] != null && /^(le|alle|all'|l')$/.test(a) && trova(t, k + 2).some(function (x) { return x.v; })) && !(a === "e" && /^(cos'|com'|c'|dov'|qual|quant')$/.test(aa || ""))) unisci = true;              // («com'è | …» invece può finire lì)
+      else if (/^(me|te|ce|mi|ci)$/.test(a) && /^(la|lo|le|li|ne)$/.test(b)) unisci = true;
+      else if (NON_APRE[b] || (b === "porzioni" && /^quant[ei]$/.test(a))) unisci = true;
+      else if (((a === "altra" || a === "altro") && /^(un|un'|una)$/.test(aa || "") && NUM[b] == null) || (/^(un|un'|una|uno)$/.test(a) && ALTRA[b])) unisci = true;
+      else if (num && (NUM[b] == null || (b === "quattro" && /^(stagioni|formaggi)$/.test(t[k + 2] || ""))) && comeProd) unisci = true;                // «tre | margherite»
+      else if (num && b === "in" && t[k + 2] === "meno") unisci = true;
+      else if (NUM[b] != null && /^(facciamole|facciamoli|fammele|fammeli|fatele|fateli|falle|falli|diventano|fai|fa|fate|faccia)$/.test(a)) unisci = true;     // «le coche facciamole | quattro»
+      else if (/^(vuole|vuoi|volete|aggiungo|vorrei|voglio|prendo|prendiamo)$/.test(a) && !/(^| )(cosa|che|chi|quale|quali|quanto|quante|come)( |$)/.test(prima) && (NUM[b] != null || RICHIAMA[b] || b === "l'" || b === "delle" || comeProd)) unisci = true;      // «vuoi | una coca»
+      else if ((/^quant[ei]$/.test(a) && b === "ne") || (/^(quali|quale)$/.test(a) && CATEGORIA[b] != null) || (a === "siete" && /^apert/.test(b))) unisci = true;
+      else if ((a === "mezzo" && b === "metro") || (a === "mezzi" && b === "metri") || (a === "mezz'" && b === "ora")) unisci = true;
+      else if (/^(ha|hanno)$/.test(b) && new RegExp("^(?:(?:ma|e|no|si) )?(?:la|il|le|i|lo|l') ").test(prima) && prima.split(" ").length <= 4 && comeUltimo(out)) unisci = true;     // «la capricciosa | ha i funghi?»
+      else if (a === "no" && solo && dopo.length === 1 && comeProd && trova(dopo, 0).some(function (x) { return x.v && x.v.cat === "bevanda"; })) unisci = true;                  // «moretti | no | ichnusa»
+      else if (a === "no" && solo && dopo.length === 1 && /^(frizzante|naturale|zero)$/.test(b)) unisci = true;
+      else if (dopo.length <= 4 && /^(per|a) /.test(poi) && PERSONA.test(poi) && PERSONA.exec(poi)[0].trim() === poi && comeUltimo(out)) unisci = true;                             // «una margherita e una coca | per lui»
+      else if (prima.split(" ").length <= 4 && PERSONA.test(prima) && PERSONA.exec(prima)[0].trim() === prima.replace(/^(e|poi|invece) /, "") && (NUM[b] != null || comeProd)) unisci = true;            // «lui | una margherita»
+      else if (num && !solo && /^(un|una|uno|un')$/.test(a) && /^(senza|con|col|ben|poco|baby|uguale|in|zero|normale|al|alta|bianca|grande|piccola|naturale|frizzante)$/.test(b)) unisci = true;      // «e una | senza olive»
+      else if (NUM[b] != null && /^(facciamo|facciamone|fanne|fammene|mettine|mettimene|dammene)$/.test(a)) unisci = true;                             // «facciamone | tre»
+      else if (/^(del|dello|della|dell'|dei|degli|delle|di)$/.test(b) && (a === "invece" || (a === "posto" && /^(al|a)$/.test(aa || "")) || UNO[a])) unisci = true;
+      else if (b === "in" && t[k + 2] === "menu") unisci = true;
+      else if (/^(cambio|cambi|cambia|cambiamo|metto)$/.test(a) && (RICHIAMA[b] || b === "anche" || b === "con")) unisci = true;
+      else {                                                                                                   // «una quattro | formaggi», «patatine | fritte», «dodi | burger», «una piadina | crudo»
+        for (z = Math.max(0, out.length - 4); z < out.length && !unisci; z++) {
+          if (out.slice(z).indexOf("|") >= 0) continue;
+          var pr = out.slice(z).concat(dopo), qui = out.length - z;
+          if (conO) continue;                                                                // «un'acqua | naturale o frizzante?»: è la domanda
+          if (trova(pr, 0).some(function (x) { return x.v && x.len > qui; })) unisci = true;
+          var dd = nomeDoppio(pr, 0); if (dd && dd.len > qui) unisci = true;
+        }
+      }
+      if (!unisci) out.push("|");
+    }
+    return out;
+  }
+  function raddrizza(tok0) {
+    var A, s;
+    tok0 = aggiungiPause(unisciPause(tok0));
+    // ---- parole → codici, codici → parole ----
+    function scrivi(t) {
+      A = []; var out = [], j = 0;
+      while (j < t.length) {
+        var cc = trova(t, j).filter(function (x) { return x.v; }), p = null, k, dop = nomeDoppio(t, j);
+        if (dop) { out.push("P" + A.length); A.push({ t: t.slice(j, j + dop.len), n: dop.v.cat + " " + dop.v.n, cat: dop.v.cat }); j += dop.len; continue; }
+        for (k = 0; k < cc.length; k++) if (!p || cc[k].len > p.len || (cc[k].len === p.len && p.v.soloIng && !cc[k].v.soloIng)) p = cc[k];
+        if (p && (p.len > 1 || NUM[t[j]] == null)) {
+          var ing = cc.some(function (x) { return x.len === p.len && (x.v.ing || x.v.soloIng); }), let1 = p.v.soloIng ? "I" : p.v.cat === "menu" ? "M" : p.v.cat === "bevanda" ? "B" : ing ? "Q" : "P";
+          out.push(let1 + A.length); A.push({ t: t.slice(j, j + p.len), n: p.v.soloIng ? (p.v.pizza || p.v.n) : p.v.n, cat: p.v.cat }); j += p.len; continue;
+        }
+        if (NUM[t[j]] != null && NUM[t[j]] >= 1 && NUM[t[j]] <= 30) { out.push("N" + A.length); A.push({ t: [t[j]], num: NUM[t[j]] }); j++; continue; }
+        out.push(t[j]); j++;
+      }
+      s = " | " + out.join(" ") + " | ";
+    }
+    function leggi() { var out = []; s.split(" ").forEach(function (w) { if (!w) return; var m = /^[NPQBMI](\d+)$/.exec(w); if (m) out = out.concat(A[+m[1]].t); else out.push(w); }); return out; }
+    function che(c) { return A[+c.slice(1)]; }
+    function num(c) { return c ? che(c).num : 1; }
+    // la stessa cosa detta prima del punto «fin»
+    function gia(c, fin) { var x = che(c), ge = IN_GENERALE[x.t.join(" ")], pr = s.slice(0, fin).match(/[PQB]\d+/g) || []; return pr.some(function (y) { y = che(y); return y.n === x.n || (ge && (typeof ge === "string" ? y.cat === ge : ge.indexOf(y.n) >= 0)); }); }
+    function regola(re, fai) { s = s.replace(re, function () { var a = arguments, p = a[a.length - 2], r = fai.apply(null, [a[0]].concat(Array.prototype.slice.call(a, 1, -2)).concat([p])); return r == null ? a[0] : r; }); }
+    var della = function (art) { return /^(le|i|gli)$/.test(art) ? "delle" : "della"; };
+    scrivi(tok0);
+
+    // ---- pezzo per pezzo, fra una pausa e l'altra ----
+    var pz = s.trim().split("|").map(function (x) { return x.trim(); }).filter(Boolean), out = [], k;
+    function parole(x) { return (x || "").split(" ").map(function (w) { var m = /^[NPQBMI](\d+)$/.exec(w); return m ? A[+m[1]].t.join(" ") : w; }).join(" "); }
+    function conta(x, re) { return ((x || "").match(re) || []).length; }
+    function ultimo(re, metti) { for (var q = out.length - 1; q >= 0; q--) if (re.test(out[q])) { out[q] = out[q].replace(re, metti); return true; } return false; }
+    for (k = 0; k < pz.length; k++) {
+      var x = pz[k], y = pz[k + 1], z = pz[k + 2], px = parole(x), py = parole(y), roba = conta(x, /[PQBM]\d+/g), numeri = conta(x, /N\d+/g), prec = out.join(" ");
+      // gli orari del locale, e gli impegni di chi chiama: non cambiano l'ora di ritiro
+      if (!roba && /(^| )(chiudete|chiudi|chiude|chiudiamo|aprite|apre|apriamo|aperti|aperto|aperte)( |$)/.test(px)) { if (/(^| )(che ora|quando)( |$)/.test(px) && y && !conta(y, /[PQBM]\d+/g) && /N\d+/.test(y)) k++; continue; }
+      if (!roba && /^(e )?se (faccio|facciamo|sono|siamo|arrivo) (in )?(tardi|ritardo)/.test(px)) continue;
+      if (!roba && /^(poi|perche|che|siccome|tanto) .*(all|alle|le) .*\b(ho|abbiamo|devo|dobbiamo|comincia|inizia|parte)\b/.test(px)) continue;
+      // «che birre avete? | moretti, ichnusa e bud», «cosa c'è dentro? | cotto, carciofi e funghi», «da bere coca, birra, acqua?»: un elenco, nessuno ordina
+      if (y && !conta(y, /N\d+/g) && !/(^| )(senza|con|nome|vorrei|per|me)( |$)/.test(py) && conta(y, /[PQB]\d+/g) >= (/^(noi )?(abbiamo|ci sono|c' e|ho)( |$)/.test(py) ? 1 : 2) && /(^| )(che|quali|quale) .*(avete|hai|ha|ci sono|c' e|fate|tenete)( |$)/.test(px)) { out.push(x); k++; continue; }
+      if (y && !conta(y, /[NPBM]\d+/g) && conta(y, /[QI]\d+/g) >= 2 && !/(^| )(senza|con|pizza|piadina|panino|nome|vorrei|per|me)( |$)/.test(py) && /(^| )(cosa c' e|cosa ha|com' e fatt[ao]|cosa ci (?:metti|mettete|va))( (dentro|sopra))?$/.test(px)) { out.push(x); k++; continue; }
+      // «la margherita sei, la diavola otto»: i prezzi · «la gustosa ha i friarielli», «la boscaiola è bianca con…», «la diavola è piccante»: com'è fatta
+      if (forma("^(?:<A> )?<P> <N>(?: e (?:<N>|mezza))?(?: euro)?(?: e)?(?: (?:<A> )?<P> <N>(?: e (?:<N>|mezza))?(?: euro)?(?: e)?)+$").test(x) && forma("^<A> ").test(x)) continue;
+      if (/(^| )che differenza( |$)/.test(px)) continue;
+      var fate9 = forma("^(?:(?:ma|e|poi|scusa|scusi) )*(?:<A> )(<P>|<CAT>) (?:la|lo|le|li) (?:fate|avete|fanno|potete|puoi)(?: .*)?$").exec(x); if (!numeri && fate9 && !new RegExp("(^| )" + parole(fate9[1]) + "( |$)").test(parole(prec))) { if (/^(si|no|certo)( |$)/.test(py) && !conta(y, /[PQBN]\d+/g)) k++; continue; }
+      if (!numeri && forma("^(?:(?:ma|e|no|si|allora|guardi|guarda|beh) )*<A> <P> (?:ha|hanno|contiene|sarebbe) ").test(x)) { if (/^(si|no|certo)( |$)/.test(py) && !conta(y, /[PB]\d+/g) && !conta(y, /N\d+/g)) k++; continue; }
+      if (!numeri && forma("^(?:(?:ma|e|no|si|allora|guardi|guarda|beh) )*<A> <P> (?:e|sono) ").test(x) && /^\S.* (?:e|sono) (?:(?:molto|tanto|un po'|abbastanza|piu|proprio|sempre) )?(?:bianc|ross[ae]|piccant|buon|quella con|fatt[ae] con|senza|con)/.test(px.replace(/^(?:(?:ma|e|no|si|allora|guardi|guarda|beh) )*/, "")) && !/^\S+ \S+ e con /.test(px)) { if (/^(un po'|si|no|molto|abbastanza|poco)$/.test(py)) k++; continue; }
+      // «moretti o ichnusa?», «dodi, classic o chicken?»: è lei che chiede quale
+      if (!numeri && roba >= 2 && prec && !/(^| )(cotto|crudo)( |$)/.test(px) && forma("^(?:(?:allora|ma|e|<A>|vuole|vuoi) )*<P>(?: (?:(?:<A>|e) )*<P>)* o (?:<A> )?<P>$").test(x)) continue;
+      // «la cipolla va bene?»
+      if (forma("^(?:<A> )?(?:Q\\d+|I\\d+) (?:va bene|la tengo|la lascio|le lascio|li lascio|ok)$").test(x) && prec) { if (/^no( grazie)?$/.test(py)) { out.push("senza " + /[QI]\d+/.exec(x)[0]); k++; } else if (/^(si|ok|certo|va bene)( grazie| certo)?$/.test(py)) k++; continue; }
+      // «una prosciutto | cotto? | sì», «… | cotto? | no crudo»
+      if (/^(?:con il |col |al |il )?(cotto|crudo)$/.test(px) && /prosciutto$/.test(parole(out[out.length - 1] || ""))) {
+        var quale0 = /(cotto|crudo)$/.exec(px)[1], no0 = /^no (?:con il |il |al )?(cotto|crudo)( grazie)?$/.exec(py); if (no0) quale0 = no0[1];
+        out[out.length - 1] = parole(out[out.length - 1]).replace(/prosciutto$/, quale0); scriviIn(out.length - 1); if (no0 || /^(si|ok|certo|va bene)( grazie)?$/.test(py)) k++; continue;
+      }
+      var bibite = (px.match(/(^| )(coca|birra|birre|acqua|fanta|sprite|the|te|vino)(?= |$)/g) || []).length; if (bibite > roba) roba = bibite;
+      if (!numeri && roba >= 2 && /^(da bere|vuole|vuoi|volete|abbiamo|noi abbiamo|c' e|ci sono)( |$)/.test(px) && prec && (roba >= 3 || RIFIUTA.test(py) || conta(y, /N\d+/g))) { if (RIFIUTA.test(py)) k++; continue; }
+      // «è bianca | sì va bene»: dice com'è la pizza
+      if (/^(e|sono) (tutt[ae] )?(bianc[ah]e?|ross[ae])$/.test(px) && /^(si|ok|va bene|certo|perfetto|bene)( |$)/.test(py) && /[PQ]\d+$/.test(out[out.length - 1] || "")) continue;
+      // «la cipolla la vuole? | no»
+      if (/^(?:(?:ma|e|con) )?(?:la|il|le|i|gli|l') [QI]\d+ (?:la|lo|le|li) (?:vuole|vuoi|volete|metto|mettiamo|lascio|lasciamo|tengo)$/.test(x)) { var ci = /[QI]\d+/.exec(x)[0]; if (RIFIUTA.test(py)) { out.push("senza " + ci); k++; } else if (/^(si|ok|certo|va bene)( grazie| certo)?$/.test(py)) k++; continue; }
+      var coda9 = /^(.*[PQBN]\d+) (?:la|il|le|i|gli|l') ([QI]\d+) (?:la|lo|le|li) (?:vuole|vuoi|volete|metto|mettiamo|lascio)$/.exec(x);
+      if (coda9) { out.push(coda9[1]); if (/^no( grazie)?$/.test(py)) { out.push("senza " + coda9[2]); k++; } else if (/^(si|ok|certo|va bene)( grazie| certo)?$/.test(py)) k++; else if (y && /^no senza/.test(py)) pz[k + 1] = y.replace(/^no /, ""); continue; }
+      // «vuole una coca? | no grazie», «con le patatine? | no solo quello», «ti metto due coche? | no una fanta»
+      if (y && prec && (roba || /[I]\d+/.test(x)) && ((OFFRE.test(" " + px + " ") && !/(^| )(io|lui|lei|mio|mia|marito|moglie|figlio|figlia|fratello|sorella|bambin[oai]|lo voglio|la voglio)( |$)/.test(px)) || (!numeri && /^(con|anche|pure|e anche) /.test(x)))) {
+        if (RIFIUTA.test(py) || /^no senza$/.test(py)) { k++; continue; }
+        if (/^no (?:N\d+ |solo )/.test(y) && !/^no N\d+ (?:$|grazie|per)/.test(y) && conta(y, /[PQB]\d+/g)) { pz[k + 1] = y.replace(/^no /, ""); continue; }
+        var qn = /^(?:si|ok|certo|si si) (N\d+)(?: grazie| ok)?$/.exec(y), ult = /(?:N\d+ |(?:la|le|il|i|gli|l'|delle|dei) )?([PQB]\d+)$/.exec(x);
+        if (qn && ult) { out.push(x.slice(0, ult.index) + qn[1] + " " + ult[1]); k++; continue; }
+        if (ult && /^(?:si|ok|certo|si si) N\d+ [PQB]\d+/.test(y)) { var due1 = /^\S+(?: si)? N\d+ ([PQB]\d+)/.exec(y); if (due1 && che(due1[1]).t.join(" ").split(" ")[0] === che(ult[1]).t.join(" ").split(" ")[0]) continue; }
+      }
+      // «una margherita | mozzarella di bufala? | no normale»
+      if (y && prec && !numeri && /[PQI]\d+/.test(x) && x.split(" ").length <= 4 && /^no (normale|normali|classica)( grazie)?$/.test(py)) { k++; continue; }
+      // «una coca | no anzi niente», «no lascia stare»
+      if (y && /^(?:e |poi |anche )*N\d+ [PQB]\d+$/.test(x) && /^(?:no )?(?:anzi )?(?:niente|no|lascia stare|lascia perdere|lasciamo stare|lasciamo perdere)(?: (?:niente|grazie|va bene|basta cosi|cosi|basta|scus[ai]))*$/.test(py) && /anzi|niente|lasc/.test(py) && prec) { k++; continue; }
+      // «normali o zero? | normali», «lattina o bottiglia?», «cotto o crudo?», «alta o normale?»
+      var sc = /^(?:(?:la|le|li|lo|il|i|al|alla|in|da|a|con|di|vuole|vuoi|volete|la vuole|le vuole|le vuoi|la vuoi|la fai|la faccio) )*([a-z]+|[NPQIB]\d+)(?: [a-z']+)? o (?:(?:la|le|li|lo|il|i|al|alla|in|da|a|con|di) )*([a-z]+|[NPQIB]\d+)$/.exec(x), g1, g2;
+      if (sc && prec) {
+        g1 = parole(sc[1]).split(" ").pop(); g2 = parole(sc[2]).split(" ").pop(); var gr = SCELTE[g1], g3 = SCELTE[g2]; if (gr === "impasto" && g3 === "tipo" && g2 !== "zero" || gr === "tipo" && g3 === "impasto") gr = g3 = "impasto";
+        if (gr && gr === g3 && g1 !== g2) {
+          var ris = py.replace(/^(?:(?:si|ok|allora|no|ah|eh|la|le|il|in|al|con|alla|da|a|tutt[ei]|tutta) )+/, "").replace(/( grazie| ok| per favore| va bene)+$/, ""), quale = SCELTE[ris.split(" ")[0]] ? ris.split(" ")[0] : "", misto = y && conta(y, /N\d+/g) >= 1;
+          if (gr === "salume" && /prosciutto/.test(parole(prec))) {
+            if (misto) { ultimo(/(?:N\d+ )?(?:al |con il |con |col )?([QIP]\d+)(?=$| )(?!.*[QIP]\d+)/, y); k++; continue; }
+            if (quale) { for (var q9 = out.length - 1; q9 >= 0; q9--) if (/prosciutto/.test(parole(out[q9]))) { out[q9] = parole(out[q9]).replace(/prosciutto(?: cotto| crudo)?(?!.*prosciutto)/, quale); scriviIn(q9); break; } k++; continue; }
+            continue;
+          }
+          if (gr === "tipo") { if (misto) { pz[k + 1] = parole(y).replace(/(?:e )?(?:un'|una|un|due|tre|quattro|cinque|sei) normal[ei]/, "").replace(/^ *e /, "").trim(); if (!pz[k + 1]) k++; else { scriviPz(k + 1); } } else if (/^normal/.test(quale)) k++; continue; }
+          if (gr === "formato") { if (/^(bottigli|grand)/.test(quale)) { for (var q8 = out.length - 1; q8 >= 0; q8--) if (/coc[ah]/.test(parole(out[q8]))) { out[q8] = parole(out[q8]).replace(/(coca cola|coca|coche)(?!.*coc[ah])/, "$1 in bottiglia"); scriviIn(q8); break; } k++; } else if (quale) k++; continue; }
+          if (gr === "impasto") { if (/^normal/.test(quale)) k++; continue; }
+          if (gr === "quattro") { if (quale) { for (var q7 = out.length - 1; q7 >= 0; q7--) if (/quattro (stagioni|formaggi)/.test(parole(out[q7]))) { out[q7] = parole(out[q7]).replace(/quattro (stagioni|formaggi)(?!.*quattro (stagioni|formaggi))/, "quattro " + quale); scriviIn(q7); break; } k++; } continue; }
+          if (gr === "dove" && /^(dentro|sopra)/.test(quale)) { k++; continue; }
+          if (gr === "dove") continue;
+        }
+      }
+      out.push(x);
+    }
+    function ricodifica(t) { var base = A, s0 = s; scrivi(t.split(" ").filter(Boolean)); var r = s.replace(/^ \| | \| $/g, "").replace(/\b([NPQBMI])(\d+)\b/g, function (m, a, b) { return a + (base.length + +b); }); A = base.concat(A); s = s0; return r; }
+    function scriviIn(q) { out[q] = ricodifica(out[q]); }
+    function scriviPz(q) { pz[q] = ricodifica(pz[q]); }
+    s = " | " + out.join(" | ") + " | ";
+
+    // ---- le frasi intere ----
+    // «volevo dire tre», «cioè tre margherite», «non due ma tre», «è il contrario: tre margherite e due diavole» → «anzi…»
+    regola(F.nonSono, function (m, p, n, o) { return gia(p, o) ? " anzi " + n + " " + p : null; });
+    regola(F.nonDue, function () { return " anzi "; });
+    regola(F.corregge, function (m, o) {
+      var dopo = /^ N\d+ ([PQB]\d+)/.exec(s.slice(o + m.length)), c = dopo && dopo[1];
+      if (c && !gia(c, o)) return /cioe|detto|erano|dicev/.test(m) ? (/\|/.test(m) ? " |" : "") : null;
+      return " anzi";
+    });
+    regola(F.anziPausa, function (m, o) {
+      if (!/\||aspett|guard|sent|si|ok|cosa/.test(m)) return null;
+      var pezzo = s.slice(0, o).split("|"); if (/^ no \|/.test(m) && !/[PQB]\d+/.test(pezzo[pezzo.length - 2] || "") && !(/N\d+/.test(pezzo[pezzo.length - 2] || "") && !/^ (?:<FAI> )?N\d+ [PQB]/.test(s.slice(o + m.length)))) return null;      // «tagliata? | no | due margherite»: il «no» risponde
+      var c = forma("^ (?:<FAI> )?<N> (?:<CAT> )?(<P>)").exec(s.slice(o + m.length));
+      if (c ? !gia(c[1], o) : !forma("^ (?:<FAI> )?<N> (?:\\||e|per|grazie|scus[ai]|sol[aeio]|va|dai|ok|si) ").test(s.slice(o + m.length))) return null;
+      return " anzi";
+    });
+    regola(F.invece, function (m, p, n, o) { return gia(p, o) ? " anzi " + n + " " + p : null; });
+    regola(F.anziDi, function (m, n, p, o) { return gia(p, o) ? " anzi " + n + " " + p : null; });
+    // «togline una di coca», «una in meno di margherita», «tolgo una diavola», «la diavola non serve», «non voglio più la diavola», «niente coca»
+    regola(F.togliTutto, function () { return " togli tutto"; });
+    regola(F.togliamola, function (m, p) { return " togli " + p; });
+    regola(F.allora, function (m) { var o = arguments[arguments.length - 1]; return (m.match(/[PQB]\d+/g) || []).every(function (c) { return gia(c, o); }) ? "" : null; });      // «allora crudo e bufala»: rilegge
+    regola(F.togliDi, function (m, n, p) { return " togli " + n + " " + p; });
+    regola(F.inMeno, function (m, n, p) { return " togli " + n + " " + p; });
+    regola(F.togliPausa, function (m, t) { return " " + t + " "; });
+    regola(F.pausaVia, function (m, c) { return " | " + c + " "; });
+    regola(F.togli, function (m, p, o) { return /^[PB]/.test(p) && !gia(p, o) ? null : " togli"; });
+    regola(F.nonLa, function (m, art, p, piu, o) { return " " + art + " " + p + " non la voglio" + (piu || (/^[PB]/.test(p) && gia(p, o)) ? " piu" : ""); });
+    regola(F.nonVoglio, function (m, piu, p, o) { return gia(p, o) && (piu || /^[PB]/.test(p)) ? " la " + p + " non la voglio piu" : null; });
+    regola(F.niente, function (m, piu, p, o) {
+      if (/^Q/.test(p)) { if (che(p).t.join(" ") !== "patatine" || !/(^| )(patatine fritte|patate fritte|con patatine|con le patatine)( |$)/.test(parole(s.slice(0, o)))) return null;
+        var ultP = (s.slice(0, o).match(/[PQB]\d+/g) || []).pop(); if (!ultP || !/^(burger|fritto|bevanda)$/.test(che(ultP).cat)) return null; return " | le patatine non la voglio piu"; }
+      return gia(p, o) ? " | la " + p + " non la voglio piu" : null; });
+    // «una coca la cambio con una fanta», «mi cambi la diavola con una napoli», «una margherita falla marinara» → «al posto della diavola una napoli»
+    function scambia(m, prima, p1, n2, p2, o) {
+      if (!gia(p1, o) || /^(BIANCA|ROSSA)$/.test(che(p2).n) || che(p1).n === che(p2).n || (/^Q/.test(p1) && /^Q/.test(p2) && !n2)) return null;
+      return " al posto " + prima + " " + p1 + " " + (n2 || (/\bN\d+$/.test(prima) ? prima.split(" ").pop() : "una")) + " " + p2;
+    }
+    regola(F.unaCambia, function (m, n1, p1, n2, p2, o) { return scambia(m, "di " + n1, p1, n2, p2, o); });
+    regola(F.unaFalla, function (m, n1, p1, n2, p2, o) { return scambia(m, "di " + n1, p1, n2, p2, o); });
+    regola(F.laAnzi, function (m, art, p1, n2, p2, o) { return scambia(m, della(art), p1, n2, p2, o); });
+    regola(F.laCambia, function (m, art, p1, n2, p2, o) { return scambia(m, della(art), p1, n2, p2, o); });
+    regola(F.laFalla, function (m, art, p1, n2, p2, o) { return scambia(m, della(art), p1, n2, p2, o); });
+    regola(F.cambiaLa, function (m, art, p1, n2, p2, o) { return scambia(m, /^N/.test(art) ? "di " + art : della(art), p1, n2, p2, o); });
+    regola(F.inveceChe, function (m, art, p1, o) { return gia(p1, o) ? " al posto " + della(art) + " " + p1 : null; });
+    regola(F.postoPausa, function (m, np, d, p) { return " " + np + " al posto " + d + " " + p; });
+    // «quante? | tre»
+    regola(F.quanteDi, function (m, p, n, o) { return gia(p, o) ? " | anzi " + n + " " + p : null; });
+    regola(F.quanteP, function (m, p, o) { return gia(p, o) ? "" : null; });
+    regola(F.quante, function (m, p, n) { return " " + n + " " + p; });
+    regola(F.manca, function (m, n, p) { return num(n) === 1 ? " un' altra " + p : " altre " + n + " " + p; });
+    // «non ho la coca», «la coca non c'è», «ho finito la bufala» → «la coca e finita»
+    regola(F.finitaA, function (m, p, o) { return " la " + p + " e finita"; });
+    regola(F.finitaB, function (m, p, o) { return " la " + p + " e finita"; });
+    // «prima delle otto non riesco» → «per le otto»
+    regola(F.prima, function (m, h) { return " per le " + h.trim(); });
+    s = s.replace(/ c' e anche (?=N\d+ [PQB]\d+ )/g, " anche ");
+    regola(F.zeroLa, function (m, a, p) { return " " + a + " " + p + " zero"; });
+    s = s.replace(/(?: \|)+(?= )/g, " |");
+    return leggi().join(" ").replace(/^(?:\| )+/, "").replace(/(?: \|)+$/, function (m) { return tok0[tok0.length - 1] === "|" ? " |" : ""; }).split(" ").filter(Boolean);
+  }
+
+  // «piadina crudo», «panino salsiccia», «insalatona primavera»: la categoria e il nome insieme
+  var CAT_DOPPIA = { piadina: "piadina", piadine: "piadina", panino: "panino", panini: "panino", insalatona: "insalatona", insalatone: "insalatona" };
+  function nomeDoppio(tok, j) {
+    var cat = CAT_DOPPIA[tok[j]]; if (!cat) return null;
+    var k = j + 1; if (/^(al|alla|con|col|di)$/.test(tok[k] || "")) k++; if (/^(il|la|lo|l')$/.test(tok[k] || "") && k === j + 2) k++;
+    var c = trova(tok, k).filter(function (x) { return x.v && x.v.cat === cat && !x.v.soloIng; })[0];
+    return c ? { v: c.v, len: k - j + c.len } : null;
+  }
+
   // ---------- righe ----------
   function clona(r) {
     return { qta: r.qta, qtaDetta: r.qtaDetta, n: r.n, cat: r.cat, reparto: r.reparto, mod: r.mod.slice(), note: r.note.slice(),
       gusti: r.gusti ? r.gusti.map(function (g) { return { n: g.n, mod: g.mod.slice(), ing: g.ing }; }) : null, dubbio: r.dubbio,
-      dubbi: r.dubbi ? r.dubbi.slice() : null, ing: r.ing, aperto: false };
+      dubbi: r.dubbi ? r.dubbi.slice() : null, ing: r.ing, aperto: false, inPiu: r.inPiu };
   }
 
   function capisci(testo, opz) {
@@ -380,6 +689,13 @@
     tok = tok.filter(function (w, k) { return !(UNO[w] && UNO[tok[k + 1]]); });
     // «venti cotta»: è «ben cotta» sentito male
     tok = tok.map(function (w, k) { return w === "venti" && /^cott[aeio]$/.test(tok[k + 1] || "") ? "ben" : w; });
+    if (!opz.tok && !opz.grezzo) tok = raddrizza(tok);
+    // quante volte un pezzo è ridetto uguale subito dopo («due margherite | due margherite | una diavola | una diavola»): da due in su è la ragazza che ripete ogni cosa
+    var ripete = opz.ripete || 0;
+    if (!opz.tok && !opz.grezzo) {
+      var pezzi9 = tok.join(" ").split("|").map(function (x) { return x.trim().replace(/^(?:(?:e|ed|poi|ok|si|va bene|perfetto|allora|vorrei|volevo|mi fai|mi dai|prendo) )+/, "").replace(/(?: (?:ok|si|grazie|va bene|perfetto))+$/, ""); });
+      pezzi9.forEach(function (x, k) { if (k && x && x === pezzi9[k - 1] && x.split(" ").length > 1) ripete++; });
+    }
     var S = { righe: [], cur: null, qta: null, cat: null, modo: null, extra: "", dopoE: false, attaccato: false, anzi: false,
       ultimaMod: null, ora: null, oraTesto: null, nome: null, nomeChiesto: false, oraChiesta: false, avvisi: [], nonCapito: [], tutte: false,
       allergie: [], catPref: null, fuoco: null, riferita: false, nuovoGusto: false, menuQta: null,
@@ -392,6 +708,7 @@
       // daGuardare = righe nate da quando si è guardato l'ultima volta · tagli = le parole da togliere prima di rifare il giro
       seg: 0, oraDa: null, oraFine: null, ripasso: null, scelta: null, correggo: null, segni: [], dubbioPoi: null, quindici: null, nate: [], eventi: {}, natoA: {}, qtaDa: null, catDa: null, appenaNata: null, daGuardare: [], tagli: [] };
 
+    S.ripeteTutto = ripete >= 2;
     function avviso(t) { if (S.avvisi.indexOf(t) < 0) S.avvisi.push(t); }
     function nonCapito(w) {
       var u = S.nonCapito;
@@ -429,16 +746,22 @@
         if (prec && prec.cat === "burger") { r.per = prec; if (S.qta == null) r.qta = prec.qta; }
         S.menuQta = r.qta;
       } else if (!delMenu) S.menuQta = null;
+      // «due dodi burger con le patatine fritte»: una porzione per burger, come con «patatine»
+      if (dati.cat === "fritto" && S.qta == null && /(^| )con( le)?$/.test(tok.slice(Math.max(0, i - 2), i).join(" ")) && prec && prec.cat === "burger" && prec.qta > 1 && !S.menuQta) r.qta = prec.qta;
+      // «due dodi burger con patatine e coca cola»: anche la bibita è una per burger
+      if (dati.cat === "bevanda" && S.qta == null && tok[i - 1] === "e" && prec && prec.cat === "fritto" && !prec.qtaDetta && prec.qta > 1 && !S.menuQta) {
+        var suo = S.righe[S.righe.indexOf(prec) - 1]; if (suo && suo.cat === "burger" && suo.qta === prec.qta) r.qta = prec.qta;
+      }
       if (S.anzi && S.cur) { S.cur.dubbio = S.cur.dubbio || "detto «" + (S.anzi === true ? "anzi" : S.anzi) + "»: forse va tolta"; }
       S.anzi = false;
       var da = dati.da != null ? dati.da : i;
       if (S.qta != null && S.qtaDa != null && S.qtaDa < da) da = S.qtaDa;
       if (S.catDa != null && S.catDa < da) da = S.catDa;
-      r.da = da; r.dopo = dati.dopo != null ? dati.dopo : null; r.seg = S.seg; r.qta0 = r.qta; r.qtaDetta0 = r.qtaDetta; r.agg = aggiuntaA(da, Math.min(i, tok.length));
+      r.da = da; r.dopo = dati.dopo != null ? dati.dopo : null; r.seg = S.seg; r.qta0 = r.qta; r.qtaDetta0 = r.qtaDetta; r.agg = aggiuntaA(da, Math.min(i, tok.length)); r.altra = inPiuA(da, Math.min(i, tok.length));
       S.nate.push(r); S.natoA[da] = true; S.daGuardare.push(r); S.appenaNata = r.dopo == null ? r : null;
       (opz.segni || []).forEach(function (g) { if (g.da !== da) return; if (g.n) { r.qta = r.qta0 = g.n; r.qtaDetta = r.qtaDetta0 = r.confermata = true; S.segni.push({ riga: r, n: g.n }); } else segna(r, g.t); });
       if (tok[da - 1] === "o" && prec && prec.dopo === da - 1 && !opz.grezzo) dubbio(r, "detto \u00abo\u00bb: vuole questa o l'altra?");
-      if (S.dubbioPoi && S.dubbioPoi.n === r.n && S.dubbioPoi.seg === S.seg) dubbio(r, S.dubbioPoi.t);
+      if (S.dubbioPoi && S.dubbioPoi.n === r.n && (!S.dubbioPoi.cat || S.dubbioPoi.cat === r.cat) && S.dubbioPoi.seg === S.seg) dubbio(r, S.dubbioPoi.t);
       S.dubbioPoi = null;
       if (S.quindici === da) { segna(r, "una, o quindici?"); S.quindici = null; }
       senzaAVuoto();
@@ -454,12 +777,45 @@
       }
       return r;
     }
+    // detta apposta come una in più: «un'altra margherita», «altre due», «aggiungi una diavola» («aggiungo» invece lo dice lei)
+    function inPiuA(da, fin) {
+      var q, passi = 0; for (q = da; q < fin; q++) if (ALTRA[tok[q]]) return true;
+      for (q = da - 1; q >= 0 && passi < 4 && tok[q] !== "|"; q--, passi++) {
+        if (ALTRA[tok[q]] || /^aggiung(i|imi|ici|a|e|iamo|ete|ere)$/.test(tok[q])) return true;
+        if (!RIEMPI[tok[q]] && !COLLA[tok[q]] && !AGGIUNGE[tok[q]]) return false;
+      }
+      return false;
+    }
+    // «due margherite ancora», «due coche in più»
+    function dopoInPiu(r) { var d = r.dopo == null ? -1 : r.dopo; return d >= 0 && (tok[d] === "ancora" || ((tok[d] === "in" || tok[d] === "di") && tok[d + 1] === "piu")); }
+    // per chi è la riga: «per mio marito una margherita», «una margherita per lui», «io una diavola». Se comincia con «allora» è lei che rilegge
+    function personaDi(r) {
+      if (r.da == null || opz.grezzo) return "";
+      var a = daPezzo(r.da), pri = tok.slice(a, r.da).join(" "), m = null, x, re = new RegExp(PERSONA.source, "g");
+      if (/(^| )(allora|quindi|dunque|ricapitol[a-z]*|ripeto|riepilogo)( |$)/.test(pri)) return "";
+      while ((x = re.exec(pri))) m = x[1];
+      if (m) return m.replace(/^(per|a) /, "");
+      if (r.dopo == null) return "";
+      x = PERSONA.exec(tok.slice(r.dopo, finoPezzo(r.dopo)).join(" ")); return x && /^(per|a|il|la|i|le|mi|su|tu)/.test(x[1]) && x[1] !== "io" ? x[1].replace(/^(per|a) /, "") : "";
+    }
+    // un'altra persona che non aveva ancora ordinato
+    function altraPersona(r) {
+      var p9 = personaDi(r); if (!p9) return false;
+      return !S.nate.some(function (x) { return x !== r && x.da < r.da && x.seg !== r.seg && personaDi(x) === p9; });
+    }
+    // «mettimi due margherite», «vorrei una coca», «mi fai due margherite»: è lui che ordina, non lei che ripete
+    function chiedeLui(r) {
+      for (var q = r.da - 1, passi = 0; q >= 0 && tok[q] !== "|" && passi < 4; q--, passi++) if (CHIEDE_LUI[tok[q]] || (tok[q] === "mi" && /^(fai|fa|dai|da|metti|mette|prepari|porti)$/.test(tok[q + 1] || ""))) return true;
+      return false;
+    }
+    function fuori(r) { return !!r.altra || dopoInPiu(r) || altraPersona(r); }
     // la riga che comincia in «da» è detta come un'aggiunta? («e una margherita», «poi una diavola», «un'altra margherita»)
     function aggiuntaA(da, fin) {
       for (var q = da; q < fin; q++) if (ALTRA[tok[q]]) return true;
       var j = da - 1, passi = 0, pausa = false;
-      while (j >= 0 && passi < 4 && !AGGIUNGE[tok[j]] && !ALTRA[tok[j]] && ((tok[j] === "|" && !pausa) || (RIEMPI[tok[j]] && !CONFERMA[tok[j]]))) { if (tok[j] === "|") pausa = true; j--; passi++; }
-      return j >= 0 && (!!AGGIUNGE[tok[j]] || !!ALTRA[tok[j]]);
+      var primaOra = S.oraFine != null && S.oraFine <= da ? S.oraFine : 0;                                     // «le otto e un quarto | tre margherite»: quella «e» è dell'ora
+      while (j >= primaOra && passi < 4 && !AGGIUNGE[tok[j]] && !ALTRA[tok[j]] && ((tok[j] === "|" && !pausa) || (RIEMPI[tok[j]] && !CONFERMA[tok[j]]))) { if (tok[j] === "|") pausa = true; j--; passi++; }
+      return j >= primaOra && (!!AGGIUNGE[tok[j]] || !!ALTRA[tok[j]]);
     }
     // «un'acqua | naturale o frizzante? | frizzante», «due acque, una naturale e una frizzante», «un'acqua naturale e una frizzante», «un tè | alla pesca», «una coca | zero»
     var TIPI = { naturale: "ACQUA NATURALE", naturali: "ACQUA NATURALE", liscia: "ACQUA NATURALE", lisce: "ACQUA NATURALE", frizzante: "ACQUA FRIZZANTE", frizzanti: "ACQUA FRIZZANTE",
@@ -506,16 +862,19 @@
     // «due birre | quale? | moretti»: la marca detta dopo, da sola, dice quali erano. «due birre | una bud e una moretti» pure
     function birreDette() {
       for (var k = 0; k < S.righe.length; k++) {
-        var g = S.righe[k], dopo = S.righe.slice(k + 1).filter(function (r) { return L.MENU_REGOLE.birre.indexOf(r.n) >= 0 && !r.agg && !r.altra; }), tolte = 0, q;
+        var g = S.righe[k], dopo = S.righe.slice(k + 1).filter(function (r) { return L.MENU_REGOLE.birre.indexOf(r.n) >= 0 && !r.altra; }), tolte = 0, q;
+        while (dopo.length && dopo[0].agg) dopo.shift();                                                       // «… e una ichnusa»: sta con la moretti detta subito prima
+        dopo = dopo.filter(function (r) { return !r.agg || r.seg === dopo[0].seg; });
         if (g.n !== "BIRRA" || !dopo.length) continue;
         if (!dopo[0].qtaDetta) { dopo[0].qta = g.qta; dopo[0].qtaDetta = g.qtaDetta; S.righe.splice(k, 1); k--; continue; }
         if (g.seg === dopo[0].seg) continue;                                                                   // «due birre e tre bud» nella stessa frase: sono altre
         for (q = 0; q < dopo.length && tolte + dopo[q].qta <= g.qta; q++) tolte += dopo[q].qta;
-        if (tolte >= g.qta) { S.righe.splice(k, 1); k--; } else g.qta -= tolte;
+        if (tolte >= g.qta || (dopo.length === 1 && dopo[0].corretta)) { S.righe.splice(k, 1); k--; } else g.qta -= tolte;
       }
     }
     // che cosa comincia in j: un prodotto del menu, un ingrediente o una categoria. { len, v } oppure null
     function menuA(j) {
+      var dop9 = nomeDoppio(tok, j); if (dop9) return dop9;
       var c = trova(tok, j).filter(function (x) { return x.v; }), p = scegli(c, function (x) { return !x.soloIng; }) || scegli(c, function () { return true; });
       if (p) return { len: p.len, v: p.v };
       if (tok[j] === "mezzo" && tok[j + 1] === "metro") return { len: 2, v: null };
@@ -819,9 +1178,15 @@
       if ((tok[j] === "bue" || tok[j] === "cui") && (RIPENSA[tok[j - 1]] || FAMMENE[tok[j - 1]] || tok[j - 1] === "di" && tok[j] === "bue")) return { n: 2, len: 1 };
       return NUM[tok[j]] != null && NUM[tok[j]] >= 1 && NUM[tok[j]] <= 30 ? { n: NUM[tok[j]], len: 1 } : null;
     }
+    // l'inizio e la fine del pezzo, fra due pause, in cui sta la parola j
+    function daPezzo(j) { while (j > 0 && tok[j - 1] !== "|") j--; return j; }
+    function finoPezzo(j) { while (j < tok.length && tok[j] !== "|") j++; return j; }
     // il prodotto detto in «j»: le sue righe già in comanda (vuoto se non c'è ancora), e se il nome è anche un ingrediente
     function dettoA(j) {
       var cc = trova(tok, j), k5, v5, n5, bb, primo = null;
+      // «le piadine crudo», «un panino con la salsiccia»: il nome è di due parole
+      var due5 = nomeDoppio(tok, j);
+      if (due5) return { righe: S.righe.filter(function (r) { return !r.gusti && r.n === due5.v.n && r.cat === due5.v.cat; }), len: due5.len, v: due5.v, n: due5.v.n, ing: false, doppio: true, plurale: /^(piadine|panini|insalatone)$/.test(tok[j]) };
       for (k5 = 0; k5 < cc.length && cc[k5].len === cc[0].len; k5++) {
         v5 = cc[k5].v; if (!v5 || v5.cat === "menu" || v5.cat === "mezzometro") continue;
         n5 = v5.soloIng ? (v5.pizza || "") : v5.n; if (!n5) continue;
@@ -834,10 +1199,17 @@
         bb = S.righe.filter(function (r) { return r.n === "BIRRA"; }); var marca = scegli(trova(tok, j + 1), function (x) { return x.cat === "bevanda" && L.MENU_REGOLE.birre.indexOf(x.n) >= 0; });
         if (marca && S.righe.some(function (r) { return r.n === marca.v.n; })) { bb = S.righe.filter(function (r) { return r.n === marca.v.n; }); return { righe: bb, len: 1 + marca.len, v: marca.v, n: marca.v.n, ing: false }; }
         if (bb.length) return { righe: bb, len: 1 + (marca ? marca.len : 0), v: null, n: "BIRRA", ing: false, marca: marca ? marca.v.n : "" };
-        if (!marca) { bb = S.righe.filter(function (r) { return L.MENU_REGOLE.birre.indexOf(r.n) >= 0; }); if (bb.length === 1) return { righe: bb, len: 1, v: null, n: bb[0].n, ing: false }; }
+        if (!marca) { bb = S.righe.filter(function (r) { return L.MENU_REGOLE.birre.indexOf(r.n) >= 0; }); if (bb.length === 1) return { righe: bb, len: 1, v: null, n: bb[0].n, ing: false, generico: true }; }
       }
       // «due birre… anzi tre birre bud»: quelle senza marca adesso ce l'hanno
       if (primo && !primo.righe.length && L.MENU_REGOLE.birre.indexOf(primo.n) >= 0 && /^birr[ae]$/.test(tok[j])) { bb = S.righe.filter(function (r) { return r.n === "BIRRA"; }); if (bb.length) return { righe: bb, len: primo.len, v: primo.v, n: "BIRRA", ing: false, marca: primo.n }; }
+      // «togli l'acqua», «la piadina no», «il burger no»: detto in generale, e di quelle in comanda ce n'è una riga sola
+      var ge = IN_GENERALE[tok[j]], ig = ge && S.cur ? ingA(j) : null;
+      if (ig && (tok[j] !== "patatine" || risolvi(ig.c, bersaglio()).dentro)) ge = null;                      // «al posto dell'hamburger»: è un ingrediente
+      if (ge && !(primo && primo.righe.length) && !(primo && primo.len > 1)) {
+        bb = S.righe.filter(function (r) { return typeof ge === "string" ? r.cat === ge || (ge === "panino" && r.cat === "burger") : ge.indexOf(r.n) >= 0; });
+        if (bb.length === 1) return { righe: bb, len: 1, v: null, n: bb[0].n, ing: false, generico: true };
+      }
       return primo;
     }
     // è un ingrediente della cosa di cui si sta parlando? («una tonno… togli il tonno»: è l'ingrediente, non la pizza)
@@ -846,19 +1218,27 @@
     function appenaDetta(j) {
       var r = S.cur, f, x; if (!r || S.righe.indexOf(r) < 0) return false;
       f = r.dopo == null ? j : r.dopo; if (S.ultimaMod && S.ultimaMod.fine && S.ultimaMod.fine > f) f = S.ultimaMod.fine;
+      if (r.corretta > f) f = r.corretta;                                                                    // «anzi tre | anzi quattro», «anzi tre | no due»
       for (x = f; x < j; x++) if (S.eventi[x] || !(tok[x] === "|" || RIEMPI[tok[x]] || COLLA[tok[x]]) || AGGIUNGE[tok[x]] || tok[x] === "senza" || tok[x] === "con") return false;
       return true;
     }
     // dopo il numero non arriva il nome di una cosa, un'ora, un prezzo: «anzi tre», «anzi tre e una coca», «anzi tre per le otto»
     function numeroSolo(j) {
       var a = tok[j]; if (a === undefined || a === "|") return true;
-      if (a === "e" || a === "poi") return eProdottoA(j + 1) || (NUM[tok[j + 1]] != null && (eProdottoA(j + 2) || CATEGORIA[tok[j + 2]] != null)) || tok[j + 1] === "un'";
-      return a === "per" || a === "grazie" || a === "va" || a === "si" || a === "ok" || a === "basta" || a === "a" || a === "in" || a === "invece" || a === "al" || a === "non" || a === "senza" || a === "con";
+      if (/^(sol[aeio]|soltanto|solamente)$/.test(a)) return numeroSolo(j + 1);                              // «anzi due sole», «no una sola»
+      if (a === "e" || a === "poi") return eProdottoA(j + 1) || (NUM[tok[j + 1]] != null && (eProdottoA(j + 2) || CATEGORIA[tok[j + 2]] != null)) || tok[j + 1] === "un'" || tok[j + 1] === "basta";
+      if (a === "per" || a === "a" || a === "in" || a === "al" || a === "non" || a === "senza" || a === "con") return true;
+      if (NUM[a] != null || CATEGORIA[a] != null || PREZZI[a] || COLLA[a] || ALTRA[a] || eProdottoA(j) || ingA(j) || cotturaA(j)) return false;
+      return !/^(minut[oi]|second[oi]|person[ea]|euro|mezz[oaie]|mezz'|quart[oi]|or[ae]|volt[ea]|pezz[oi]|ett[oi]|metr[oi]|spicchi|gust[oi]|part[ei]|tavol[oi]|giorn[oi]|piu|meno|uguale|uguali|normal[ei]|cui|qui|quell[aeio]|men[u\u00f9]|zero|naturale|naturali|frizzante|frizzanti|piccol[aeio]|grand[ei]|lattin[ae]|bottigli[ae])$/.test(a);
     }
-    function sistemate(r) { if (S.cur) S.cur.aperto = false; S.eventi[i] = true; fineRichiamo(); fineMenu(); chiudiContesto(); S.cur = r || (S.righe.length ? S.righe[S.righe.length - 1] : null); S.ultimaMod = null; S.qta = null; S.cat = null; S.anzi = false; S.resto = null; if (S.cur) { S.cur.aperto = false; S.attaccato = !!r; } }
+    function sistemate(r) { if (r) r.segC = S.seg; if (S.cur) S.cur.aperto = false; S.eventi[i] = true; fineRichiamo(); fineMenu(); chiudiContesto(); S.cur = r || (S.righe.length ? S.righe[S.righe.length - 1] : null); S.ultimaMod = null; S.qta = null; S.cat = null; S.anzi = false; S.resto = null; if (S.cur) { S.cur.aperto = false; S.attaccato = !!r; } }
     function quante(righe, n, marca) {
       if (marca) { righe[righe.length - 1].n = marca; righe[righe.length - 1].dubbio = ""; }
       var r = righe[righe.length - 1], altre = 0;
+      if (righe.length === 1 && r.dubbi && r.dubbi.some(function (x) { return x.indexOf("in tutto ") === 0; })) {
+        var vecchia = S.righe.filter(function (x) { return x !== r && x.n === r.n && x.cat === r.cat && !x.mod.length && !x.gusti; })[0];
+        if (vecchia) { S.righe.splice(S.righe.indexOf(r), 1); r.via = true; r = vecchia; }
+      }
       if (righe.length > 1) {
         var liscia = righe.filter(function (x) { return !x.mod.length && !x.note.length; })[0];
         righe.forEach(function (x) { if (x !== liscia) altre += x.qta; });
@@ -885,6 +1265,7 @@
         if (tok[j] === "con" || tok[j] === "col" || tok[j] === "senza") return null;
         var n9 = numeroA(j); if (n9 && eProdottoA(j + n9.len)) return { da: j, n: n9.n };
         if (eProdottoA(j)) return { da: j, n: 1 };
+        if (n9 && CATEGORIA[tok[j + n9.len]]) return { da: j, n: n9.n };
         if (!(tok[j] === "|" || RIEMPI[tok[j]] || COLLA[tok[j]] || FAMMENE[tok[j]] || METTI[tok[j]])) return null;
       }
       return null;
@@ -892,7 +1273,7 @@
     // «la margherita sei euro», «la margherita viene sei e cinquanta»: la ragazza dice il prezzo, nessuno ordina
     function prezzoDetto() {
       if (!RICHIAMA[tok[i]] || S.qta != null || S.cat) return 0;
-      var cc = trova(tok, i + 1), c6 = scegli(cc, function (x) { return !x.soloIng; }), j6, verbo = false, n6 = 0;
+      var cc = trova(tok, i + 1), c6 = nomeDoppio(tok, i + 1) || scegli(cc, function (x) { return !x.soloIng; }), j6, verbo = false, n6 = 0;
       if (!c6) return 0;
       // «la bufala è finita», «le bufale sono finite», «la bufala l'abbiamo finita»: se è in comanda si chiede, se no non si scrive
       for (j6 = i + 1 + c6.len; /^(e|e'|sono|l'|abbiamo|le|purtroppo|oggi)$/.test(tok[j6] || ""); j6++);
@@ -913,14 +1294,39 @@
       var w = tok[i], j, n, d, passi, k6, sospeso = S.qta != null || !!S.cat;                              // «una birra, anzi tre coca»: la birra è ancora da scrivere
       if (sospeso ? !(RIPENSA[w] && S.cat) : !S.righe.length) return 0;
       // «anzi tre margherite», «no scusa facciamo tre margherite», «anzi tre»
-      if (RIPENSA[w] || w === "facciamo" || w === "meglio") {
-        for (j = i + 1, passi = 0; passi < 5 && (RIPENSA[tok[j]] || FAMMENE[tok[j]]); passi++) j++;
+      // (anche «facciamone tre», «mettine tre», «me ne fai due»: il numero da solo vale per l'ultima cosa detta)
+      var fare = (FARNE[w] && tok[i - 1] !== "mi") || ((w === "me" || w === "ne") && (FARNE[tok[i + 1]] || (tok[i + 1] === "ne" && FARNE[tok[i + 2]])));
+      if (RIPENSA[w] || w === "facciamo" || w === "meglio" || (fare && !sospeso)) {
+        for (j = i + 1, passi = 0; passi < 5 && (RIPENSA[tok[j]] || FAMMENE[tok[j]] || (fare && tok[j] === "ne")); passi++) j++;
+        if (RIPENSA[w] && !sospeso && SOLO[tok[i + 1]] && S.righe.length > 1) {
+          var detti9 = [], z7, fp = finoPezzo(i), nn7;
+          for (z7 = i + 2; z7 < fp; ) { nn7 = numeroA(z7); var dd7 = dettoA(z7 + (nn7 ? nn7.len : 0)); if (dd7 && dd7.righe.length) { dd7.righe.forEach(function (r) { detti9.push(r); if (nn7 && dd7.righe.length === 1) { r.qta = r.qta0 = nn7.n; } }); z7 += (nn7 ? nn7.len : 0) + dd7.len; } else if (tok[z7] === "e" || COLLA[tok[z7]] || RIEMPI[tok[z7]]) z7++; else { detti9 = []; break; } }
+          if (detti9.length) { S.eventi[i] = true; S.righe.forEach(function (r) { if (detti9.indexOf(r) < 0) dubbio(r, "non la vuole più?"); }); sistemate(detti9[detti9.length - 1]); return fp - i; }
+        }
         n = numeroA(j);
+        // «una margherita con doppia mozzarella | anzi normale»
+        if (RIPENSA[w] && !sospeso && NORMALE[tok[j]] && (tok[j + 1] === undefined || /^(\||grazie|per|a|alle|e)$/.test(tok[j + 1])) && S.cur && S.righe.indexOf(S.cur) >= 0 && (S.cur.mod.length || S.cur.note.length) && appenaDetta(i)) {
+          S.cur.mod = []; S.cur.note = []; S.cur.dubbio = ""; S.cur.dubbi = null; sistemate(S.cur); return j + 1 - i;
+        }
+        if (RIPENSA[w] && !sospeso && S.cur && S.cur.gusti && S.cur.gusti.length && S.righe.indexOf(S.cur) >= 0) {
+          if (n && /^mezz[oi]$/.test(tok[j + n.len] || "") && /^metr[oi]$/.test(tok[j + n.len + 1] || "") && !eProdottoA(j + n.len + 2)) { quante([S.cur], n.n); return j + n.len + 2 - i; }
+          if (!n && scegli(trova(tok, j), function (x) { return !x.soloIng && x.cat === "pizza"; }) && tok[i - 1] === "|") { S.eventi[i] = true; S.cur.gusti = []; S.cur.aperto = true; S.nuovoGusto = true; S.ultimaMod = null; S.modo = null; S.extra = ""; S.attaccato = false; return j - i; }
+        }
+        // «tre margherite, una senza mozzarella | anzi due senza mozzarella»: quante delle tre
+        if (RIPENSA[w] && !sospeso && n && S.cur && S.cur.daUna && S.resto && S.righe.indexOf(S.resto) >= 0) {
+          var t6 = j + n.len; while (/^sol[aeio]$/.test(tok[t6] || "")) t6++;
+          if (modificaA(t6, true) && n.n <= S.cur.qta + S.resto.qta) {
+            var tot6 = S.cur.qta + S.resto.qta, qui6 = S.cur, altra6 = S.resto; S.eventi[i] = true; qui6.qta = qui6.qta0 = n.n;
+            if (tot6 > n.n) altra6.qta = altra6.qta0 = tot6 - n.n; else S.righe.splice(S.righe.indexOf(altra6), 1);
+            qui6.mod = []; qui6.note = []; S.ultimaMod = null; S.modo = null; S.extra = ""; S.dopoE = false; S.attaccato = true; return t6 - i;
+          }
+        }
+        var comeOra = tok.slice(i + 1, j).some(function (x) { return x === "le" || x === "alle"; }), pocheN = n && n.n <= 5 && !comeOra;
         // «per le otto | no scusa le nove»: si parlava dell'ora
         if (RIPENSA[w] && S.ora && S.oraFine != null && !sospeso && !tok.slice(S.oraFine, i).some(function (x) { return x !== "|" && !RIEMPI[x]; })) {
           var o6 = leggiOra(tok, j, adesso, true, null, false), h6 = o6 && o6.ora ? Number(o6.ora.slice(0, 2)) : 0;
-          if (o6 && o6.ora && !(h6 >= 11 && h6 <= 14 || h6 >= 17)) {                                       // «due noci | fra mezz'ora | anzi tre»: tre noci, non le tre
-            o6 = null; if (n && n.n <= 5 && !dettoA(j + n.len) && numeroSolo(j + n.len) && S.cur && S.righe.indexOf(S.cur) >= 0 && S.cur.cat !== "menu") { quante([S.cur], n.n); return j + n.len - i; }
+          if (o6 && o6.ora && (pocheN || !(h6 >= 11 && h6 <= 14 || h6 >= 17))) {                           // «per le otto | anzi tre», «no scusa due»: tre margherite, non le tre. «anzi le due» è l'ora
+            o6 = null; if (pocheN && !dettoA(j + n.len) && numeroSolo(j + n.len) && S.cur && S.righe.indexOf(S.cur) >= 0 && S.cur.cat !== "menu") { quante([S.cur], n.n); return j + n.len - i; }
           }
           if (o6 && !eProdottoA(j + o6.len) && !(n && dettoA(j + n.len))) { S.eventi[i] = true; S.ora = o6.ora; S.oraTesto = o6.testo; S.oraFine = j + o6.len; chiudiContesto(); return j + o6.len - i; }
         }
@@ -929,14 +1335,33 @@
         if (d && d.righe.length) {
           k6 = j + n.len + d.len; var coda = eNonPiu(k6);
           if (!RIPENSA[w] && !coda) {                                                                      // «facciamo tre margherite» da solo può essere un'aggiunta: si chiede
-            if (w === "facciamo" && !d.righe.some(function (x) { return x.qta === n.n; })) S.dubbioPoi = { n: d.n, seg: S.seg, t: "in tutto " + n.n + ", o altre " + n.n + "?" };
+            if ((w === "facciamo" || fare) && !d.righe.some(function (x) { return x.qta === n.n; })) S.dubbioPoi = { n: d.n, cat: d.righe[0].cat, seg: S.seg, t: "in tutto " + n.n + ", o altre " + n.n + "?" };
             return 0;
           }
           if (sospeso) categoriaRimasta();
           quante(d.righe, n.n, d.marca); return k6 + coda - i;
         }
         if (sospeso) return 0;
+        // «tre margherite… | allora due margherite e una diavola | no tre»: si parla delle margherite, il numero che non tornava
+        if (RIPENSA[w] && !d && S.diversa && S.seg - S.diversa.seg <= 2 && S.righe.indexOf(S.diversa.riga) >= 0 && numeroSolo(j + n.len)) { d = { righe: [S.diversa.riga] }; viaDubbio(d.righe[0], "nel riepilogo"); S.segni = S.segni.filter(function (g) { return g.riga !== d.righe[0]; }); quante(d.righe, n.n); S.diversa = null;
+          S.segni.push({ riga: d.righe[0], n: n.n }); S.tagli.push([i, j + n.len]); return j + n.len - i;                                        // (il giro si rifà senza la rilettura: il numero resta segnato)
+        }
+        // «due menù dodi burger con patatine e coca | anzi uno», «anzi due menù»: tutto il menù
+        var im = -1, dopoN = j + n.len, dettoMenu = trova(tok, dopoN).filter(function (x) { return x.v && x.v.cat === "menu"; })[0] || (tok[dopoN] === "menu" ? { len: 1 } : null); S.righe.forEach(function (r, q) { if (r.cat === "menu") im = q; });
+        if (RIPENSA[w] && im >= 0 && !d && (dettoMenu || (numeroSolo(dopoN) && appenaDetta(i)))) {
+          var delMenu9 = S.righe.slice(im), eraQ = S.righe[im].qta;
+          if (delMenu9.every(function (r) { return r.qta === eraQ; }) && delMenu9.length <= 4) {
+            delMenu9.forEach(function (r) { r.qta = r.qta0 = n.n; r.qtaDetta = r.qtaDetta0 = true; }); sistemate(S.righe[S.righe.length - 1]); S.correggo = S.seg;
+            if (dettoMenu) { dopoN += dettoMenu.len; if (tok.slice(dopoN, finoPezzo(dopoN)).every(function (x, q) { return x === "con" || x === "e" || !eProdottoA(dopoN + q) || (dettoA(dopoN + q) || { righe: [] }).righe.length; })) dopoN = finoPezzo(dopoN); }
+            return dopoN - i;
+          }
+        }
         if (RIPENSA[w] && !d && S.cur && S.cur.cat !== "menu" && appenaDetta(i) && numeroSolo(j + n.len) && !S.oraChiesta) { k6 = eNonPiu(j + n.len); quante([S.cur], n.n); return j + n.len + k6 - i; }
+        // «due margherite | facciamo tre», «una diavola | me ne fai due»
+        if (fare && !d && S.cur && S.righe.indexOf(S.cur) >= 0 && S.cur.cat !== "menu" && !S.cur.gusti && !comeOra && numeroSolo(j + n.len) && !modificaA(j + n.len, true) && !S.oraChiesta && !(S.chiesta && S.seg - S.chiestaSeg <= 4) && (n.n <= 5 || !S.ora)) {
+          var vicina = S.righe[S.righe.length - 2], piuDuna = vicina && vicina.seg === S.cur.seg && vicina.reparto !== "conto" && S.cur.reparto !== "conto" && vicina.qta !== n.n, chi = S.cur;
+          quante([S.cur], n.n); if (piuDuna) dubbio(chi, "in tutto " + n.n + "?"); return j + n.len - i;
+        }
         return 0;
       }
       n = numeroA(i);
@@ -944,10 +1369,16 @@
         d = dettoA(i + n.len);
         if (d && d.righe.length) {
           k6 = i + n.len + d.len;
+          if (S.togliendo === S.seg && S.qta == null) { togline(d.righe, n.n); return k6 - i; }                       // «togli un dodi burger e una patatine fritte»
           if (S.correggo === S.seg && S.qta == null) { quante(d.righe, n.n, d.marca); return k6 - i; }                // «anzi tre margherite e due coca»
           if (tok[k6] === "in" && tok[k6 + 1] === "tutto" && S.qta == null) { quante(d.righe, n.n, d.marca); return k6 + 2 - i; }      // «tre margherite in tutto»
           var coda2 = eNonPiu(k6); if (coda2) { quante(d.righe, n.n, d.marca); return k6 + coda2 - i; }               // «tre margherite invece di due»
           if ((tok[k6] === "in" || tok[k6] === "di") && tok[k6 + 1] === "meno") { togline(d.righe, n.n); return k6 + 2 - i; }
+          // «due margherite e una diavola | tre margherite»: senza «altre» né «anzi» non si sa se sono tre in tutto. Si chiede
+          if (tok[i - 1] === "sono" && daPezzo(i) === i - 1 && S.qta == null && !S.cat && d.righe.length === 1 && d.righe[0].qta === n.n && d.righe[0].seg < S.seg && !modificaA(k6, true)) { sistemate(d.righe[0]); d.righe[0].corretta = k6; return k6 - i; }
+          var pri7 = " " + tok.slice(daPezzo(i), i).join(" ") + " ", tot7 = 0; d.righe.forEach(function (r) { tot7 += r.qta; });
+          if (S.qta == null && !S.cat && !S.ripasso && tot7 !== n.n && d.righe.every(function (r) { return r.seg < S.seg && r.qta !== n.n; }) && !modificaA(k6, true) && !(tok[k6] === "ancora" || tok[k6 + 1] === "piu") &&
+              !inPiuA(i, k6) && !(S.correggo === S.seg - 1 ? / (anche|ancora|poi|inoltre|pure|dopo|piu) / : / (anche|ancora|poi|inoltre|pure|dopo|piu) | e $/).test(pri7) && !PERSONA.test(pri7) && !PERSONA.test(tok.slice(k6, finoPezzo(k6)).join(" "))) S.dubbioPoi = { n: d.n, cat: d.righe[0].cat, seg: S.seg, t: "in tutto " + n.n + ", o altre " + n.n + "?" };
         }
         // «una delle margherite senza mozzarella»
         if (tok[i + n.len] === "delle" || tok[i + n.len] === "dei" || tok[i + n.len] === "di") {
@@ -969,13 +1400,21 @@
       if (!ap && tok[i] === "invece" && numeroA(i + 1)) { ap = 1; male = true; }
       if (ap) {
         j = i + ap; while (COLLA[tok[j]] || tok[j] === "quella" || tok[j] === "quelle") j++;
-        n = numeroA(j); if (n && n.n === 1 && tok[i + ap - 1] !== "di") male = true; if (n) j += n.len;
+        n = trova(tok, j).some(function (x) { return x.v && x.len > 1; }) ? null : numeroA(j); if (n && n.n === 1 && tok[i + ap - 1] !== "di") male = true; if (n) j += n.len;
+        // «mezzo metro margherita e diavola | al posto della diavola wurstel»
+        if (S.cur && S.cur.gusti && S.cur.gusti.length) {
+          var via9 = scegli(trova(tok, j), function (x) { return !x.soloIng && x.cat === "pizza"; }), g9 = via9 && S.cur.gusti.filter(function (g) { return g.n === via9.v.n; })[0], k9 = via9 ? j + via9.len : 0;
+          while (g9 && (COLLA[tok[k9]] || METTI[tok[k9]] || UNO[tok[k9]] || tok[k9] === "mi" || tok[k9] === "|")) k9++;
+          var ora9 = g9 && scegli(trova(tok, k9), function (x) { return !x.soloIng && x.cat === "pizza"; });
+          if (ora9) { S.eventi[i] = true; g9.n = ora9.v.n; g9.mod = []; g9.ing = !!ora9.v.ing; S.ultimaMod = null; S.nuovoGusto = false; return k9 + ora9.len - i; }
+        }
         d = dettoA(j);
         if (male) {                                                                                         // allora vale solo se la prima è già in comanda e subito dopo ne arriva un'altra col suo numero
           var p9 = d && d.righe.length && !d.ing ? j + d.len : 0;
           if (!p9 || (n ? !(numeroA(p9) && eProdottoA(p9 + numeroA(p9).len)) : false)) return 0;
         }
-        if (!d || (d.v && d.v.soloIng) || eIngrediente(j, d) || (d.ing && !d.righe.length)) return 0;
+        var laPizza9 = /^(della|la|una)$/.test(tok[j - 1]) && MASCHI[tok[j]] && d && d.righe.length;            // «al posto della funghi»: è la pizza
+        if (!d || (d.v && d.v.soloIng) || (!laPizza9 && eIngrediente(j, d)) || (d.ing && !d.righe.length)) return 0;
         k6 = j + d.len;
         if (!d.righe.length) return k6 - i;                                                                // non c'è (più): non si aggiunge di certo
         var poi = prossimoProdotto(k6);
@@ -994,11 +1433,15 @@
         n = numeroA(j);
         if (n) {
           d = dettoA(j + n.len);
-          if (d && d.righe.length && !eIngrediente(j + n.len, d)) { togline(d.righe, n.n); return j + n.len + d.len - i; }
+          if (d && d.righe.length && !eIngrediente(j + n.len, d)) { togline(d.righe, n.n); S.togliendo = S.seg; return j + n.len + d.len - i; }
           if (!d && appenaDetta(i) && numeroSolo(j + n.len)) { togline([S.cur], n.n); return j + n.len - i; }
         }
         while (COLLA[tok[j]]) j++;
         d = n ? null : dettoA(j);
+        // «togli l'acqua», «togli la piadina», «togli il burger»
+        if (d && d.righe.length && (d.generico || d.doppio || (tok[j - 1] === "la" && MASCHI[tok[j]])) && (d.righe[0].qta === 1 || /^(le|i|gli)$/.test(tok[j - 1]))) { togline(d.righe, 0); return j + d.len - i; }
+        // «togli tutto», «annulla tutto»: si chiede su ogni riga
+        if (!n && (tok[j] === "tutto" || tok[j] === "ordine") && (tok[j + 1] === undefined || tok[j + 1] === "|" || /^(quanto|l'|ordine|grazie|per|e)$/.test(tok[j + 1]))) { S.eventi[i] = true; S.righe.forEach(function (r) { dubbio(r, "ha detto di togliere tutto"); }); return j + 1 - i; }
         if (d && d.righe.length === 1 && d.righe[0].qta > 1 && !d.plurale && !d.marca && !eIngrediente(j, d) && !/^(le|i|gli)$/.test(tok[j - 1])) {      // «togli margherita» quando sono tre: una o tutte?
           sistemate(d.righe[0]); dubbio(d.righe[0], "da togliere: una o tutte?"); return j + d.len - i;
         }
@@ -1006,7 +1449,13 @@
       }
       if (w === "niente" || (w === "cambia" || w === "cambiami" || w === "cambio" || w === "cambiamo" || w === "sostituisci")) {
         for (j = i + 1; COLLA[tok[j]] || tok[j] === "piu"; ) j++;
-        d = dettoA(j); if (!d || eIngrediente(j, d) || (d.ing && (w === "niente" || !d.righe.length))) return 0;   // «niente funghi»: è l'ingrediente
+        d = dettoA(j);
+        var mioIng = w === "niente" && d && d.ing && d.righe.length && S.cur && (S.cur.n === d.n && S.cur.cat === "pizza" ? !S.cur.mod.length && !S.cur.gusti && S.cur.seg < S.seg : !eIngrediente(j, d) && d.righe[0].seg < S.seg);
+        if (mioIng && (tok[j + d.len] === undefined || tok[j + d.len] === "|")) { togline(d.righe, 0); return j + d.len - i; }
+        if (w === "niente" && d && d.generico && d.righe[0].qta === 1) { togline(d.righe, 0); return j + d.len - i; }
+        if (w === "niente" && tok[i + 1] === "da" && tok[i + 2] === "bere") { S.righe.forEach(function (r) { if (r.cat === "bevanda") dubbio(r, "non la vuole più?"); }); return 3; }
+        if (w === "niente" && !d && IN_GENERALE[tok[j]] && !ingA(j)) return j + 1 - i;                         // «ok niente acqua»: è già stata tolta
+        if (!d || eIngrediente(j, d) || (d.ing && (w === "niente" || !d.righe.length))) return 0;   // «niente funghi»: è l'ingrediente
         k6 = j + d.len;
         if (w === "niente") { if (d.righe.length) togline(d.righe, 0); return k6 - i; }
         if (!d.righe.length || tok[k6] !== "con" && tok[k6] !== "in") return 0;
@@ -1014,16 +1463,25 @@
         togline(d.righe, poi.n); return poi.da - i;
       }
       // «le margherite facciamole tre», «la diavola non la voglio più», «la diavola la cambio con una napoli», «la margherita una senza mozzarella»
-      if (RICHIAMA[w] || w === "di" || w === "delle") {
-        j = i + 1; d = dettoA(j); if (!d || !d.righe.length || eIngrediente(j, d)) return 0;
+      if (RICHIAMA[w] || w === "di" || w === "delle" || w === "l'") {
+        // «la prima con le olive», «la seconda senza cipolla»
+        var or9 = { prima: 1, primo: 1, seconda: 2, secondo: 2, terza: 3, terzo: 3, ultima: 99, ultimo: 99 }[tok[i + 1]];
+        if (or9 && modificaA(i + 2, true) && !S.riferita) {
+          var cibo9 = S.righe.filter(function (r) { return r.reparto !== "conto"; }), conta9 = 0, q9 = null; if (or9 === 99) q9 = cibo9[cibo9.length - 1]; else cibo9.forEach(function (r) { if (!q9 && conta9 + r.qta >= or9) q9 = r; conta9 += r.qta; });
+          if (q9) { S.eventi[i] = true; if (S.cur) S.cur.aperto = false; fineRichiamo(); S.cur = q9; S.ultimaMod = null; S.modo = null; S.extra = ""; S.dopoE = false; if (q9.qta > 1) dividi(1); S.riferita = true; S.attaccato = true; return 2; }
+        }
+        j = i + 1; d = dettoA(j); var laPizza = w === "la" && MASCHI[tok[j]] && d && d.righe.length;
+        if (!d || !d.righe.length || (!laPizza && eIngrediente(j, d))) return 0;
         k6 = j + d.len;
         for (j = k6, passi = 0; passi < 6 && FAMMENE[tok[j]]; passi++) j++;
         n = numeroA(j);
         if (n && (passi || w === "le" || w === "i" || w === "gli" || w === "di") && numeroSolo(j + n.len) && !modificaA(j + n.len, true)) { quante(d.righe, n.n, d.marca); return j + n.len + eNonPiu(j + n.len) - i; }
         if (n && j === k6 && modificaA(j + n.len, true) && d.righe.some(function (x) { return x.qta > n.n; })) { sistemate(d.righe.filter(function (x) { return x.qta > n.n; })[0]); S.riferita = true; return k6 - i; }
         var via = negatoA(k6);
+        // «una wurstel | la wurstel no»: senza i wurstel non è più quella pizza, quindi non la vuole
+        if (via && (laPizza || (w === "la" && d.ing && S.cur && S.cur.n === d.n && S.cur.cat === "pizza" && !S.cur.mod.length && !S.cur.gusti && S.cur.seg < S.seg))) { if (tok[k6 + via] === "piu") via++; togline(d.righe, 0); return k6 + via - i; }
         if (via && d.ing && S.cur && S.cur.n === d.n && tok[k6 + via] !== "piu") return 0;                 // «una piadina crudo, il crudo non lo voglio»: è l'ingrediente
-        if (via && (tok[k6] !== "no" || d.righe[0].cat === "bevanda")) { if (tok[k6 + via] === "piu") via++; togline(d.righe, 0); return k6 + via - i; }
+        if (via && (tok[k6] !== "no" || d.righe[0].cat === "bevanda" || d.generico || d.doppio || (d.ing && S.cur && S.cur.n !== d.n))) { if (tok[k6 + via] === "piu") via++; togline(d.righe, 0); return k6 + via - i; }
         for (j = k6; j < k6 + 3 && tok[j] !== undefined && tok[j] !== "|" && tok[j] !== "voglio"; ) j++;
         if (tok[j] === "voglio" && tok[j + 1] === "piu" && (tok[j + 2] === undefined || /^(\||e|per|grazie|a|poi)$/.test(tok[j + 2]))) { sistemate(d.righe[0]); dubbio(d.righe[0], "non la vuole più?"); return j + 2 - i; }
         j = k6; if (tok[j] === "la" || tok[j] === "lo" || tok[j] === "le" || tok[j] === "li") j++;
@@ -1032,6 +1490,8 @@
           j++; if (tok[j] === "con" || tok[j] === "in") j++;
           poi = prossimoProdotto(j); if (poi) { togline(d.righe, poi.n); return poi.da - i; }
         }
+        // «la piadina crudo», detta ancora con l'articolo: è quella che c'è già
+        if (d.doppio && ART_SOLO[w] && d.righe[0].seg < S.seg && S.qta == null && !S.cat) { S.eventi[i] = true; if (S.cur) S.cur.aperto = false; fineRichiamo(); S.cur = d.righe[0]; S.riferita = true; S.ultimaMod = null; chiudiContesto(); S.attaccato = true; return k6 - i; }
       }
       return 0;
     }
@@ -1308,10 +1768,20 @@
       }
       return forse;
     }
+    // «allora due margherite e due birre»: le birre sono quelle che ci sono già, con la loro marca
+    function famigliaDi(a, libere) {
+      var fam = a.mod.length || a.gusti ? null : a.n === "BIRRA" ? function (x) { return L.MENU_REGOLE.birre.indexOf(x.n) >= 0 || x.n === "BIRRA"; } : a.n === "ACQUA" ? function (x) { return /^ACQUA/.test(x.n); } : a.n === "THE FREDDO" ? function (x) { return /^THE FREDDO/.test(x.n); } :
+        a.n === "BURGER" ? function (x) { return x.cat === "burger"; } : null;
+      if (!fam) return null;
+      var rr = libere.filter(function (x) { return fam(x); }), tot = rr.reduce(function (t, x) { return t + x.qta; }, 0);
+      return rr.length && (a.qtaDetta0 ? tot === a.qta0 : rr.length === 1) ? rr : null;
+    }
     function apreRipasso(r) {                                                                              // «allora», «ok allora abbiamo», «quindi sono»
       for (var j = r.da - 1, passi = 0; j >= 0 && passi < 5; j--, passi++) {
         if (APRE_RIEPILOGO[tok[j]]) return !(tok[j] === "bene" && /^cott[aeio]$/.test(tok[j - 1] || ""));    // («cotta bene» non apre niente)
+        if (tok[j] === "e" && CATEGORIA[tok[j - 1]] && NUM[tok[j - 2]] != null) { j -= 2; continue; }          // «allora sei pizze e sei coche», «quindi due pizze e due birre»
         if (AGGIUNGE[tok[j]]) return false;                                                                // «allora aggiungi due napoli», «allora anche una coca»
+        if (CATEGORIA[tok[j]] && NUM[tok[j - 1]] != null) { j--; continue; }                                    // «allora sei pizze e sei coche»
         if (tok[j] !== "|" && !RIEMPI[tok[j]] && !RILEGGE[tok[j]]) return false;
       }
       return false;
@@ -1326,10 +1796,20 @@
         if (!aperto && prima.agg && !apre) continue;
         var libere = aperto ? R.libere.slice() : S.righe.slice(0, S.righe.indexOf(prima)), tutte = aperto ? R.tutte : libere.slice(), gia = [], altre = [], diverse = [];
         nuove.slice(da).forEach(function (a) {
-          var e = a.altra ? null : cEraGia(a, libere);
+          var f0 = fuori(a), e = f0 ? (a.altra ? cEraGia(a, libere.filter(function (x) { return x.altra; })) : null) : cEraGia(a, libere);
           if (e) { libere.splice(libere.indexOf(e), 1); gia.push(a); return; }
+          var fam9 = f0 ? null : famigliaDi(a, libere);
+          if (fam9) { fam9.forEach(function (x) { libere.splice(libere.indexOf(x), 1); }); gia.push(a); return; }
+          // «un dodi burger con patatine e un chicken con patatine | allora un dodi, un chicken e due patatine»: le due righe insieme
+          var insieme9 = f0 || a.mod.length || a.gusti || !a.qtaDetta0 ? [] : libere.filter(function (x) { return x.n === a.n && x.cat === a.cat && !x.mod.length && !x.gusti; });
+          if (insieme9.length > 1 && insieme9.reduce(function (t, x) { return t + x.qta; }, 0) === a.qta0) { insieme9.forEach(function (x) { libere.splice(libere.indexOf(x), 1); }); gia.push(a); return; }
+          // la rilettura è già passata di lì: «allora due margherite e una coca | sì | e una margherita per mia figlia» è un'aggiunta
+          if (aperto && a.agg && !f0) {
+            if (R.recenti.some(function (x) { return x.seg === a.seg - 1 && x.n === a.n && x.cat === a.cat && x.qta0 === a.qta0; }) && !a.mod.length && !/ (anche|ancora|aggiung[a-z]*|altr[aoei]) /.test(" " + tok.slice(daPezzo(a.da), a.da).join(" ") + " ")) { gia.push(a); return; }
+            f0 = true;
+          }
           // «due margherite… | allora tre margherite e una coca»: la stessa cosa, ma il numero non torna. Non sono altre tre: si chiede
-          e = a.altra || a.mod.length || a.gusti || !a.qtaDetta0 ? null : tutte.filter(function (x) { return x.n === a.n && x.cat === a.cat && !x.mod.length && !x.gusti; })[0];
+          e = f0 || a.note.length || a.mod.length || a.gusti || !a.qtaDetta0 ? null : tutte.filter(function (x) { return x.n === a.n && x.cat === a.cat && !x.mod.length && !x.gusti; })[0];
           if (e && (apre || aperto)) { if (libere.indexOf(e) >= 0) libere.splice(libere.indexOf(e), 1); gia.push(a); diverse.push([a, e]); } else altre.push(a);
         });
         var k = gia.length, u = altre.length, un = gia[0];
@@ -1338,25 +1818,26 @@
         var uguali = k === 1 && tutte.some(function (e) { var c = paragona(un, e); return c.sub && c.sup; });
         var forte = (un.qtaDetta0 && un.qta0 >= 2) || un.mod.length || un.note.length || (un.gusti && un.gusti.length);
         var lei = SEGNA_LEI[tok[prima.da - 1]] || SEGNA_LEI[tok[prima.da - 2]];                               // «ok, aggiungo una diavola»: parla lei
-        var sicuro = aperto || (k >= 1 && !u && lei) || (k >= 3 && u <= 1) || (k === 2 && u <= 1 && (apre || detta || dopo)) ||
-          (k === 1 && !u && ((apre && (forte || detta || dopo)) || (detta && forte && uguali))) || (k === 1 && u === 1 && apre && detta && forte);
+        var ripeto9 = S.dettoRipeto != null && prima.seg >= S.dettoRipeto && prima.seg <= S.dettoRipeto + 1;   // «ripeto: una margherita»
+        var sicuro = aperto || ripeto9 || (k >= 1 && !u && lei) || (k >= 3 && u <= 1) || (k === 2 && u <= 1 && (apre || detta || dopo)) ||
+          (k === 1 && !u && ((apre && (forte || detta || dopo)) || (detta && forte && uguali && !chiedeLui(un)))) || (k === 1 && u === 1 && apre && detta && forte);
         if (!sicuro) continue;
         diverse.forEach(function (c) {
           if (c[1].quanteNonDette || !c[1].qtaDetta0) { S.segni.push({ riga: c[1], n: c[0].qta0 }); return; }                  // «margherite e una marinara | allora tre margherite…»: erano tre
-          if (c[0].qta0 !== c[1].qta) segna(c[1], "nel riepilogo " + c[0].qta0 + ": quante sono?");
+          if (c[0].qta0 !== c[1].qta) { segna(c[1], "nel riepilogo " + c[0].qta0 + ": quante sono?"); S.diversa = { riga: c[1], seg: S.seg }; }
         });
         gia.forEach(function (a) {
           var j = a.da; while (j > 0 && AGGIUNGE[tok[j - 1]]) j--;
           S.tagli.push([j, finePezzo(a)]); a.giudicata = true;
         });
-        if (!aperto) altre.forEach(function (a) { if (!a.altra) segna(a, "detta solo nel riepilogo"); });
-        S.ripasso = { libere: libere, tutte: tutte, ultima: nuove[nuove.length - 1] };
+        if (!aperto) altre.forEach(function (a) { if (!fuori(a)) segna(a, "detta solo nel riepilogo"); });
+        S.ripasso = { libere: libere, tutte: tutte, ultima: nuove[nuove.length - 1], recenti: gia.slice() };
         return;
       }
     }
     // due pezzi di fila, fra una pausa e l'altra, con le stesse identiche parole («e una quattro formaggi | e una quattro formaggi»): il secondo lo dice lei
     function pariPari(o, b) {
-      if (b.seg !== o.seg + 1 || !AGGIUNGE[tok[b.da - 1]]) return false;
+      if (b.seg !== o.seg + 1 || !(AGGIUNGE[tok[b.da - 1]] || b.altra)) return false;
       var f2 = b.da, i2, i1, d1, d2; while (f2 > 0 && tok[f2 - 1] !== "|") f2--;
       i2 = f2; i1 = f2 - 2; while (i1 > 0 && tok[i1 - 1] !== "|") i1--;
       for (d2 = i2, d1 = i1; tok[d2] !== undefined && tok[d2] !== "|"; d2++, d1++) if (tok[d1] !== tok[d2]) return false;
@@ -1371,9 +1852,38 @@
       lista.forEach(function (ultima) {
         var q = nate.indexOf(ultima), h, k;
         if (q < 1 || ultima.giudicata) return;
+        // «tre margherite e una diavola | … | una margherita ben cotta»: è una delle tre, o un'altra?
+        // (solo dopo l'ora o dopo una rilettura: prima, «due dodi burger | un dodi burger senza insalata» sono tre)
+        if ((ultima.mod.length || ultima.note.length) && ((S.oraDa != null && S.oraDa < ultima.da) || opz.giro) && !ultima.agg && !fuori(ultima) && ultima.qtaDetta0 && !ultima.daUna && ultima.reparto !== "conto" && !ultima.gusti) {
+          var intera = nate.slice(0, q).filter(function (r) { return !r.via && !r.tagliata && S.righe.indexOf(r) >= 0 && r.n === ultima.n && r.cat === ultima.cat && r.seg < ultima.seg && !r.mod.length && !r.note.length && r.qta > ultima.qta; })[0];
+          if (intera && ((ultima.dubbi || []).indexOf("detta solo nel riepilogo") >= 0 || (intera.dubbi || []).some(function (x) { return x.indexOf("nel riepilogo") === 0; }))) intera = null;      // la rilettura ha già la sua domanda
+          if (intera && nate.slice(0, q).some(function (r) { var c4 = paragona(ultima, r); return !r.via && c4.sub && c4.sup; })) intera = null;      // quella modificata c'è già: la sta ripetendo
+          if (intera && !S.tagli.some(function (t) { return ultima.da >= t[0] && ultima.da < t[1]; })) { dubbio(ultima, "\u00e8 una delle " + intera.qta + ", o un'altra?"); intera.qta -= ultima.qta; }
+        }
+        // «le margherite sono tre | tre margherite, ok»: ripete la correzione
+        if (!ultima.agg && !fuori(ultima)) {
+          var toccata = nate.slice(0, q).filter(function (r) { return r.segC === ultima.seg - 1 && !r.via && S.righe.indexOf(r) >= 0; }).filter(function (r) { var z0 = r.qta0; r.qta0 = r.qta; var c0 = paragona(ultima, r); r.qta0 = z0; return c0.sub && c0.sup; })[0];
+          if (toccata) {
+            S.tagli.push([ultima.da, finePezzo(ultima)]); ultima.giudicata = true;
+            for (var t0 = nate.indexOf(toccata), z3 = 1; nate[q + z3] && nate[q + z3].seg === ultima.seg && t0 + z3 < q; z3++) {
+              var ca = nate[q + z3], cb = nate[t0 + z3], c3 = paragona(ca, cb); if (!c3.sub || !c3.sup || cb.via || ca.altra) break;
+              S.tagli.push([ca.da, finePezzo(ca)]); ca.giudicata = true;
+            }
+            return;
+          }
+        }
+        // «due margherite | altre due margherite | quattro margherite allora»: è la somma, non altre quattro
+        if (!ultima.mod.length && !ultima.gusti && ultima.qtaDetta0 && !fuori(ultima)) {
+          var uguali9 = nate.slice(0, q).filter(function (r) { return !r.via && !r.tagliata && r.n === ultima.n && r.cat === ultima.cat && !r.gusti && r.seg < ultima.seg && S.righe.indexOf(r) >= 0 && !S.tagli.some(function (t) { return r.da >= t[0] && r.da < t[1]; }); });
+          if (uguali9.length > 1 && uguali9.reduce(function (t, r) { return t + r.qta; }, 0) === ultima.qta0) { S.tagli.push([ultima.da, finePezzo(ultima)]); ultima.giudicata = true; return; }
+        }
         for (h = Math.floor((q + 1) / 2); h >= 1; h--) {
           var B = nate.slice(q - h + 1, q + 1), O = nate.slice(q - 2 * h + 1, q - h + 1), tuttiSub = true, tuttiSup = true, precisa = false;
-          if ((B[0].agg && !(h === 1 && pariPari(O[0], B[0]))) || B.some(function (r) { return r.giudicata || r.altra; }) || O.some(function (r) { return r.tagliata; })) continue;
+          var eco9 = h === 1 && pariPari(O[0], B[0]);
+          if (B[0].agg && !eco9 && h >= 2 && !B.some(function (r) { return r.giudicata || r.altra; }) && / (poi|anche|ancora|inoltre) /.test(" " + tok.slice(daPezzo(B[0].da), B[0].da).join(" ") + " ") && B.every(function (r, z) { return paragona(r, O[z]).sub && paragona(r, O[z]).sup; })) {
+            B.forEach(function (r) { r.altra = true; r.giudicata = true; }); dubbio(B[0], "ripetuta: \u00e8 un'altra?"); break;
+          }
+          if ((B[0].agg && !eco9) || B.some(function (r) { return r.giudicata || (r.altra && !eco9); }) || O.some(function (r) { return r.tagliata; })) continue;
           for (k = 0; k < h; k++) {
             var cf = paragona(B[k], O[k]);
             tuttiSub = tuttiSub && cf.sub; tuttiSup = tuttiSup && cf.sup; precisa = precisa || cf.precisa;
@@ -1388,6 +1898,11 @@
             S.tagli.push([B[0].da, B[0].dopo]); B[0].giudicata = true; break;
           }
           if (!tuttiSub && !(tuttiSup && precisa)) continue;
+          // «per me una margherita e una coca | per mio marito una margherita e una coca»: sono altre. «suo marito», «lei»: può essere la ragazza che rilegge, si chiede
+          if (altraPersona(B[0]) || dopoInPiu(B[h - 1])) {
+            B.forEach(function (r) { r.altra = true; r.giudicata = true; }); if (/^(su[oaei]|lei|loro)/.test(personaDi(B[0]))) dubbio(B[0], "ripetuta: \u00e8 un'altra?");
+            break;
+          }
           if (!tuttiSub) { S.tagli.push([O[0].da, finePezzo(O[h - 1])]); O.forEach(function (r) { r.tagliata = true; }); break; }
           var fineB = finePezzo(B[h - 1]), dopoO = O[h - 1].dopo == null ? O[h - 1].da : O[h - 1].dopo;
           var inMezzo = tok.slice(dopoO, B[0].da).some(function (x) { return CONFERMA[x]; });
@@ -1402,10 +1917,14 @@
             // il riepilogo detto con le pause in mezzo: vale se comincia con «allora», «quindi»…, se finisce con «giusto?», o se ripete tutto l'ordine
             sicuro = !!APRE_RIEPILOGO[tok[jq]] || !!CONFERMA[tok[fineB]] || (h >= 3 && q - 2 * h + 1 === 0);
           }
+          var daB = daPezzo(B[0].da), confB = B[0].da > daB && B[0].seg === Math.max(O[h - 1].seg, O[h - 1].segC || 0) + 1 && tok.slice(daB, B[0].da).every(function (x) { return CONFERMA[x] || x === "va"; });
+          if (unPezzo && !sicuro && h === 1 && S.ripeteTutto && B[0].seg === O[0].seg + 1 && !B[0].altra) sicuro = true;    // «una diavola | una diavola»: in questo ordine ripete ogni cosa
+          if (unPezzo && !sicuro && confB) sicuro = true;                                                      // «una diavola | ok una diavola»: è la ragazza che conferma
+          if (sicuro && chiedeLui(B[0]) && !chiedeLui(O[0]) && !CONFERMA[tok[fineB]]) { sicuro = false; inMezzo = false; }                       // «due margherite | mettimi due margherite»: si chiede
           if (!sicuro && h === 1 && S.tagli.length && B[0].agg) sicuro = true;                               // sta ripetendo tutto quello che dice il cliente
           if (sicuro) S.tagli.push([B[0].da, fineB]);
           else if (!unPezzo) dubbio(B[0], "da qui \u00e8 ripetuto: sono altre?");
-          else if (!inMezzo) { dubbio(B[0], "ripetuta: \u00e8 un'altra?"); B[0].gemella = O[0]; O[0].gemella = B[0]; B[0].ecoTaglio = [B[0].da, fineB]; }
+          else { dubbio(B[0], "ripetuta: \u00e8 un'altra?"); B[0].gemella = O[0]; O[0].gemella = B[0]; B[0].ecoTaglio = [B[0].da, fineB]; }
           B.forEach(function (r) { r.giudicata = true; });
           break;
         }
@@ -1436,25 +1955,12 @@
       // «ricapitolo…», «ripeto…»: quello che segue è il riepilogo dell'ordine già preso. Le righe che ci sono già non si scrivono
       // un'altra volta; se nel riepilogo c'è una cosa che in comanda non c'è, si aggiunge con la domanda.
       if ((w === "ricapitolo" || w === "ricapitolando" || w === "ricapitoliamo" || w === "ripeto" || w === "riepilogo") && S.righe.length && !opz.grezzo) {
-        S.eventi[i] = true;
-        guardaRipetizioni(true);
-        var R = capisci(tok.slice(i + 1).join(" "), { adesso: adesso, grezzo: true }), libere = S.righe.slice();
-        R.righe.forEach(function (a) {
-          var dove = -1;
-          libere.forEach(function (e, q6) { if (dove < 0 && stessaRiga(a, e)) dove = q6; });
-          if (dove >= 0) { libere.splice(dove, 1); return; }
-          a.dubbio = a.dubbio || "detta solo nel riepilogo"; delete a.per;
-          S.righe.push(a);
-        });
-        if (R.oraTesto && !S.oraTesto) { S.ora = R.ora; S.oraTesto = R.oraTesto; }
-        if (R.nome && !S.nome) S.nome = R.nome;
-        if (S.cur) S.cur.aperto = false;
-        fineRichiamo(); chiudiContesto();
-        break;
+        S.eventi[i] = true; chiudiCategoria(); guardaRipetizioni(true); S.ripasso = null; if (S.cur) S.cur.aperto = false; S.qta = null; S.dettoRipeto = S.seg;
+        fineRichiamo(); chiudiContesto(); i++; continue;
       }
       if (w === "[unk]") { senzaAVuoto(); S.attaccato = false; S.dopoE = false; i++; continue; }
       var ripensato = prezzoDetto() || ciRipensa();
-      if (ripensato) { i += ripensato; continue; }
+      if (ripensato) { i += ripensato; if (S.correggo === S.seg && S.cur) S.cur.corretta = i; continue; }
 
       // «cotto o crudo?», «coca o fanta?»: tutta una frase con due cose senza numero e «o» in mezzo è una domanda, e la parola sola che segue è la risposta
       if ((i === 0 || tok[i - 1] === "|") && S.qta == null && !S.cat && !opz.grezzo) {
@@ -1473,8 +1979,9 @@
         var fr = i, parti = []; while (fr < tok.length && tok[fr] !== "|" && parti.length < 8) parti.push(tok[fr++]);
         if (tok[fr] === "|" || tok[fr] === undefined) {
           var tuttaFr = parti.join(" ").replace(/ (grazie|si|ok|va bene)$/, "");
-          if (/^(si )?(anche (per|a) (me|lui|lei|noi|loro)|anche io|anch' io|idem)$/.test(tuttaFr) || /^(uguale|lo stesso|la stessa|stessa cosa|la stessa cosa)( anche)? (per|a) (me|lui|lei|loro)$/.test(tuttaFr) || /^(per|a) (me|lui|lei|loro) (uguale|lo stesso|la stessa|anche|la stessa cosa|idem)$/.test(tuttaFr)) {
-            var ultimoSeg = S.righe[S.righe.length - 1].seg, copie = S.righe.filter(function (r) { return r.seg === ultimoSeg && r.cat !== "menu"; }).slice(-3);
+          var senzaP = (" " + tuttaFr + " ").replace(/ (e|si|allora|poi|invece|una?|uno|un'|un) /g, " ").replace(/ (?:per |a )?(?:(?:il |la |i |le )?(?:mi[oae]|miei|mie) [a-z]+|me|lui|lei|loro|noi|io|(?:il|la|i|le) (?:bambin[oaie]|bimb[oaie]|ragazz[oaie]|figli[oae]?|marito|moglie|mamma|papa)) /, " @ ").trim();
+          if (/^(@ (uguale|lo stesso|la stessa|la stessa cosa|stessa cosa|idem|pure|anche)|(anche|uguale|lo stesso|la stessa|la stessa cosa|stessa cosa|idem|pure)( anche)? @)$/.test(senzaP) || /^(si )?(anche (per|a) (me|lui|lei|noi|loro)|anche io|anch' io|idem)$/.test(tuttaFr) || /^(uguale|lo stesso|la stessa|stessa cosa|la stessa cosa)( anche)? (per|a) (me|lui|lei|loro)$/.test(tuttaFr) || /^(per|a) (me|lui|lei|loro) (uguale|lo stesso|la stessa|anche|la stessa cosa|idem)$/.test(tuttaFr)) {
+            var ultimoSeg = S.righe[S.righe.length - 1].seg, copie = S.righe.filter(function (r) { return r.seg === ultimoSeg && r.cat !== "menu"; }).slice(/(^| )una( |$)/.test(tuttaFr) ? -1 : -3);
             copie.forEach(function (r) {
               var c = clona(r); c.qta = c.qta0 = 1; c.qtaDetta = c.qtaDetta0 = true; c.dubbio = ""; c.dubbi = ["un'altra uguale?"]; c.figlie = null; c.daUna = false; c.agg = c.altra = true; c.giudicata = c.tagliata = c.via = false; c.gemella = c.ecoTaglio = null;
               c.da = i; c.dopo = fr; c.seg = S.seg; S.nate.push(c); S.righe.push(c); S.cur = c;
@@ -2105,10 +2612,28 @@
           // «patatine» da sole, senza dire pizza: sono le patate fritte
           if (v.n === "PATATINE") {
             var dopoP = trova(tok, i + c.len + (tok[i + c.len] === "e" ? 1 : 0));
-            var pizzaConAltro = S.qta != null && scegli(dopoP, function (x) { return x.ing && x.cat === "pizza"; });
+            var pizzaConAltro = S.qta != null && (scegli(dopoP, function (x) { return x.ing && x.cat === "pizza"; }) || ((tok[i - 1] === "con" || tok[i - 1] === "alle") && (!S.cur || S.cur.cat === "pizza")));
             if (!pizzaConAltro) { nuovaRiga({ n: "PATATE FRITTE", cat: "fritto", reparto: "cucina" }); i += c.len; continue; }
           }
           if (v.cat !== S.catPref) S.catPref = null;
+          var nomeC = v.soloIng ? (v.pizza || v.n) : v.n;
+          if (!mm && !S.cat && !opz.grezzo) {
+            var eccola = S.righe.filter(function (r) { return !r.gusti && r.n === nomeC && r.cat === v.cat && r.seg < S.seg; }).pop(), finC = tok[i + c.len], daC = daPezzo(i);
+            // con l'articolo e senza numero è quella che c'è già, non un'altra; ripetuta da sola e senza numero («una margherita | margherita») è la ragazza
+            if (eccola && S.qta == null && (ART_SOLO[prima1] || (eccola.seg >= S.seg - 2 && v.cat !== "menu" && (i === daC || tok.slice(daC, i).every(function (x) { return CONFERMA[x] || x === "va"; })) && (finC === undefined || finC === "|" || CONFERMA[finC] || finC === "grazie")))) {
+              S.eventi[ART_SOLO[prima1] ? i - 1 : i] = true; if (S.cur) S.cur.aperto = false; fineRichiamo(); S.cur = eccola; S.riferita = true; S.ultimaMod = null; chiudiContesto(); i += c.len; continue;
+            }
+            // «la gustosa? | va bene, una gustosa»: è quella di cui si parlava
+            var chiesta9 = S.qta != null ? S.righe.filter(function (r) { return r.artSolo && !r.confermata && r.n === nomeC && r.cat === v.cat && !r.mod.length && r.seg < S.seg; }).pop() : null;
+            if (chiesta9) {
+              chiesta9.qta = chiesta9.qta0 = S.qta; chiesta9.qtaDetta = chiesta9.qtaDetta0 = true; chiesta9.artSolo = false; chiesta9.conArt = null; chiesta9.da = S.qtaDa == null ? i : S.qtaDa; chiesta9.dopo = i + c.len; chiesta9.seg = S.seg; chiesta9.giudicata = false;
+              S.nate.splice(S.nate.indexOf(chiesta9), 1); S.nate.push(chiesta9); S.natoA[chiesta9.da] = true; if (S.daGuardare.indexOf(chiesta9) < 0) S.daGuardare.push(chiesta9);
+              if (S.cur) S.cur.aperto = false; fineRichiamo(); S.cur = chiesta9; S.qta = null; S.ultimaMod = null; chiudiContesto(); S.attaccato = true; i += c.len; continue;
+            }
+            // «allora due margherite e una coca | no, la coca zero»: cambia il tipo di quella che c'è
+            var famC = FAMIGLIE[v.n], capo9 = famC && S.qta == null && ART_SOLO[prima1] ? S.righe.filter(function (r) { return r.n === famC && r.seg < S.seg; }).pop() : null;
+            if (capo9 && (capo9.qta === 1 || /^(le|i|gli)$/.test(prima1))) { capo9.n = v.n; capo9.dubbio = ""; S.eventi[i - 1] = true; if (S.cur) S.cur.aperto = false; fineRichiamo(); S.cur = capo9; S.ultimaMod = null; chiudiContesto(); i += c.len; continue; }
+          }
           var artSolo = S.qta == null && !S.cat && ART_SOLO[prima1] && !VUOLE[tok[i - 2]] && !VUOLE[tok[i - 3]] && (v.cat === "pizza" || v.cat === "burger" || v.cat === "calzone");
           var dodiSolo = v.n === "DODI BURGER" && c.tok.length === 1 && S.qta == null, dopoDodi = tok[i + 1];
           var conArt = S.qta == null && ART_SOLO[prima1];
@@ -2161,7 +2686,7 @@
       if (UNO[w]) seiPerSenza(i + 1);
 
       // --- quantità ---
-      var seguePiu = eProdottoA(i + 1) || tok[i + 1] === "pizze" || tok[i + 1] === "porzioni" || tok[i + 1] === "piadine" || tok[i + 1] === "panini";
+      var seguePiu = eProdottoA(i + 1) || /^(pizze|porzioni|piadine|panini|birre|acque|bibite|insalatone|lattine|bottiglie)$/.test(tok[i + 1] || "") || (tok[i + 1] === "mezzi" && tok[i + 2] === "metri");
       var quartoPerQuattro = w === "quarto" && tok[i - 1] !== "un" && tok[i - 1] !== "e" && tok[i - 1] !== "meno" && seguePiu;
       // «re capricciose», «te diavola»: «tre» senza la prima lettera («burger re dolo» no). «bue coche», «cui margherite»: «due» («cuore di bue», «di cui una…» no)
       var tePerTre = (w === "te" || w === "re" && tok[i - 1] !== "burger") && S.qta == null && seguePiu;
@@ -2202,8 +2727,12 @@
         // «due margherite, una senza mozzarella»: una delle due
         var jj = i + len;
         while (tok[jj] === "di" || tok[jj] === "cui" || tok[jj] === "delle" || tok[jj] === "quali" || tok[jj] === "invece") jj++;
+        if (S.cur && !S.cat && (S.cur.cat === "fritto" || S.cur.cat === "bevanda") && modificaA(jj, true) && !(tok[jj] === "con" && scegli(trova(tok, jj + 1), function (x) { return x.cat === "bevanda" || x.cat === "fritto"; }))) {
+          var bur9 = S.righe.filter(function (r) { return r.reparto !== "conto" && r.cat !== "fritto" && r.cat !== "menu" && !r.gusti; }).pop();
+          if (bur9 && bur9.qta > n && S.righe.length - S.righe.indexOf(bur9) <= 3) { S.cur.aperto = false; fineRichiamo(); S.cur = bur9; S.ultimaMod = null; S.resto = null; }
+        }
         var conE = tok[i - 1] === "e" && jj === i + len && S.cur && !S.cur.daUna && S.cur.qta > n && S.cur.dopo === i - 1, tuttiE = S.cur ? S.cur.qta : 0;
-        if (S.cur && !S.cat && modificaA(jj, jj > i + len || tok[i - 1] === "cui" || tok[i - 1] === "quali") && dividi(n)) {
+        if (S.cur && !S.cat && modificaA(jj, jj > i + len || tok[i - 1] === "cui" || tok[i - 1] === "quali") && tok[i - 1] !== "piu" && dividi(n)) {
           if (conE) dubbio(S.cur, "è una delle " + tuttiE + ", o un'altra?");                                 // «due capricciose e una senza carciofi»: in tutto due o tre?
           i = jj; continue;
         }
@@ -2213,7 +2742,7 @@
           // «una capricciosa e una capricciosa senza carciofi | una senza carciofi»: c'è già, la sta ripetendo
           var leva = tok[jj] === "senza" && tok[i - 1] === "|" ? ingA(jj + 1) : null, stessa = !leva ? null : S.righe.filter(function (r) { return r.n === S.cur.n && r.cat === S.cur.cat && r.mod.indexOf(MENO + " " + risolvi(leva.c, r).n) >= 0; })[0];
           if (stessa) { S.cur.aperto = false; fineRichiamo(); S.cur = stessa; S.ultimaMod = null; chiudiContesto(); S.attaccato = true; i = jj; continue; }
-          var sua = tok[i - 1] === "e" || tok[i - 1] === "poi" || tok[i - 1] === "anche", gem = clona(S.cur);
+          var sua = tok[i - 1] === "e" || tok[i - 1] === "poi" || tok[i - 1] === "anche" || tok[i - 1] === "piu", gem = clona(S.cur);
           gem.qta = gem.qta0 = n; gem.qtaDetta = gem.qtaDetta0 = true; gem.mod = []; gem.note = []; gem.dubbio = ""; gem.dubbi = []; gem.figlie = null; gem.daUna = false; gem.agg = true; gem.altra = false; gem.giudicata = gem.tagliata = gem.via = false; gem.gemella = gem.ecoTaglio = null;
           S.cur.aperto = false; fineRichiamo();
           gem.da = i; gem.dopo = jj; gem.seg = S.seg; S.nate.push(gem); S.natoA[i] = true; S.daGuardare.push(gem);
@@ -2221,19 +2750,43 @@
           if (!sua) dubbio(gem, "un'altra, o è la stessa?");                                                  // senza la «e» potrebbe essere «ma senza…» sentito male
           i = NORMALE[tok[jj]] ? jj + 1 : jj; continue;
         }
+        // «una margherita con le olive | e una uguale», «due uguali», «una con tutto» (dopo una senza qualcosa), «una coca in lattina e una in bottiglia»
+        if (S.cur && !S.cat && S.qta == null && jj === i + len && S.righe.indexOf(S.cur) >= 0 && S.cur.cat !== "menu" && !S.cur.gusti && !opz.grezzo) {
+          var capoG = S.cur.reparto === "conto" && UGUALE[tok[jj]] ? S.righe.filter(function (r) { return r.seg === S.cur.seg && r.cat !== "menu"; }) : [];
+          if (capoG.length > 1 && capoG.some(function (r) { return r.reparto !== "conto"; })) {
+            var zf = jj + 1; if (tok[zf] === "ma" || tok[zf] === "pero") zf++;
+            var altraB = tok[zf] === "con" || tok[zf] === "col" ? scegli(trova(tok, zf + 1 + (COLLA[tok[zf + 1]] || UNO[tok[zf + 1]] ? 1 : 0)), function (x) { return x.cat === "bevanda"; }) : null, fineG = altraB ? zf + 1 + (COLLA[tok[zf + 1]] || UNO[tok[zf + 1]] ? 1 : 0) + altraB.len : jj + 1;
+            if (S.cur) S.cur.aperto = false; fineRichiamo();
+            capoG.forEach(function (r, zq) {
+              var c = clona(r); c.qta = c.qta0 = n; c.qtaDetta = c.qtaDetta0 = true; if (altraB && c.cat === "bevanda") c.n = altraB.v.n; c.dubbio = ""; c.dubbi = zq ? [] : ["un'altra uguale?"]; c.figlie = null; c.daUna = false; c.agg = c.altra = true; c.giudicata = c.tagliata = c.via = false; c.gemella = c.ecoTaglio = null;
+              c.da = i; c.dopo = fineG; c.seg = S.seg; S.nate.push(c); S.righe.push(c); S.cur = c;
+            });
+            S.natoA[i] = true; S.ultimaMod = null; S.resto = null; chiudiContesto(); S.cur.aperto = false; i = fineG; continue;
+          }
+          var fineU = UGUALE[tok[jj]] ? jj + 1 : tok[jj] === "con" && tok[jj + 1] === "tutto" && S.cur.mod.length ? jj + 2 : tok[jj] === "senza" && (tok[jj + 1] === undefined || tok[jj + 1] === "|") && tok[i - 1] === "e" && S.cur.mod.some(function (t) { return t.charAt(0) === "+"; }) ? jj + 1 : 0;
+          if (fineU) {
+            var tale2 = !!UGUALE[tok[jj]], cop = clona(S.cur); cop.qta = cop.qta0 = n; cop.qtaDetta = cop.qtaDetta0 = true; if (!tale2) { cop.mod = []; cop.note = []; } cop.dubbio = ""; cop.dubbi = []; cop.figlie = null; cop.daUna = false;
+            cop.agg = cop.altra = true; cop.giudicata = cop.tagliata = cop.via = false; cop.gemella = cop.ecoTaglio = null; cop.da = i; cop.dopo = fineU; cop.seg = S.seg; S.nate.push(cop); S.natoA[i] = true;
+            if (tale2 && n > 1 && tok[i - 1] !== "e" && tok[i - 1] !== "altre" && tok[i - 1] !== "altri") cop.dubbi = ["in tutto " + n + ", o altre " + n + "?"];
+            S.cur.aperto = false; fineRichiamo(); S.righe.push(cop); S.cur = cop; S.ultimaMod = null; S.resto = null; chiudiContesto(); S.attaccato = true; i = fineU; continue;
+          }
+          var fo = tok[jj] === "in" || tok[jj] === "da" ? jj + 1 : jj, nuovoF = /^COCA COLA/.test(S.cur.n) ? (/^(bottigli[ae]|grand[ei])$/.test(tok[fo] || "") ? "COCA COLA BOTTIGLIA" : /^(lattin[ae]|piccol[ae])$/.test(tok[fo] || "") ? "COCA COLA" : "") : "";
+          if (nuovoF && !eProdottoA(fo + 1) && tok[fo + 1] !== "di" && (nuovoF !== S.cur.n || tok[i - 1] === "e")) { S.qta = n; S.qtaDa = i; nuovaRiga({ n: nuovoF, cat: "bevanda", reparto: "conto" }); S.cur.agg = S.cur.altra = true; i = fo + 1; continue; }
+        }
         // «un'altra senza mozzarella», «un altro uguale»: la stessa voce di prima
         var dopoAltra = tok[jj + 1];
         if ((tok[jj] === "altra" || tok[jj] === "altro" || tok[jj] === "altre" || tok[jj] === "altri") && S.cur &&
-            (dopoAltra === undefined || dopoAltra === "|" || dopoAltra === "a" || dopoAltra === "per" || dopoAltra === "grazie" || dopoAltra === "e" || dopoAltra === "senza" || dopoAltra === "con" || dopoAltra === "uguale" ||
-             dopoAltra === "uguali" || (trova(tok, jj + 1)[0] || {}).cottura)) {
-          var altra = clona(S.cur);
-          altra.qta = n; altra.qtaDetta = true; altra.mod = []; altra.note = []; altra.dubbio = "";
+            (dopoAltra === undefined || dopoAltra === "|" || dopoAltra === "a" || dopoAltra === "per" || dopoAltra === "grazie" || dopoAltra === "e" || dopoAltra === "senza" || dopoAltra === "con" || UGUALE[dopoAltra] || NORMALE[dopoAltra] || dopoAltra === "ancora" ||
+             (trova(tok, jj + 1)[0] || {}).cottura)) {
+          var altra = clona(S.cur), tale = !!UGUALE[dopoAltra];                                                // «un'altra uguale» tiene anche le modifiche, «un'altra normale» no
+          altra.qta = n; altra.qtaDetta = true; if (!tale) { altra.mod = []; altra.note = []; } altra.dubbio = "";
+          if (!tale && (S.cur.mod.length || S.cur.note.length) && (dopoAltra === undefined || dopoAltra === "|" || dopoAltra === "grazie" || dopoAltra === "e")) altra.dubbi = ["normale, o uguale a quella di prima?"];
           if (altra.gusti) altra.gusti = [];
           S.cur.aperto = false;
           fineRichiamo();
           altra.da = i; altra.dopo = jj + 1; altra.seg = S.seg; altra.qta0 = n; altra.qtaDetta0 = true; altra.agg = true; altra.altra = true; S.nate.push(altra); S.natoA[i] = true;
           S.righe.push(altra); S.cur = altra; S.ultimaMod = null; chiudiContesto(); S.attaccato = true;
-          i = jj + 1; if (tok[i] === "uguale" || tok[i] === "uguali") i++;
+          i = jj + 1; while (UGUALE[tok[i]] || NORMALE[tok[i]] || tok[i] === "ancora") i++;
           continue;
         }
         // «quanto costa la margherita? | sei»: è il prezzo
@@ -2246,6 +2799,7 @@
           var solo9 = true; for (var y9 = daSeg; y9 < i; y9++) if (tok[y9] === "per" || tok[y9] === "in" || !(RIEMPI[tok[y9]] || SEPARA[tok[y9]] || AGGIUNGE[tok[y9]]) || NUM[tok[y9]] != null) solo9 = false;
           if (solo9) { S.qta = n; S.qtaDa = i; rigaDaVoce(S.chiesta); S.chiesta = null; i += len; continue; }
         }
+        if (!S.cat && S.qta == null && S.cur && !S.oraChiesta && !opz.grezzo && S.righe.indexOf(S.cur) >= 0 && S.cur.seg === S.seg - 1 && S.cur.qta === n && !S.cur.quanteNonDette && (tok[i + len] === undefined || tok[i + len] === "|") && tok.slice(daPezzo(i), i).every(function (x) { return CONFERMA[x] || x === "va"; })) { S.cur.segC = S.seg; i += len; S.cur.corretta = i; continue; }
         if (S.cat && S.qta != null && S.cat !== "pizza" && (tok[i - 1] === "anzi" || tok[i - 1] === "no" || tok[i - 1] === "scusa") && (!prodottoLi(tok, i + len) || /^birr[ae]$/.test(tok[i + len]))) {
           S.qta = n; S.qtaDa = i; i += len; if (S.cat === "birra" && /^birr[ae]$/.test(tok[i] || "")) i++;           // «due birre, anzi tre», «due birre, anzi tre birre bud»
           continue;
@@ -2269,8 +2823,8 @@
 
       // --- il resto ---
       if (w === "e") { S.dopoE = true; if (S.qta != null && !S.cat && tok[i - 1] === "|" && S.righe.length) S.qta = null; i++; continue; }      // «sì una | e delle crocchette»: l'«una» non è delle crocchette
-      if ((w === "altre" || w === "altri") && S.cur && !S.cat && S.qta == null && S.cur.cat !== "menu" && numeroA(i + 1) && numeroSolo(i + 1 + numeroA(i + 1).len) && !modificaA(i + 1 + numeroA(i + 1).len, true)) {      // «poi altre due»
-        var piu2 = numeroA(i + 1), al2 = clona(S.cur); al2.qta = al2.qta0 = piu2.n; al2.qtaDetta = al2.qtaDetta0 = true; al2.mod = []; al2.note = []; al2.dubbio = ""; al2.dubbi = []; al2.figlie = null; al2.daUna = false; al2.agg = al2.altra = true; al2.giudicata = al2.tagliata = al2.via = false; al2.gemella = al2.ecoTaglio = null; if (al2.gusti) al2.gusti = [];
+      if ((w === "altre" || w === "altri") && S.cur && !S.cat && S.qta == null && S.cur.cat !== "menu" && numeroA(i + 1) && (numeroSolo(i + 1 + numeroA(i + 1).len) || UGUALE[tok[i + 1 + numeroA(i + 1).len]]) && !modificaA(i + 1 + numeroA(i + 1).len, true)) {      // «poi altre due»
+        var piu2 = numeroA(i + 1), al2 = clona(S.cur); al2.qta = al2.qta0 = piu2.n; al2.qtaDetta = al2.qtaDetta0 = true; if (!UGUALE[tok[i + 1 + piu2.len]]) { al2.mod = []; al2.note = []; } al2.dubbio = ""; al2.dubbi = []; al2.figlie = null; al2.daUna = false; al2.agg = al2.altra = true; al2.giudicata = al2.tagliata = al2.via = false; al2.gemella = al2.ecoTaglio = null; if (al2.gusti) al2.gusti = [];
         S.cur.aperto = false; fineRichiamo(); al2.da = i; al2.dopo = i + 1 + piu2.len; al2.seg = S.seg; S.nate.push(al2); S.natoA[i] = true; S.righe.push(al2); S.cur = al2; S.ultimaMod = null; S.resto = null; chiudiContesto(); S.attaccato = true; i += 1 + piu2.len; continue;
       }
       if (w === "altra" || w === "altro" || w === "altre" || w === "altri") { i++; continue; }
@@ -2288,6 +2842,12 @@
       if (w === "no") {
         // «una diavola, no, una capricciosa»: detto subito dopo una voce e subito prima di un'altra, è un ripensamento
         if (S.cur && S.cur.dopo === i && S.cur.seg === S.seg && NUM[tok[i + 1]] != null && eProdottoA(i + 2)) S.anzi = "no";
+        else if (S.cur && tok[i - 1] === "|" && S.cur.seg === S.seg - 1 && !S.cur.giudicata && NUM[tok[i + 1]] != null && !opz.grezzo) {                      // «una coca | no una fanta»
+          var dopo9 = scegli(trova(tok, i + 2), function (x) { return !x.soloIng; });
+          if (dopo9 && (dopo9.v.cat === "bevanda") === (S.cur.cat === "bevanda") && S.righe.indexOf(S.cur) >= 0) S.anzi = "no";
+        }
+        var solaB = S.cur && S.cur.cat === "bevanda" && S.righe.indexOf(S.cur) >= 0 && S.cur.seg >= S.seg - 1 && !opz.grezzo ? scegli(trova(tok, i + 1), function (x) { return x.cat === "bevanda"; }) : null;
+        if (solaB && solaB.v.n !== S.cur.n && (tok[i + 1 + solaB.len] === undefined || tok[i + 1 + solaB.len] === "|" || tok[i + 1 + solaB.len] === "grazie")) { S.eventi[i] = true; S.cur.n = solaB.v.n; S.cur.dubbio = ""; S.cur.dopo = null; sistemate(S.cur); i += 1 + solaB.len; continue; }
         S.dopoE = false; S.attaccato = false; i++; continue;
       }
       if (RIEMPI[w]) {
@@ -2314,7 +2874,7 @@
       var viaParole = {};
       S.tagli.forEach(function (t) { for (var q = t[0]; q < t[1]; q++) viaParole[q] = true; });
       var segni = S.segni.filter(function (g) { return g.riga.da != null && !viaParole[g.riga.da] && S.righe.indexOf(g.riga) >= 0; }).map(function (g) { var da = 0; for (var q = 0; q < g.riga.da; q++) if (!viaParole[q]) da++; return { da: da, t: g.t, n: g.n }; });
-      return capisci("", { adesso: adesso, tok: tok.filter(function (x, q) { return !viaParole[q]; }), giro: (opz.giro || 0) + 1, segni: segni });
+      return capisci("", { adesso: adesso, tok: tok.filter(function (x, q) { return !viaParole[q]; }), giro: (opz.giro || 0) + 1, segni: segni, ripete: ripete });
     }
     burgerDetti(); birreDette();
     // «la gustosa», detta una volta sola, con l'articolo e senza «vorrei»: spesso è una domanda che l'orecchio ha preso a metà. Due in fila («la diavola e la capricciosa») sono un ordine
@@ -2323,6 +2883,8 @@
     });
     // «due mezzi metri, uno margherita»: dell'altro non ha detto i gusti
     S.righe.slice().forEach(function (r) { if (r.divisi > 0) S.righe.splice(S.righe.indexOf(r) + 1, 0, { qta: r.divisi, qtaDetta: true, n: r.n, cat: r.cat, reparto: r.reparto, mod: [], note: [], gusti: [], dubbio: "", ing: false }); });
+    // detta apposta in più, o per un'altra persona: la schermata non la scambia per una rilettura
+    S.righe.forEach(function (r) { if (r.altra || (r.da != null && altraPersona(r) && S.righe.some(function (x) { return x !== r && x.n === r.n && x.cat === r.cat && x.da < r.da; }))) r.inPiu = true; });
     S.righe = componiMenu(S.righe);
     if (S.allergie.length) avviso("Ha parlato di allergie o intolleranze (" + S.allergie.join(", ") + "): chiedi bene prima di confermare.");
 
@@ -2330,7 +2892,8 @@
       if (r.gusti && !r.gusti.length) r.dubbio = r.dubbio || "con che gusti?";
       if (r.dubbi && r.dubbi.length) r.dubbio = (r.dubbio ? [r.dubbio] : []).concat(r.dubbi).join("; ");
       delete r.aperto; delete r.frazioni; delete r.forma; delete r.per; delete r.dubbi; delete r.daUna; delete r.quanteNonDette;
-      delete r.da; delete r.dopo; delete r.seg; delete r.qta0; delete r.qtaDetta0; delete r.agg; delete r.figlie; delete r.via; delete r.altra;
+      if (!r.inPiu) delete r.inPiu;
+      delete r.da; delete r.dopo; delete r.seg; delete r.qta0; delete r.qtaDetta0; delete r.agg; delete r.figlie; delete r.via; delete r.altra; delete r.corretta; delete r.segC;
       delete r.giudicata; delete r.tagliata; delete r.gemella; delete r.ecoTaglio; delete r.conUna; delete r.normali; delete r.divisi; delete r.artSolo; delete r.conArt; delete r.confermata;
     });
     return {
