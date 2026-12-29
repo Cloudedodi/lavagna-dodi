@@ -257,6 +257,30 @@
     "dimmi tutto", "ditemi tutto", "ciao dimmi tutto", "allora dimmi", "allora ditemi", "allora mi dica", "eccomi dimmi", "eccomi dimmi pure", "sì dimmi", "sì dimmi pure", "sì mi dica", "tocca a te dimmi", "tocca a te dimmi pure",
     "ciao cosa prendi", "ciao cosa prendete", "che cosa prendi", "che cosa prendete", "allora cosa prendi", "cosa ti faccio oggi", "ciao cosa ti faccio", "allora avete deciso", "ciao avete già deciso", "avete già scelto", "ciao volete ordinare"];
 
+  // COME SI PARLA DAVVERO AL TELEFONO (dalle prime telefonate vere in vivavoce, 29/12/2026). L'orecchio sceglie fra le frasi che gli si insegnano: «ok», che la ragazza dice in ogni frase, lui
+  // lo sapeva appena, e scriveva la parola del menu più vicina: «coca», «bock», «poca», «porcini», «zucchini». «Mi dici il nome» diventava «spinaci nome», «in menù» «in meno»
+  var OK_POI = ["", "poi", "perfetto", "allora", "perfetto allora", "va bene", "va benissimo", "grazie", "a dopo", "a dopo ciao", "ciao", "a posto", "altro", "poi altro", "dimmi", "dimmi pure", "e poi", "un attimo", "quindi", "sì", "sì sì",
+    "per che ora", "a che ora", "a che nome", "a nome", "mi dai un nome", "mi dai il nome", "mi dici il nome", "mi dici un nome", "un nome", "il nome", "anche un nome", "e anche un nome", "in menù", "solo panino", "da bere", "tra un quarto d'ora", "tra una mezz'ora"];
+  var ORE_AL_TELEFONO = ["le sette", "le sette e mezza", "le sette e un quarto", "le sette e tre quarti", "le sette e quarantacinque", "le sette e venti", "le otto", "le otto e mezza", "le otto e un quarto", "le otto e tre quarti", "le otto e quarantacinque",
+    "le otto e venti", "le otto e cinquanta", "le otto meno un quarto", "le nove", "le nove e mezza", "le nove meno un quarto", "le dodici e mezza", "l'una"];
+  var ORA_PRIMA = ["riesco per", "riesco verso", "facciamo per", "facciamo verso", "ok per", "ok riesco verso", "ok e riesco verso", "allora verso", "anche", "va bene per", "sì per", "ti va bene per", "non riesco prima delle"];
+  var PARLATA = ["mi dai un nome", "mi dai il nome", "mi dici il nome", "mi dici un nome", "mi dice il nome", "mi dice un nome", "mi dite il nome", "mi lasci un nome", "mi lasci il nome", "mi fai un nome", "anche un nome", "e anche un nome", "e il nome", "e un nome", "splendido mi dici il nome",
+    "splendido mi dai un nome", "splendido a che nome", "perfetto mi dai un nome", "perfetto a che nome", "splendido", "splendido a dopo", "e a che nome", "a nome di chi", "e per che ora", "per che ora le vuoi", "per che ora ti servono", "per che ora la vuoi", "e per che ora ti servono",
+    "in menù o solo panino", "in menù con patatine o solo panino", "con patatine o solo panino", "con le patatine o solo il panino", "con menù con patatine o solo panino", "lo vuoi in menù", "lo vuole in menù", "li vuoi in menù", "vuole le patatine", "vuoi le patatine", "vuole patatine", "vuoi patatine",
+    "menù o solo panino", "in menù", "sì in menù", "no solo panino", "solo panino", "solo il panino", "solo i panini", "solo panino sì", "panino sì", "senza patatine", "senza patatine solo panino", "sì con patatine", "sì con le patatine", "con patatine e coca", "con patatine e bibita",
+    "e da bere", "da bere", "qualcosa da bere", "vuoi qualcosa da bere", "da bere niente", "niente da bere", "sono da asporto", "da asporto", "per asporto", "è da asporto", "sì da asporto", "da asporto sì", "da portare via", "un attimo", "un attimo solo", "attimo solo", "un secondo", "aspetta un attimo",
+    "un attimo che guardo", "altro", "altro poi", "poi altro", "ti serve altro", "qualcos'altro", "prima possibile", "il prima possibile", "appena possibile", "subito", "adesso", "non riesco", "prima non riesco", "siamo pieni", "è pieno", "è un po' tardi", "va bene lo stesso", "sì va bene", "va benissimo", "sì sì",
+    "sì grazie", "no grazie", "no basta così", "no no", "è possibile", "se è possibile", "volevo ordinare", "volevo ordinare una pizza", "volevo ordinare delle pizze", "volevo ordinare due pizze", "vorrei ordinare una pizza", "vorrei ordinare delle pizze", "vorrei ordinare due pizze", "ciao volevo ordinare",
+    "ciao volevo ordinare delle pizze", "buonasera volevo ordinare", "buonasera vorrei ordinare delle pizze", "salve volevo ordinare", "senti volevo ordinare", "per stasera", "ordinare per stasera", "poi mi fai", "e poi mi fai", "e poi mi fai una", "e poi mi fai un", "poi fai", "e poi fai", "me ne fai un'altra",
+    "me ne fai un'altra uguale", "me ne fai un altro uguale", "e un'altra uguale", "e un altro uguale", "vorrei prenotare", "vorrei prenotare un tavolo", "vorrei prenotare per stasera", "volevo prenotare un tavolo", "un tavolo per quattro", "siamo in quattro", "siamo in sei", "per quattro persone", "per sei persone",
+    "quante persone", "quanti mezzi metri", "mezzi metri", "un metro", "per i bambini", "quanti pezzi", "quanto è grande", "quanto viene", "vengo dopo", "passo dopo", "arrivo", "tra dieci minuti", "tra venti minuti", "tra un quarto d'ora", "tra una mezz'ora", "fra una mezz'ora"];
+  function frasiParlate() {
+    var o = PARLATA.slice(); OK_POI.forEach(function (x) { o.push(("ok " + x).trim(), ("ok " + x).trim(), ("okay " + x).trim()); });
+    ORA_PRIMA.forEach(function (x) { ORE_AL_TELEFONO.forEach(function (h) { if (x !== "non riesco prima delle") o.push(x + " " + h); else if (/^le /.test(h)) o.push("non riesco prima del" + h); }); });
+    ORE_AL_TELEFONO.forEach(function (h) { o.push(h + " va bene", "al" + h + " va bene"); });
+    return o;
+  }
+
   // Frasi che somigliano a quelle qui sopra ma non sono la ragazza che prende un ordine. L'orecchio le deve conoscere, se no le scambia:
   // senza queste, il «signori, buonasera» del televisore diventava «dodi buonasera» (3 ordini inventati in un'ora di chiacchiere).
   var ESCHE = ["signori buonasera", "signora buonasera", "signore buonasera", "buonasera signora", "buonasera signori", "buonasera a tutti", "a tutti buonasera", "buonasera buonasera",
@@ -314,7 +338,7 @@
     vuoto: 25,             // aperto con la frase, ma nessuno ordina: si chiude (domande, sbagli di numero)
     // Al telefono, finché manca un prodotto, l'ora o il nome, si aspetta di più: chi chiama prima chiede («quanti mezzi metri per sei persone?»), la ragazza intanto scrive su DISH, e
     // l'ordine arriva dopo un minuto. Coi numeri qui sopra due telefonate vere su quattro si sono spezzate (29/12/2026, 18:23 e 18:27)
-    telefono: { silenzio: 25, silenzioPoi: 20, senzaUtili: 60, vuoto: 90, fermo: 40, riapre: 60 },
+    telefono: { silenzio: 25, silenzioPoi: 20, senzaUtili: 60, vuoto: 90, fermo: 40, riapre: 60 }, telefonoInTutto: 150,
     soloNome: { silenzio: 20, silenzioPoi: 15, senzaUtili: 30, vuoto: 90, fermo: 40, riapre: 40 },      // …se manca solo il nome
     riapre: 20,            // chi ricomincia entro 20 secondi riapre lo stesso ordine…
     riapreSaluto: 10,      // …10, se si erano già salutati
@@ -332,6 +356,7 @@
     sicuraFrase: 0.7,      // …ma se l'ordine l'ha aperto la ragazza (con la frase o col tasto) una quantità con un prodotto sentito bene basta anche col rumore
     lontano: 12,           // dB sotto la voce della ragazza: è qualcuno in sala, non il cliente
     vivavoce: 0.74, vivavoceSopra: 10, vivavoceLontano: 26,      // il cliente al telefono in vivavoce (vedi quantoLontano)
+    vicinoComunque: 22,    // dB sopra il rumore: al telefono chi si sente così sta vicino al microfono, anche se la frase d'apertura era molto più forte (vedi vicinoComunque)
     clienteLontano: 22,    // …ma chi risponde alla ragazza con un ordine chiaro è il cliente, anche se sta a un metro e mezzo e lei a trenta centimetri dal microfono
     // un prodotto detto da solo, senza quantità: sotto 12 dB dal rumore non è una voce; fra 12 e 20 vale se è forte come chi ordina; mai se è 10 dB più debole di lui
     nudaRumore: 12, nudaSopra: 20, nudaVicino: 3, nudaSotto: 10,
@@ -390,7 +415,7 @@
   function frasiNuove() {
     var out = [], volte = function (lista, n) { lista.forEach(function (f) { f = (f.t || f).toLowerCase().replace(/[.,:!?]/g, ""); for (var k = 0; k < n; k++) out.push(f); }); };
     volte((opz.frasi || FRASI).filter(function (f) { return !f.muta; }), 3); volte(FRASI_LUNGHE, 3); volte([AVVISO], 3); volte(ESCHE, 3); volte(opz.saluti || SALUTI, 3); volte(SALUTI_LUNGHI, 5);
-    DOMANDE.forEach(function (q) { volte(q.d, 2); }); volte(SERVIZIO_LUNGHE, 2);
+    DOMANDE.forEach(function (q) { volte(q.d, 2); }); volte(SERVIZIO_LUNGHE, 2); volte(frasiParlate(), 1);
     return out;
   }
   // cerca la frase «tok» fra le parole; rende dove comincia e dove finisce (le parole sconosciute in mezzo si saltano)
@@ -436,7 +461,7 @@
     }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=16");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=21");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=22");
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
   function nuovoRiconoscitore(m, o) {
@@ -1119,7 +1144,8 @@
   // «aggiungi»…) o se non ha fatto in tempo a finire. Se no è un altro cliente: sul banco del 28/12, con ordini di fila, finivano tutti in uno.
   var RIPRENDE = ["aspetta", "aspetti", "anzi", "aggiungi", "aggiungo", "aggiunga", "aggiungiamo", "aggiunta", "cambia", "cambiamo", "cambi", "togli", "tolga", "scusa", "scusi", "dimenticavo", "dimenticato", "anche", "ancora", "pure", "invece"];
   function eUnAltro(f, pp) {
-    var o = chiuso.ord; if (o.motivo !== "saluto" || f.s - chiuso.fine < 2) return false;
+    var o = chiuso.ord; if (o.salutoVero != null) return !pp.slice(0, 6).some(function (q) { return RIPRENDE.indexOf(q.p) >= 0; });
+    if (o.motivo !== "saluto" || f.s - chiuso.fine < 2) return false;
     var r; try { r = C.capisci(o.testo || "", {}); } catch (e) { return false; }
     if (!r.righe.length || !(r.ora || r.nome)) return false;
     return !pp.slice(0, 6).some(function (q) { return RIPRENDE.indexOf(q.p) >= 0; });
@@ -1198,10 +1224,16 @@
     var c = sicurezzaDi(pp), sopra = quantile(pp.map(function (q) { return q.sopraM == null ? 0 : q.sopraM; }), 0.5), dice = c >= N.vivavoce && sopra >= N.vivavoceSopra && (punti(pp, N.vivavoce) >= 0.5 || diceOra(pp) || !!cerca(pp, ["a", "nome"]));
     return dice ? (sopra >= N.vivavoceSopra + 12 ? N.vivavoceLontano : N.clienteLontano) : c < 0.9 ? N.lontano : N.clienteLontano;
   }
+  // Chi apre la telefonata spesso ha la bocca sul microfono (-29 dB) e poi parla normale (-42): misurando da lì le sue stesse parole restavano fuori, «troppo lontane», e la telefonata si
+  // chiudeva a metà (vera, 29/12/2026 18:59: sette mezzi metri e l'ora trattata per due minuti)
+  function vicinoComunque(pp) { return !!ord && ord.daFrase === "telefono" && sicurezzaDi(pp) >= N.sicuraFrase && quantile(pp.map(function (q) { return q.sopraM == null ? 0 : q.sopraM; }), 0.5) >= N.vicinoComunque; }
+  // «poca, i bambini, mezzi metri, un'ora», capito a metà: nell'ordine non aggiunge niente, ma dice che la telefonata è ancora in corso
+  var PARLA = "metri metro mezzi mezzo pizza pizze burger hamburger patatine menu piadina piadine panino panini ora ore quarto quarti mezza minuti persone bambini".split(" ");
+  function siParlaDiPizze(pp) { return pp.some(function (q) { return q.c >= 0.6 && (PARLA.indexOf(q.p) >= 0 || T.nudi[q.p] || (T.numeri[q.p] >= 2)); }); }
   function utile(f) {
     var pp = f.parole, c = sicurezzaDi(pp), aperto = ord.come === "frase" || ord.come === "tasto";
     if (c < (aperto ? N.sicuraFrase : N.sicuraDentro)) return false;
-    if (ord.vicino > -110 && livelloDi(pp) < ord.vicino - (ord.daFrase === "telefono" ? quantoLontano(pp) : N.lontano)) return false;
+    if (ord.vicino > -110 && livelloDi(pp) < ord.vicino - (ord.daFrase === "telefono" ? quantoLontano(pp) : N.lontano) && !vicinoComunque(pp)) return false;
     if (soloRumore(f, chiOrdina(inFrasi(ord.parole)))) return false;
     if (c < N.sicuraDentro) return punti(pp, N.sicuraFrase) >= 0.55;      // (punti vale 0,6 per ogni «quantità + prodotto» quando la frase non è sicurissima)
     if (ha(pp, CONVERSA)) return true;
@@ -1236,6 +1268,10 @@
       var t = trovaFrase(f.parole, true);
       // (se si erano già salutati è un'altra telefonata anche quando la frase arriva attaccata alle chiacchiere: «vorrei due olive pizzeria dodi buonasera dimmi pure»)
       if (t && t.s >= ord.da + 4 && t.frase.dove === "telefono" && t.c >= 0.75 && (t.da <= 3 || salutati || trovaSaluto({ parole: f.parole.slice(0, t.da), e: t.s }))) { nuovo = t; if (salutati) finoA = f.s; }
+      // «prego, dimmi tutto» dopo un quarto di minuto che della telefonata non si sente più niente: è un cliente al banco, un altro ordine (vera, 29/12/2026 19:28: due ordini finiti in uno)
+      if (!nuovo && ord.daFrase === "telefono" && f.s >= ord.da + 20) {
+        var td = trovaFrase(f.parole, false), up = ord.da, kp; if (td && !td.frase.forte && !td.frase.saluto && td.da <= 2) { for (kp = 0; kp < k; kp++) if (utile(frasi[kp])) up = Math.max(up, frasi[kp].e); if (f.s - up >= N.senzaUtili) nuovo = td; }
+      }
       var sf = f.s >= (ord.riapertoDa || 0) - 0.01 ? trovaSaluto(f) : null; if (sf && sf.forte) salutati = true;
     }
     if (nuovo) {
@@ -1246,19 +1282,24 @@
     trovaCliente(frasi);
     // l'ultima frase utile, e il saluto dopo di lei
     if (!ord.conRighe) ord.conRighe = frasi.some(function (f1) { return utile(f1) && punti(f1.parole, N.sicuraFrase) >= 0.4; });
-    ord.saluto = null; ord.poi = null;
+    ord.saluto = null; ord.poi = null; var salutoVero = null;
     frasi.forEach(function (f2) {
       var s = f2.s >= (ord.riapertoDa || 0) - 0.01 ? trovaSaluto(f2) : null, u = utile(f2);
       f2.saluto = s; f2.utile = u;
+      // «grazie, a dopo, ciao, grazie, ciao ciao»: quando ci si saluta due volte e c'è già tutto la telefonata è finita, anche se subito dopo si sente ordinare: è un altro (vera, 29/12/2026 19:09)
+      if (salutoVero == null && s && s.forte && quantiSaluti(f2.parole) >= 2 && tuttoDetto(f2.s)) salutoVero = s.e;
+      if (salutoVero != null && f2.s > salutoVero + 0.3) return;
+      if (ord.daFrase === "telefono" && vicinoComunque(f2.parole) && siParlaDiPizze(f2.parole)) ord.viva = Math.max(ord.viva || 0, f2.e);
       if (u && !(s && s.forte)) { ord.ultimoUtile = Math.max(ord.ultimoUtile, f2.e); if (ord.saluto != null && punti(f2.parole) >= 1) ord.saluto = null; }
       if (s && s.forte) { if (ord.saluto == null) ord.saluto = s.e; else ord.saluto = Math.min(s.e, ord.saluto + 4); }
       else if (s) ord.poi = s.e;
     });
-    if (opz.diario) frasi.forEach(function (f3) { if (f3.e > visto && (nuovo || fronte() - f3.e >= P_PAUSA)) { diarioFrase(f3, ord); visto = f3.e; } });
+    ord.salutoVero = salutoVero;
+    if (opz.diario) frasi.forEach(function (f3) { if (!(salutoVero != null && f3.s > salutoVero + 0.3) && f3.e > visto && (nuovo || fronte() - f3.e >= P_PAUSA)) { diarioFrase(f3, ord); visto = f3.e; } });
     if (nuovo) {
       chiudi("silenzio", "un altro ordine", ord.saluto != null ? ord.saluto : Math.max(ord.ultimoUtile, ord.da));
       archivia(); parole = resto2;
-      apri({ fonte: "telefono", sicurezza: 0.6 + 0.3 * nuovo.c, frase: nuovo.frase, da: nuovo.e, inizio: nuovo.s, come: "frase", liv: nuovo.liv, c: nuovo.c });
+      apri({ fonte: nuovo.frase.dove === "telefono" ? "telefono" : "banco", sicurezza: 0.6 + 0.3 * nuovo.c, frase: nuovo.frase, da: nuovo.e, inizio: nuovo.s, come: "frase", liv: nuovo.liv, c: nuovo.c });
       return;
     }
     scrivi(false);
@@ -1290,7 +1331,7 @@
       if (fino != null && f.s > fino + 0.2) return;
       if (soloRumore(f, chi)) { ord.tolte++; return; }
       var pp = f.parole, s = trovaSaluto(f);
-      if (ord.vicino > -110 && livelloDi(pp) < ord.vicino - (ord.daFrase === "telefono" ? quantoLontano(pp) : sicurezzaDi(pp) < 0.9 ? N.lontano : N.clienteLontano)) return;
+      if (ord.vicino > -110 && livelloDi(pp) < ord.vicino - (ord.daFrase === "telefono" ? quantoLontano(pp) : sicurezzaDi(pp) < 0.9 ? N.lontano : N.clienteLontano) && !vicinoComunque(pp)) return;
       // «a nome rossi grazie ciao» in un fiato: il nome resta (prima si perdeva: si teneva solo da «grazie» in poi). Si toglie solo se lì in mezzo c'è un prodotto senza numero
       if (s && s.forte && s.da && ord.conRighe && !pp.slice(0, s.da).some(function (q) { return T.numeri[q.p] != null || q.p === "un'"; }) && detto(pp.slice(0, s.da).map(function (q) { return q.w; }).join(" ")).righe.length) {
         var conNome = cerca(pp.slice(0, s.da), ["a", "nome"]); pp = pp.slice(conNome ? conNome.da : s.da);
@@ -1440,6 +1481,12 @@
     if (!ord && !attesa && !nastro.aperto && !nastro.chiusure.length && !nastro.scaldo) orecchi.forEach(function (o) { if (!o.coda.length && nastro.arrivati - o.natoA > N.ricrea * HZ) ricrea(o); });
   }
   // al telefono ci si saluta sempre: finché non ci si è salutati, e all'ordine manca qualcosa, la telefonata non è finita
+  function quantiSaluti(pp) { var t = " " + pp.map(function (q) { return q.p; }).join(" ") + " "; return (t.match(/ (?:ciao|arrivederci|arrivederla)(?= )/g) || []).length + (/ a dopo /.test(t) ? 1 : 0) + (/ buona (?:serata|giornata) /.test(t) ? 1 : 0); }
+  // l'ordine è già completo a quel momento: almeno un prodotto e l'ora
+  function tuttoDetto(fino) {
+    var t; try { t = testoOrdine(fino - 0.3); if (ord.testoS !== t) { ord.testoS = t; var r = C.capisci(t, {}); ord.tuttoS = r.righe.length > 0 && !!r.oraTesto; } } catch (e) { return false; }
+    return !!ord.tuttoS;
+  }
   function pazienza() {
     if (!ord || ord.come !== "frase" || ord.daFrase !== "telefono") return N;
     if (ord.provato !== ultimoTesto) {
@@ -1451,9 +1498,11 @@
   function controllaFine() {
     if (!ord || ord.come === "tasto") { if (ord && adesso() - ord.da > N.massimo) chiudi("silenzio", "troppo lungo"); return; }
     var fr = fronte(), voce = Math.max(nastro.ultimaVoce / HZ, ord.da), zitto = Math.max(0, fr - voce), utile2 = Math.max(ord.ultimoUtile, ord.da), fermo = fr - utile2;
+    if (ord.salutoVero != null && fr - ord.salutoVero >= 0.8) return chiudi("saluto", "", ord.salutoVero);
     // salutati: si chiude dopo 2 secondi, anche se in sala si continua a parlare (chi ricomincia davvero riapre)
     if (ord.saluto != null && ord.saluto >= utile2 - 3 && fr - ord.saluto >= N.dopoSaluto) return chiudi("saluto", "", ord.saluto);
     var P = zitto >= N.silenzioPoi || fermo >= N.silenzio ? pazienza() : N;
+    if (P !== N && ord.viva > utile2 && fermo < N.telefonoInTutto) fermo = Math.max(0, fr - ord.viva);
     if (ord.conRighe) {
       if (zitto >= (ord.poi != null && ord.poi >= utile2 - 1 ? P.silenzioPoi : P.silenzio)) return chiudi("silenzio", "", utile2);
       if (fermo >= P.senzaUtili) return chiudi("silenzio", "si parla d'altro", utile2);
@@ -1463,11 +1512,11 @@
   function chiudi(motivo, perche, quandoE) {
     var o = ord, fine = quandoE == null ? adesso() : quandoE, riapreP = motivo === "silenzio" && perche !== "un altro ordine" ? pazienza().riapre : N.riapre;
     // quello che si è sentito dopo la fine è di qualcun altro: fuori dall'ordine
-    scrivi(true, motivo === "tasto" ? null : motivo === "saluto" ? fine + 4 : fine);
+    scrivi(true, motivo === "tasto" ? null : motivo === "saluto" ? fine + (o.salutoVero != null ? 0.1 : 4) : fine);
     o.motivo = motivo; o.perche = perche || ""; o.fine = fine; o.testo = ultimoTesto;
-    if (motivo !== "tasto") { var dopo = o.parole.filter(function (q) { return q.s > fine + 0.2; }); o.parole = o.parole.filter(function (q) { return q.s <= fine + 0.2; }); if (motivo === "silenzio" && perche !== "un altro ordine") parole = dopo.concat(parole); }
+    if (motivo !== "tasto") { var dopo = o.parole.filter(function (q) { return q.s > fine + 0.2; }); o.parole = o.parole.filter(function (q) { return q.s <= fine + 0.2; }); if ((motivo === "silenzio" && perche !== "un altro ordine") || o.salutoVero != null) parole = dopo.concat(parole); }
     ord = null; chiuso = { ord: o, fine: fine, riapre: riapreP };
-    visto = Math.max(visto, fronte() - 0.01); senza = []; attesa = null; nastro.daScaldare = true;
+    visto = o.salutoVero != null ? Math.max(visto, fine + 0.2) : Math.max(visto, fronte() - 0.01); senza = []; attesa = null; nastro.daScaldare = true;
     // l'orecchio riparte da zero per il prossimo cliente, se non sta già ascoltando qualcos'altro
     if (!nastro.aperto && !nastro.chiusure.length) rinfresca();
     avvisa("fine", { id: o.id, motivo: motivo, perche: o.perche, fonte: o.fonte, sicurezza: arr(o.sicurezza, 2) });
