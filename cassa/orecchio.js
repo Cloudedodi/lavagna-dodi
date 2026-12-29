@@ -1577,7 +1577,7 @@
     apriModello().then(function (m) {
       nuovoOrecchio(m); azzeraAscolto(); ultimaRisposta = orologio(); inRipartenza = false;
       for (var q = 1; q < previsti; q++) rimetti();                                      // e tornano anche gli altri
-    }, function () { inRipartenza = false; ultimaRisposta = orologio(); });
+    }, function () { inRipartenza = false; ultimaRisposta = orologio(); setTimeout(function () { if (acceso && nastro && !orecchi.length) riparti(); }, 8000); });
   }
   // Il tasto di riserva. Con inizia("tasto", { id }) si continua a voce un ordine che c'è già, per esempio uno messo in sospeso:
   // in quel caso «parole» porta solo quello che si dice da adesso in poi. L'ordine aperto col tasto lo chiude solo il tasto.
@@ -1690,8 +1690,9 @@
     if (o.spia) p.spia = function (f) { f.lato = inDue ? "sinistra" : ""; f.vera = primo.oraVera; o.spia(f); };
     if (!inDue) return primo.accendi(p);
     memoria = { sinistra: [], destra: [] }; comuni = 0; doppie = 0; p.giudice = function (q) { return giudica("sinistra", q); };
-    // due ascolti con due orecchi l'uno: in tutto quattro, invece dei tre di quando è solo
-    p.orecchi = o.orecchi || 2;
+    // due ascolti con un orecchio l'uno: in tutto due, invece dei tre di quando è solo. Con quattro, sulla cassa, finiva la memoria: si rompevano uno dopo l'altro e un lato
+    // restava sordo (29/12/2026, 10:43 e 10:58). Un orecchio a 0,95 tiene il passo da solo: stessi ordini giusti (40 e 38 su 41, silenzio e cappa).
+    p.orecchi = o.orecchi || 1;
     altro = creaAscolto(true); iscritti.forEach(function (q) { if (q.nome !== "lati") q.via.push(altro.quando(q.nome, conLato(altro, "destra", q.fn, q.nome))); });
     var s = {}; for (k in p) s[k] = p[k]; s.senzaMicrofono = true; s.lati = null; s.giudice = function (q) { return giudica("destra", q); }; if (o.spia) s.spia = function (f) { f.lato = "destra"; f.vera = altro.oraVera; o.spia(f); };
     return primo.accendi(p).then(function (i) { return altro.accendi(s).then(function (j) { i.orecchi += j.orecchi; i.lati = 2; return i; }, function (e) { altro = null; inDue = false; i.erroreLati = String((e && e.message) || e); return i; }); });
