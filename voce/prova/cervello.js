@@ -775,7 +775,7 @@
       // per riconoscere la cassiera che ripete: seg = pezzo fra due pause · nate = le righe nell'ordine in cui sono nate, con le parole
       // da cui partono · eventi = dove comincia un'altra cosa (ora, nome, richiamo di una riga) · qtaDa, catDa = dove è cominciata la riga in arrivo
       // daGuardare = righe nate da quando si è guardato l'ultima volta · tagli = le parole da togliere prima di rifare il giro
-      seg: 0, oraDa: null, oraFine: null, ripasso: null, scelta: null, correggo: null, segni: [], dubbioPoi: null, quindici: null, nate: [], eventi: {}, natoA: {}, qtaDa: null, catDa: null, appenaNata: null, daGuardare: [], tagli: [] };
+      seg: 0, oraDa: null, oraFine: null, ripasso: null, scelta: null, correggo: null, segni: [], dubbioPoi: null, quindici: null, nate: [], eventi: {}, natoA: {}, qtaDa: null, catDa: null, appenaNata: null, daGuardare: [], tagli: [], rilette: [] };
 
     S.ripeteTutto = ripete >= 2;
     function avviso(t) { if (S.avvisi.indexOf(t) < 0) S.avvisi.push(t); }
@@ -1937,6 +1937,7 @@
           // l'ora c'era già, e questa frase ridice tutto quello che si era scritto più qualcos'altro: «una vecchia modena | per le nove e mezza | una vecchia modena e una nord padana»
           (detta && !aperto && u && u <= 2 && k === tutte.length && !libere.length && prima.seg > tutte[tutte.length - 1].seg && !chiedeLui(un));
         if (!sicuro) continue;
+        tutte.forEach(function (x) { if (libere.indexOf(x) < 0 && S.rilette.indexOf(x) < 0) S.rilette.push(x); });
         diverse.forEach(function (c) {
           if (c[1].quanteNonDette || !c[1].qtaDetta0) { S.segni.push({ riga: c[1], n: c[0].qta0 }); return; }                  // «margherite e una marinara | allora tre margherite…»: erano tre
           if (c[0].qta0 !== c[1].qta) { segna(c[1], "nel riepilogo " + c[0].qta0 + ": quante sono?"); S.diversa = { riga: c[1], seg: S.seg }; }
@@ -2037,7 +2038,7 @@
           if (unPezzo && !sicuro && confB) sicuro = true;                                                      // «una diavola | ok una diavola»: è la ragazza che conferma
           if (sicuro && chiedeLui(B[0]) && !chiedeLui(O[0]) && !CONFERMA[tok[fineB]]) { sicuro = false; inMezzo = false; }                       // «due margherite | mettimi due margherite»: si chiede
           if (!sicuro && h === 1 && S.tagli.length && B[0].agg) sicuro = true;                               // sta ripetendo tutto quello che dice il cliente
-          if (sicuro) S.tagli.push([B[0].da, fineB]);
+          if (sicuro) { S.tagli.push([B[0].da, fineB]); O.forEach(function (x) { if (S.rilette.indexOf(x) < 0) S.rilette.push(x); }); }
           else if (!unPezzo) dubbio(B[0], "da qui \u00e8 ripetuto: sono altre?");
           else { dubbio(B[0], "ripetuta: \u00e8 un'altra?"); B[0].gemella = O[0]; O[0].gemella = B[0]; B[0].ecoTaglio = [B[0].da, fineB]; }
           B.forEach(function (r) { r.giudicata = true; });
@@ -3061,7 +3062,7 @@
       var viaParole = {};
       S.tagli.forEach(function (t) { for (var q = t[0]; q < t[1]; q++) viaParole[q] = true; });
       var segni = S.segni.filter(function (g) { return g.riga.da != null && !viaParole[g.riga.da] && S.righe.indexOf(g.riga) >= 0; }).map(function (g) { var da = 0; for (var q = 0; q < g.riga.da; q++) if (!viaParole[q]) da++; return { da: da, t: g.t, n: g.n, nome: g.nome }; });
-      return capisci("", { adesso: adesso, tok: tok.filter(function (x, q) { return !viaParole[q]; }), giro: (opz.giro || 0) + 1, segni: segni, ripete: ripete });
+      return capisci("", { adesso: adesso, tok: tok.filter(function (x, q) { return !viaParole[q]; }), giro: (opz.giro || 0) + 1, segni: segni, ripete: ripete, rilette: (opz.rilette || 0) + S.rilette.length });
     }
     burgerDetti(); birreDette();
     // «la gustosa», detta una volta sola, con l'articolo e senza «vorrei»: spesso è una domanda che l'orecchio ha preso a metà. Due in fila («la diavola e la capricciosa») sono un ordine
@@ -3087,7 +3088,8 @@
     });
     return {
       righe: S.righe, ora: S.ora, oraTesto: S.oraTesto, nome: S.nome, nomeChiesto: S.nomeChiesto && !S.nome,
-      avvisi: S.avvisi, nonCapito: S.nonCapito.map(function (x) { return x.t; })
+      avvisi: S.avvisi, nonCapito: S.nonCapito.map(function (x) { return x.t; }),
+      riletto: S.righe.length > 0 && ((opz.rilette || 0) + S.rilette.length) * 2 > S.righe.filter(function (r) { return r.cat !== "menu"; }).length      // la ragazza ha ripetuto l'ordine, o almeno più di metà
     };
   }
 

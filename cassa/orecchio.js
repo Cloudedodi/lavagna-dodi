@@ -11,7 +11,8 @@
    Come si usa (il contratto è al punto 4 di dev/REGOLE.txt):
      DodiOrecchio.accendi(opzioni) -> Promise      spegni()      inizia("tasto")      finisci()
      quando("inizio", fn)  { id, fonte: "telefono"|"banco"|"tasto", sicurezza: 0..1, riaperto, frase }
-     quando("parole", fn)  { id, testo, definitivo, fonte, sicurezza, nomiIncerti }   testo = tutto l'ordine fin qui, | nelle pause
+     quando("parole", fn)  { id, testo, definitivo, fonte, sicurezza, nomiIncerti, ripetuto }   testo = tutto l'ordine fin qui, | nelle pause; ripetuto = la ragazza l'ha già ridetto
+                           (può arrivare anche dopo «fine», se si scopre che una parola era dell'altro ordine)
      quando("fine", fn)    { id, motivo: "saluto"|"silenzio"|"tasto", perche, fonte, sicurezza }
      quando("stato", fn)   { ok, messaggio, ritardo, sente, pronto, buco: perché non sente, fa: da quanti millisecondi }
    Se arriva un «inizio» con un id già visto e riaperto: true, è lo stesso ordine che riprende.
@@ -428,7 +429,7 @@
     }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=15");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=19");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=20");
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
   function nuovoRiconoscitore(m, o) {
@@ -1050,7 +1051,7 @@
     var vivo = ord, o = chiuso.ord, t; ord = o;
     try { t = testoOrdine(o.motivo === "saluto" ? chiuso.fine + 4 : chiuso.fine); } finally { ord = vivo; }
     if (t === o.testo) return;
-    o.testo = t; avvisa("parole", { id: o.id, testo: t, definitivo: true, fonte: o.fonte, sicurezza: arr(o.sicurezza, 2), nomiIncerti: nomiIncerti(o.parole) });
+    o.testo = t; avvisa("parole", { id: o.id, testo: t, definitivo: true, fonte: o.fonte, sicurezza: arr(o.sicurezza, 2), nomiIncerti: nomiIncerti(o.parole), ripetuto: !!(o.ripetute || o.daLei) });
   }
   // E il contrario: parole di questo ordine sentite meglio dall'altro lato (la ragazza che sta nel mezzo e ripete l'ordine)
   function metti(lista) {
@@ -1289,7 +1290,10 @@
       }
       pezzi.push({ t: inTesto(pp), chi: chiParla(f.parole), c: sicurezzaDi(pp), timbro: timbroDi(f.parole), mezzo: !!opz.giudice && nelMezzo(f.parole) });
     });
-    return unisciVoci(pezzi).map(function (x) { return x.t; }).join(" | ");
+    pezzi = unisciVoci(pezzi);
+    // più di metà dei prodotti li ha detti la ragazza: l'ordine l'ha già ripetuto lei, anche quando il cliente non si è sentito
+    var dette = 0, sue = 0; pezzi.forEach(function (x) { var n = detto(x.t).righe.length; dette += n; if (x.chi === "lei") sue += n; }); ord.daLei = dette > 0 && sue * 2 > dette;
+    return pezzi.map(function (x) { return x.t; }).join(" | ");
   }
   // Un'ora tagliata a metà dalla voce di un altro non si scrive intera, si chiede: «per le otto meno |» per il cervello è un'ora sentita a metà
   var ORA_NUDA = /(?:^| )(?:per le|alle|verso le|per l'|all'|per) (?:una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici)(?: e)?$/;
@@ -1334,9 +1338,10 @@
     if (male || sue.length < uguali + rimaste.length) return uguali ? "allora" : "";
     if (!rimaste.length) return "si";
     if (!sicura || (!uguali && rimaste.length > 3)) return uguali ? "allora" : "";
-    // i nomi sentiti male: al loro posto lei ne dice altrettanti con lo stesso numero (e dello stesso genere, se non ce n'è almeno la metà di uguali)
+    // i nomi sentiti male: al loro posto lei ne dice altrettanti con lo stesso numero, e dello stesso genere: una «diavola» capita bene non diventa una «cola» (il genere può
+    // cambiare solo se da lui si era capito male e almeno metà dell'ordine torna)
     return rimaste.every(function (p) {
-      for (var k = 0; k < libere.length; k++) if ((uguali >= rimaste.length || genere(libere[k].cat) === genere(p.cat)) && (libere[k].qta === p.qta || !p.qtaDetta || p.dubbio)) { libere.splice(k, 1); return true; }
+      for (var k = 0; k < libere.length; k++) if (((!chiaro && uguali >= rimaste.length) || genere(libere[k].cat) === genere(p.cat)) && (libere[k].qta === p.qta || !p.qtaDetta || p.dubbio)) { libere.splice(k, 1); return true; }
       return false;
     }) ? "si" : uguali ? "allora" : "";
   }
@@ -1390,7 +1395,7 @@
     }
     ultimoDisegno = ora; ultimoTesto = t;
     fonteDalSuono();
-    avvisa("parole", { id: ord.id, testo: t, definitivo: !!definitivo, fonte: ord.fonte, sicurezza: arr(ord.sicurezza, 2), nomiIncerti: nomiIncerti(ord.parole) });
+    avvisa("parole", { id: ord.id, testo: t, definitivo: !!definitivo, fonte: ord.fonte, sicurezza: arr(ord.sicurezza, 2), nomiIncerti: nomiIncerti(ord.parole), ripetuto: !!(ord.ripetute || ord.daLei) });
   }
   // I nomi scritti ma poco sicuri. Un cognome che l'orecchio non conosce diventa quello più vicino che sa («Costi» → «conti»): sotto 0,9 di sicurezza stanno
   // 6 nomi sbagliati su 10 e solo 1 giusto su 10 (307 giusti e 209 sbagliati, voci finte, 29/12). La schermata li mostra in giallo
@@ -1526,7 +1531,7 @@
       id: o.id, tipo: o.fonte === "telefono" ? "telefonata" : vera ? "banco" : "altro", sicurezza: arr(o.sicurezza, 2), aperto: o.come, frase: o.frase, inizio: o.inizio, fine: o.fine,
       comanda: copriNomi(C.riassunto({ righe: c.righe, oraTesto: c.oraTesto, nome: "" }).replace(/ \| - \| -$/, "").replace(/ \| -$/, "")),
       righe: c.righe.filter(function (r) { return r.cat !== "menu"; }).map(C.vera || function (r) { return r; }).map(function (r) { var y = { q: r.qta, n: r.n, c: r.cat }; if (r.mod.length) y.m = r.mod.slice(); if (r.note.length) y.t = r.note.slice(); if (r.gusti) y.g = r.gusti.map(function (g) { return g.n; }); return y; }),
-      conta: contaRighe(c.righe), ora: c.ora || "", nome: c.nome ? "NOME" : "", dubbi: dubbi.map(copriNomi), domande: (o.domande || []).filter(function (x) { return x !== "ritiro"; }), tolte: o.tolte || 0,
+      conta: contaRighe(c.righe), ora: c.ora || "", nome: c.nome ? "NOME" : "", dubbi: dubbi.map(copriNomi), domande: (o.domande || []).filter(function (x) { return x !== "ritiro"; }), tolte: o.tolte || 0, ripetuto: !!(o.ripetute || o.daLei || c.riletto),
       motivo: o.motivo + (o.perche ? " (" + o.perche + ")" : ""), riaperto: o.riaperto, ritardo: arr(o.ritardoMax, 1), rumore: arr(rumore, 0), livello: arr(o.vicino, 0), lei: o.leiVera > -110 ? arr(o.leiVera, 0) : null, telefono: o.quotaTelefono == null ? null : o.quotaTelefono
     });
   }

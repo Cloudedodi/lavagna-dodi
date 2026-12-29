@@ -57,7 +57,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
 </main>
 <footer><button id="principale" type="button">Comincia</button><button id="copia" type="button">Copia il diario</button></footer>
 <button id="tocca" type="button">Tocca lo schermo per ricominciare ad ascoltare</button>
-<script src="orecchio.js?v=8abb50e9"></script>
+<script src="orecchio.js?v=282a1c33"></script>
 <script>
 /* Il diario della serata. La pagina resta aperta e scrive solo testo: quando, telefonata o banco, che ordine ha capito, che cosa non era chiaro.
    Mai audio, mai nomi, mai numeri di telefono (al loro posto NOME e NUMERO). Resta su questo apparecchio e, se il suo codice è stato acceso nel nostro
@@ -69,7 +69,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   var URL_API = "https://mwebwmxmtxsgeoktmhkc.supabase.co/rest/v1/rpc/", FUNZIONE = "cassa_filo";
   var CHIAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13ZWJ3bXhtdHhzZ2Vva3RtaGtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMjcxNjIsImV4cCI6MjEwNjYwMzE2Mn0.dpHkU74-N-_tFRhBT4PT54IAaiedBtCoCyfX_tGPQm8";
   var GIORNI = 30, PREFISSO = "dodi-diario-", VIVO = "dodi-diario-vivo", APERTA = "dodi-diario-aperta";
-  var PAGINA = "diario-27";
+  var PAGINA = "diario-28";
   /* Con le voci vere del locale l'orecchio è meno sicuro che con quelle finte: il 28/12, primo giorno, 3 ordini presi e nessuno segnato. Nel diario conviene
      segnare anche quelli dubbi («forse»): qui non stampa niente nessuno. La cassa usa i numeri di orecchio.js, più severi. */
   var LARGO = { sicura: 0.6, sicuraDentro: 0.65, sicuraSenza: 0.7, sicuraCliente: 0.7, fraseForte: 0.6, fraseDebole: 0.55, puntiDebole: 0.4, puntiCliente: 1, puntiSenzaFrase: 1.4, lontano: 18 };
@@ -216,7 +216,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   O.quando("episodio", function (e) {
     var a = quandoDi(e, e.inizio), b = quandoDi(e, e.fine);
     scrivi("episodio", a, { a: iso(b), durata: Math.max(1, Math.round((b - a) / 1000)), tipo: e.tipo, lato: e.lato || undefined, testo: e.testo, c: e.c, sicurezza: e.sicurezza, aperto: e.aperto, frase: e.frase, comanda: e.comanda, righe: e.righe, conta: e.conta, ora: e.ora, nome: e.nome || "", dubbi: e.dubbi, domande: e.domande,
-      chiuso: e.motivo, ripreso: e.riaperto, ritardo: e.ritardo, rumore: e.rumore, livello: e.livello == null ? null : e.livello, lei: e.lei == null ? undefined : e.lei, telefono: e.telefono == null ? null : e.telefono });
+      chiuso: e.motivo, ripreso: e.riaperto, ritardo: e.ritardo, rumore: e.rumore, livello: e.livello == null ? null : e.livello, lei: e.lei == null ? undefined : e.lei, ripetuto: e.ripetuto || undefined, telefono: e.telefono == null ? null : e.telefono });
     disegna(); manda();
   });
   O.quando("domanda", function (d) { scrivi("domanda", quandoDi(d, d.a), { che: d.id, lato: d.lato || undefined }); });
