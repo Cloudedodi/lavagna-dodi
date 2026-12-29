@@ -17,7 +17,7 @@
 (function (root) {
   "use strict";
 
-  var VERSIONE = "lingua-dodi-5";
+  var VERSIONE = "lingua-dodi-6";
 
   // ---------- menu ----------
   // reparto: pizzeria | cucina | conto (non stampa). peso: quanto spesso si ordina (serve all'orecchio).
@@ -983,6 +983,29 @@
       "siamo in due", "siete aperti domani", "siete aperti stasera", "avete posto", "c'è posto", "avete la pizza senza glutine", "fate la pizza senza glutine", "fate consegne a domicilio", "prendo quella", "allora quella", "mi fai quella", "va bene quella",
       "ok quella", "una di quelle", "due di quelle", "la prendo", "allora prendo quella", "gli ingredienti", "mi dici gli ingredienti", "mi dice gli ingredienti", "com'è fatta", "com'è fatto", "cosa ha dentro", "cosa c'è dentro"
     ].forEach(function (c10) { out.push(c10); });
+
+    // 11. il cliente ci ripensa e la ragazza rilegge (29/12/2026): «anzi tre», «togli una margherita», «una napoli al posto della diavola», «la diavola non la voglio più».
+    //     Prima l'orecchio scriveva «anzi poi margherite», «poi una margherita» (e una pizza da togliere diventava una pizza in più).
+    ["una", "due", "tre", "quattro"].forEach(function (n11) {
+      ["anzi ", "no ", "no scusa ", "no scusi ", "anzi facciamo ", "facciamo ", "in tutto "].forEach(function (p11) { out.push(p11 + n11); });
+    });
+    ["facciamole tre", "facciamole due", "facciamone tre", "facciamone due", "in meno", "una in meno", "una in più", "non la voglio più", "non lo voglio più", "lasciala stare", "la cambio con una", "al posto di una", "invece di una", "invece di due"
+    ].forEach(function (c11) { volte(2, c11); });
+    ["anche per me", "anche per lui", "per me uguale", "per me la stessa", "la stessa anche per me", "un'altra uguale", "un'altra per me", "altre due", "altre tre", "e una senza", "e uno senza", "e una normale", "e uno normale", "e una ben cotta", "una di quelle senza",
+      "è finita", "sono finite", "l'abbiamo finita", "non ce l'abbiamo", "ok aggiungo una", "aggiungo una", "vuole patatine", "in menù", "solo il panino", "uno farcito", "una piccola", "tutti e tre", "tutte e tre", "tutti e due", "tutte e due", "quale birra", "cotto o crudo",
+      "coca o fanta", "patatine o crocchette", "ok una", "ok due", "allora una", "allora due", "allora tre", "me ne fai tre", "ne prendo tre", "due porzioni", "tre porzioni", "per domani", "per domani sera"
+    ].forEach(function (c11) { out.push(c11); });
+    VOCI.forEach(function (v) {
+      if (!(v.cat === "pizza" && !v.ing && !v.soloIng || v.cat === "burger" || v.cat === "fritto" || v.cat === "bevanda" || v.cat === "calzone" || v.ing && v.cat === "pizza")) return;
+      var sing = v.forme.filter(function (x) { return !x.plurale && !x.sentita && !x.tardi; })[0], plur = v.forme.filter(function (x) { return x.plurale && !x.sentita; })[0]; if (!sing) return;
+      var f11 = sing.t, p11 = plur ? plur.t : f11, m11 = maschile(v), una = m11 ? "un " : "una ", la = m11 ? "il " : "la ", della = m11 ? "del " : "della ", lo = m11 ? "lo" : "la";
+      if (/^[aeiou]/.test(f11)) return;                                  // («l'amatrice», «un'atomica» il modello non li conosce)
+      var n11 = scegli(["due", "tre", "tre", "quattro"]);
+      out.push("anzi " + n11 + " " + p11); out.push(scegli(["no " + n11 + " " + p11, "no scusa " + n11 + " " + p11, "anzi facciamo " + n11 + " " + p11]));
+      out.push("togli " + una + f11); out.push(scegli(["togli " + la + f11, una + f11 + " in meno", "togli " + una + f11, "niente " + f11]));
+      out.push(scegli(["al posto " + della + f11, "invece " + della + f11])); out.push(scegli([la + f11 + " non " + lo + " voglio più", la + f11 + " " + lo + " cambio con", la + f11 + " no", "al posto " + della + f11]));
+      if (v.cat === "pizza" && !v.ing) out.push(scegli(["una delle " + p11 + " senza", "le " + p11 + " facciamole tre", "in tutto " + n11 + " " + p11, "allora " + n11 + " " + p11 + " e una"]));
+    });
 
     out.push("[unk]");
     return out.map(function (f) { return f.replace(/\s+/g, " ").trim(); }).filter(Boolean);
