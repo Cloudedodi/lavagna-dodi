@@ -57,7 +57,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
 </main>
 <footer><button id="principale" type="button">Comincia</button><button id="copia" type="button">Copia il diario</button></footer>
 <button id="tocca" type="button">Tocca lo schermo per ricominciare ad ascoltare</button>
-<script src="orecchio.js?v=e3da229e"></script>
+<script src="orecchio.js?v=2edd5b2b"></script>
 <script>
 /* Il diario della serata. La pagina resta aperta e scrive solo testo: quando, telefonata o banco, che ordine ha capito, che cosa non era chiaro.
    Mai audio, mai nomi, mai numeri di telefono (al loro posto NOME e NUMERO). Resta su questo apparecchio e, se il suo codice è stato acceso nel nostro
@@ -69,7 +69,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   var URL_API = "https://mwebwmxmtxsgeoktmhkc.supabase.co/rest/v1/rpc/", FUNZIONE = "cassa_filo";
   var CHIAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13ZWJ3bXhtdHhzZ2Vva3RtaGtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMjcxNjIsImV4cCI6MjEwNjYwMzE2Mn0.dpHkU74-N-_tFRhBT4PT54IAaiedBtCoCyfX_tGPQm8";
   var GIORNI = 30, PREFISSO = "dodi-diario-", VIVO = "dodi-diario-vivo", APERTA = "dodi-diario-aperta";
-  var PAGINA = "diario-34";
+  var PAGINA = "diario-35";
   /* Con le voci vere del locale l'orecchio è meno sicuro che con quelle finte: il 28/12, primo giorno, 3 ordini presi e nessuno segnato. Nel diario conviene
      segnare anche quelli dubbi («forse»): qui non stampa niente nessuno. La cassa usa i numeri di orecchio.js, più severi. */
   var LARGO = { sicura: 0.6, sicuraDentro: 0.65, sicuraSenza: 0.7, sicuraCliente: 0.7, fraseForte: 0.6, fraseDebole: 0.55, puntiDebole: 0.4, puntiCliente: 1, puntiSenzaFrase: 1.4, lontano: 18 };
@@ -120,7 +120,8 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     var t0 = Date.now(); segnaBuco(true, "si stava accendendo", t0);
     O.accendi({ diario: true, orecchi: Number(param("orecchi")) || 0, spia: spia, numeri: param("severo") === "1" ? {} : LARGO, strada: param("strada") || "diretta", lati: param("lati") !== "0", traccia: traccia, leggero: param("leggero") === "0" ? null : { peso: Number(param("peso")) || 1.6, larghezza: Number(param("larghezza")) || 6, spinta: param("spinta") == null || param("spinta") === "" ? 1.6 : Number(param("spinta")), letture: Number(param("letture")) || 1 }, confronta: param("confronta") === "1" }).then(function (i) {
       riprove = 0; inizioAscolto = Date.now();
-      scrivi("serata", Date.now(), { che: "orecchio pronto", velocita: i.velocita, motore: i.motore, piattaforma: navigator.platform || "", orecchi: i.orecchi, secondi: Math.round((Date.now() - t0) / 1000) });
+      scrivi("serata", Date.now(), { che: "orecchio pronto", velocita: i.velocita, motore: i.motore, piattaforma: navigator.platform || "", orecchi: i.orecchi, secondi: Math.round((Date.now() - t0) / 1000), lati: i.lati, erroreLati: i.erroreLati, proveLati: i.proveLati });
+      if (i.lati === 2) metti("dodi-lati-prove", "0");
     }).catch(function (e) {
       if (!accesa) return;
       var m = String((e && e.message) || e);
@@ -168,7 +169,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
 
   // prima si spengono gli orecchi: se no la memoria dei vecchi è ancora presa mentre si accendono i nuovi, e sulla cassa uno può rompersi (29/12/2026, 10:43)
   var staRicaricando = false;
-  function ricarica() { if (staRicaricando) return; staRicaricando = true; accesa = false; try { O.spegni(); } catch (e) {} setTimeout(function () { location.reload(); }, 1500); }
+  function ricarica() { if (staRicaricando) return; staRicaricando = true; accesa = false; try { O.spegni(); } catch (e) {} try { if (window.DodiLeggero) DodiLeggero.spegni(); } catch (e) {} setTimeout(function () { location.reload(); }, 3000); }
 
   // ---------- la pagina si aggiorna da sola: ogni minuto guarda se nel sito ce n'è una nuova, e cambia quando nessuno sta ordinando ----------
   setInterval(function () {
@@ -293,7 +294,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
       if (!sordoDetto && ora - sordoDa > 8000) { sordoDetto = true; scrivi("serata", sordoDa, { che: "un lato non sente", orecchi: m.orecchi, errore: String(m.altro.errore || m.errore || "").slice(0, 60) }); }
       var ur = Number(leggi("dodi-diario-ricarica") || 0); if (ora - sordoDa > 30000 && ora - ur > 300000) { metti("dodi-diario-ricarica", String(ora)); metti(VIVO, String(ora)); ricarica(); return; }
     } else { sordoDa = 0; sordoDetto = false; }
-    if (daRiaprire && accesa && !inOrdine) { var u = Number(leggi("dodi-diario-lati") || 0); if (Date.now() - u > 120000) { metti("dodi-diario-lati", String(Date.now())); if (S && sDaSalvare) metti("dodi-sentito-" + S.giorno, JSON.stringify(S)); metti(VIVO, String(Date.now())); ricarica(); } }
+    if (daRiaprire && accesa && !inOrdine) { var u = Number(leggi("dodi-diario-lati") || 0), qv = Number(leggi("dodi-lati-prove") || 0); if (Date.now() - u > (qv >= 3 ? 1800000 : 120000)) { metti("dodi-diario-lati", String(Date.now())); metti("dodi-lati-prove", String(qv + 1)); if (S && sDaSalvare) metti("dodi-sentito-" + S.giorno, JSON.stringify(S)); metti(VIVO, String(Date.now())); ricarica(); } }
   }, 1000);
 
   // ---------- in rete, sul nostro database ----------

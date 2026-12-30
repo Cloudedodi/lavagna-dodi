@@ -519,7 +519,7 @@
     se(!w.DodiLingua, "voce/prova/lingua.js?v=16");
     se(!w.DodiCervello, "voce/prova/cervello.js?v=25");
     // l'orecchio grande c'è solo nell'app nuova; se questi due non arrivano si va avanti col piccolo
-    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=3"); }).catch(function () {}); });
+    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=4"); }).catch(function () {}); });
     if (opz.leggero && !w.DodiLeggero) c = c.then(function () { return caricaPezzo("voce/prova/leggero.js?v=3").catch(function () {}); });
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
@@ -2337,9 +2337,19 @@
     // due ascolti con un orecchio l'uno: in tutto due, invece dei tre di quando è solo. Con quattro, sulla cassa, finiva la memoria: si rompevano uno dopo l'altro e un lato
     // restava sordo (29/12/2026, 10:43 e 10:58). Un orecchio a 0,95 tiene il passo da solo: stessi ordini giusti (40 e 38 su 41, silenzio e cappa).
     p.orecchi = o.orecchi || 1;
-    altro = creaAscolto(true); iscritti.forEach(function (q) { if (q.nome !== "lati") q.via.push(altro.quando(q.nome, conLato(altro, "destra", q.fn, q.nome))); });
+    function nasce() { altro = creaAscolto(true); iscritti.forEach(function (q) { if (q.nome !== "lati") q.via.push(altro.quando(q.nome, conLato(altro, "destra", q.fn, q.nome))); }); }
+    nasce();
     var s = {}; for (k in p) s[k] = p[k]; s.senzaMicrofono = true; s.lati = null; s.giudice = function (q) { return giudica("destra", q); }; s.forteDi = function (a, b) { return forteDi("destra", a, b); }; s.prestito = function (a, b) { return prestito("destra", a, b); }; s.forteTornato = function (a, b, g) { forteTornato("destra", a, b, g); }; if (o.spia) s.spia = function (f) { f.lato = "destra"; f.vera = altro.oraVera; o.spia(f); };
-    return primo.accendi(p).then(function (i) { return altro.accendi(s).then(function (j) { i.orecchi += j.orecchi; i.lati = 2; return i; }, function (e) { altro = null; inDue = false; i.erroreLati = String((e && e.message) || e); return i; }); });
+    // Il secondo a volte non parte al primo colpo: sulla cassa la memoria della pagina di prima si libera con calma (30/12/2026, quattro volte di fila con un lato solo). Si riprova, senza spegnere il primo
+    function secondo(i, volte) {
+      return altro.accendi(s).then(function (j) { i.orecchi += j.orecchi; i.lati = 2; return i; }, function (e) {
+        i.erroreLati = String((e && e.message) || e).slice(0, 200); i.proveLati = (i.proveLati || 0) + 1; try { altro.spegni(); } catch (e2) {}
+        if (volte <= 1 || !primo.acceso()) { altro = null; inDue = false; return i; }
+        return new Promise(function (ok) { setTimeout(ok, opz_attesa); }).then(function () { if (!primo.acceso()) { altro = null; inDue = false; return i; } nasce(); return secondo(i, volte - 1); });
+      });
+    }
+    var opz_attesa = o.attesaLati || 6000;
+    return primo.accendi(p).then(function (i) { return secondo(i, 4); });
   };
   O.spegni = function () { if (altro) { altro.spegni(); altro = null; } inDue = false; primo.spegni(); };
   function diChi(id) { var d; if (altro && id) { d = altro.prova.dentro().ord; if (d && d.id === id) return altro; } return primo; }

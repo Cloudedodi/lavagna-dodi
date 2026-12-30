@@ -39,7 +39,7 @@
   var MENU = [], VOCE = {}, PLURALI = {}, NOTE = {}, DENTRO = {}, GIA = {}, PIU = 1, COMUNI = {}, pronto = false;
   var NUM = /^(un|uno|una|un'|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|tredici|quattordici|quindici|sedici|diciassette|diciotto|diciannove|venti|ventuno|ventidue|ventitre|venticinque|trenta|trentacinque|quaranta|quarantacinque|cinquanta|cinquantacinque|mezzo|mezza|mezzi|paio)$/;
   var LEGA = /^(e|ed|o|con|senza|per|a|ad|al|alla|alle|ai|le|la|il|lo|i|gli|l'|di|da|dal|dalle|in|nel|nella|su|sul|poi|anche|più|piu|no|sì|si|ok|okay|allora|nome|ciao|grazie|ore|quarto|meno|mi|me|ti|te|ci|vi|che|ora|verso|del|della|dei|delle|è|ho|ha|c'è|non|se|ma|tra|fra)$/;
-  var SERVIZIO = /^(vorrei|volevo|voglio|vorremmo|ordinare|ordine|ordini|perfetto|perfetta|dopo|bene|benissimo|va|facciamo|faccio|fammi|riesco|riesce|servono|serve|pizze|pizza|panino|panini|solo|sola|stasera|possibile|tavolo|prenotare|persone|persona|asporto|quanti|quante|quanto|altro|altra|altri|altre|uguale|basta|così|cosi|bere|dimmi|dica|dici|dice|dai|dammi|scusa|scusi|scusate|secondo|attimo|guardo|sono|fai|fa|prima|sera|buona|buonasera|buongiorno|buone|pure|chi|quello|quella|quelle|quelli|questo|questa|mezz'ora|porzione|porzioni|menu|menù|aspetta|anzi|togli|metti|mettimi|mettiamo|aggiungi|aggiunta|taglia|tagliata|tagliate|cotta|cotte|normale|normali|classica|telefono|numero|lattina|bottiglia|naturale|frizzante|limone|pesca|posto|via|portare|passo|vengo|veniamo|arrivo|pronto|pronta|pronte|sempre|insieme|invece|dentro|sopra|fuori|parte|cognome|euro|resto|carta|contanti|arrivederci|perché|quando|dove|come|cosa|qui|lì|là|adesso|subito|presto|tardi)$/;
+  var SERVIZIO = /^(po'|po|vorrei|volevo|voglio|vorremmo|ordinare|ordine|ordini|perfetto|perfetta|dopo|bene|benissimo|va|facciamo|faccio|fammi|riesco|riesce|servono|serve|pizze|pizza|panino|panini|solo|sola|stasera|possibile|tavolo|prenotare|persone|persona|asporto|quanti|quante|quanto|altro|altra|altri|altre|uguale|basta|così|cosi|bere|dimmi|dica|dici|dice|dai|dammi|scusa|scusi|scusate|secondo|attimo|guardo|sono|fai|fa|prima|sera|buona|buonasera|buongiorno|buone|pure|chi|quello|quella|quelle|quelli|questo|questa|mezz'ora|porzione|porzioni|menu|menù|aspetta|anzi|togli|metti|mettimi|mettiamo|aggiungi|aggiunta|taglia|tagliata|tagliate|cotta|cotte|normale|normali|classica|telefono|numero|lattina|bottiglia|naturale|frizzante|limone|pesca|posto|via|portare|passo|vengo|veniamo|arrivo|pronto|pronta|pronte|sempre|insieme|invece|dentro|sopra|fuori|parte|cognome|euro|resto|carta|contanti|arrivederci|perché|quando|dove|come|cosa|qui|lì|là|adesso|subito|presto|tardi)$/;
   // come si dicono, quando si scrivono in un altro modo
   var SI_DICE = [["wurstel", "viustel"], ["wurstel", "bustel"], ["wurstel", "biustel"], ["wurstel", "vustel"], ["wurstel", "biustole"], ["wurstel", "fiustel"], ["patatine fritte", "patata fritta"], ["patatine fritte", "patatina fritta"], ["mozzarelline fritte", "mozzarellina fritta"],
     ["mozzarelline fritte", "mozzarella fritta"], ["verdure grigliate", "verdura grigliata"], ["verdure grigliate", "verdure alla griglia"], ["cheddar", "ceddar"], ["cheddar", "cedar"], ["bacon", "beicon"], ["ketchup", "checiap"], ["philadelphia", "filadelfia"], ["bud", "bad"], ["bud", "bat"], ["bud", "buzz"],
@@ -68,7 +68,7 @@
   }
   // le ore storpiate: «pellotto e un quarto», «tre dotto è un quarto», «quelle otto», «m9»; e «a nove Rossi», che è «a nome»: per l'ora si dice «alle»
   function ore(t) {
-    return (" " + t.replace(/' /g, "'") + " ").replace(/ ottom(?= (?:e|meno) )/g, " otto")
+    return (" " + t.replace(/(\S*)' /g, function (m, a) { return /^(po|mo|to|va|da|fa|sta|di)$/.test(a) ? m : a + "'"; }) + " ").replace(/ ottom(?= (?:e|meno) )/g, " otto")
       // «perché ora?» è «per che ora?»; «un altro chicchetta»: chicken
       .replace(/ perch[eéè] or[ae](?= (?:\||per|alle|verso|le|l'|sette|otto|nove|dieci|facciamo|facciam|va|vanno|vuoi|vieni|vi|te|la|li|passi|passate|venite|a|appena|tra|fra|di|ci|botto|cotto)|\s*$)/g, " per che ora").replace(/ (?:perché|perchè|perche|per che) (?=(?:un|una|tre) (?:quarto|mezz) ?or)/g, " ")
       // «due burger classic» detto in fretta: «due funghi di classic»
@@ -146,6 +146,7 @@
       for (l = 1; l <= Math.min(5, n - i); l++) {
         var s = w.slice(i, i + l), sp = s.join(" ");
         if (voci && l <= 4) aiuta(i, l, s, posto, prima);
+        if (l > 1 && s.every(function (x) { return saputa(x) && !DENTRO[x]; })) continue;      // «un po', ma dimmi»: tutte parole di servizio, non sono pomodorini (30/12/2026)
         if (NOTE[sp] || (NUM.test(s[0]) && !/^quart[oa]/.test(s[0])) || LEGA.test(s[l - 1]) || /^(e|ed|o|con|senza)$/.test(s[0]) || (l === 1 && saputa(w[i]))) continue;
         if (s.some(function (x, k) { return k && /^(un|una|uno|due|tre|quattro|cinque|con|senza|per)$/.test(x) || k && /^un'/.test(x); })) continue;
         var articolo = /^un'./.test(s[0]) ? "un'" : ""; if (articolo) sp = sp.slice(3);
