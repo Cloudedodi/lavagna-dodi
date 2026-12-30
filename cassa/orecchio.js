@@ -528,9 +528,9 @@
     }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=16");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=27");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=28");
     // l'orecchio grande c'è solo nell'app nuova; se questi due non arrivano si va avanti col piccolo
-    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=6"); }).catch(function () {}); });
+    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=7"); }).catch(function () {}); });
     if (opz.leggero && !w.DodiLeggero) c = c.then(function () { return caricaPezzo("voce/prova/leggero.js?v=4").catch(function () {}); });
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }

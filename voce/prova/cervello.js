@@ -2175,15 +2175,18 @@
       for (da = 0; da < nuove.length; da++) {
         var prima = nuove[da], apre = apreRipasso(prima), detta = S.oraDa != null && S.oraDa < prima.da;
         if (!aperto && da && !apre && !(detta && S.oraDa > nuove[da - 1].da)) continue;                    // dentro uno stesso pezzo comincia solo dopo «allora» o dopo l'ora
-        if (!aperto && prima.agg && !apre) continue;
+        // («allora ripeto: … olive capperi | e salsiccia e un dodi…»: senza un numero, dopo «ripeto», non è un'aggiunta: è una riga a cui manca il nome)
+        if (!aperto && prima.agg && !apre && !(S.dettoRipeto != null && prima.seg >= S.dettoRipeto && !prima.qtaDetta0)) continue;
         var libere = aperto ? R.libere.slice() : S.righe.slice(0, S.righe.indexOf(prima)), tutte = aperto ? R.tutte : libere.slice(), gia = [], altre = [], diverse = [], nomi9 = [];
         nuove.slice(da).forEach(function (a) {
           var f0 = fuori(a), e = f0 ? (a.altra ? cEraGia(a, libere.filter(function (x) { return x.altra; })) : null) : cEraGia(a, libere);
           if (e) { libere.splice(libere.indexOf(e), 1); gia.push(a); return; }
           // «allora ripeto: … olive e capperi, una salsiccia e un dodi…»: del nome della pizza si è persa la voce, e restano gli ingredienti che quella pizza ha già
-          if (!f0 && !e && (S.dettoRipeto != null && a.seg >= S.dettoRipeto || apre) && !a.gusti && a.cat === "pizza" && tutte.some(function (x) { var suoi = x.mod.map(function (m) { return m.replace(/^. /, ""); }); return x.cat === "pizza" && x.n !== a.n && suoi.indexOf(a.n) >= 0 && a.mod.every(function (m) { return x.mod.indexOf(m) >= 0; }) ||
+          // (ma «sì | e una salsiccia», col suo numero e dopo un sì, è il cliente che aggiunge)
+          var p8 = daPezzo(a.da), agg8 = a.agg && a.qtaDetta0 && tok[p8 - 1] === "|" && !!CONFERMA[tok[p8 - 2]];
+          if (!f0 && !e && !agg8 && (S.dettoRipeto != null && a.seg >= S.dettoRipeto || apre) && !a.gusti && a.cat === "pizza" && tutte.some(function (x) { var suoi = x.mod.map(function (m) { return m.replace(/^. /, ""); }); return x.cat === "pizza" && x.n !== a.n && suoi.indexOf(a.n) >= 0 && a.mod.every(function (m) { return x.mod.indexOf(m) >= 0; }) ||
             // «…e un dodi senza | pancetta con aggiunta di pomodoro»: lo stesso coi burger, se il numero non si è sentito (30/12/2026)
-            x.cat === "burger" && !a.qtaDetta0 && suoi.some(function (s) { return s.indexOf(a.n) === 0; }) && a.mod.every(function (m) { return x.mod.some(function (q) { return q.indexOf(m) === 0; }); }); })) { gia.push(a); return; }
+            x.cat === "burger" && !a.qtaDetta0 && suoi.some(function (s) { return s.indexOf(a.n) === 0; }) && a.mod.every(function (m) { return x.mod.some(function (q) { return q.indexOf(m) === 0; }); }); })) { a.monca = true; gia.push(a); return; }
           var fam9 = f0 ? null : famigliaDi(a, libere);
           if (fam9) { fam9.forEach(function (x) { libere.splice(libere.indexOf(x), 1); }); gia.push(a); return; }
           // «un dodi burger con patatine e un chicken con patatine | allora un dodi, un chicken e due patatine»: le due righe insieme
@@ -2214,7 +2217,7 @@
         var forte = (un.qtaDetta0 && un.qta0 >= 2) || un.mod.length || un.note.length || (un.gusti && un.gusti.length);
         var lei = SEGNA_LEI[tok[prima.da - 1]] || SEGNA_LEI[tok[prima.da - 2]];                               // «ok, aggiungo una diavola»: parla lei
         var ripeto9 = S.dettoRipeto != null && prima.seg >= S.dettoRipeto && prima.seg <= S.dettoRipeto + 1;   // «ripeto: una margherita»
-        var sicuro = aperto || ripeto9 || (k >= 1 && !u && lei) || (k >= 3 && u <= 1) || (k === 2 && u <= 1 && (apre || detta || dopo)) ||
+        var sicuro = aperto || ripeto9 || (!u && S.dettoRipeto != null && gia.every(function (x) { return x.monca; })) || (k >= 1 && !u && lei) || (k >= 3 && u <= 1) || (k === 2 && u <= 1 && (apre || detta || dopo)) ||
           (k === 1 && !u && ((apre && (forte || detta || dopo)) || (detta && forte && uguali && !chiedeLui(un)))) || (k === 1 && u === 1 && apre && detta && forte) ||
           // l'ora c'era già, e questa frase ridice tutto quello che si era scritto più qualcos'altro: «una vecchia modena | per le nove e mezza | una vecchia modena e una nord padana»
           (detta && !aperto && u && u <= 2 && k === tutte.length && !libere.length && prima.seg > tutte[tutte.length - 1].seg && !chiedeLui(un));
