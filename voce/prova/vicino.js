@@ -58,6 +58,8 @@
     [/ in ma non(?= )/g, " in menu"], [/ alle (due|tre|quattro|cinque) (?=(?:birr[ae]|coc(?:a|he)|acqu[ae]|patatin[ae]|margherit[ae]|diavol[ae]|marinar[ae]|pizz[ae]|dodi|chicken|classic|fant[ae]|sprite|ichnusa|moretti|piadin[ae]) )/g, " e $1 "],
     // «una normale e un'altra»: una normale e una alta · «la speck in qualcosa?» · «olive a scolane»
     [/ (un|una|due|tre|quattro) normal([ei]) e un'altra $/, " $1 normal$2 e una alta "], [/ in qualcosa(?= )/g, " con qualcosa"],
+    // «dei nuclets»: i nuggets (nessuna parola italiana finisce così)
+    [/ n[uaeo](?:g|gg|c|cc|ch|k|ck|cl|gl|q)[a-z]{0,4}(?:ts|tz|t|s|z)(?= )/g, " nuggets"],
     // «olive mozzarelline crocchette»: «ho le mozzarelline, le crocchette» · «metà margherita in metà cotto»: e metà · «metà pane con prosciutto cotto»: metà la fai con (cassa, 30/12/2026)
     [/ olive (?=(?:mozzarelline|crocchette|patatine|nuggets|alette|anelli) )/g, " ho le "], [/ (met[aà] [a-zàèéìòù' ]{3,40}?) in (met[aà])(?= )/g, " $1 e $2"], [/ (met[aà]) (?:pane|la pane|rifai|lafai) (?=(?:con|col|al) )/g, " $1 la fai "],
     // «due margherite beni per i bimbi»: baby (cassa, 30/12/2026)
@@ -85,6 +87,15 @@
       .replace(/\b\d{1,2}\b/g, function (m) { return lettere(+m); }).replace(/([.,!?;:…¿¡]|\s-\s)+/g, " | ").replace(/[«»"“”()]/g, " ").replace(/-/g, " ").replace(/\s+/g, " ").trim().replace(/^(\| )+|( \|)+$/g, "").replace(/(\| )+/g, "| ");
   }
   // le ore storpiate: «pellotto e un quarto», «tre dotto è un quarto», «quelle otto», «m9»; e «a nove Rossi», che è «a nome»: per l'ora si dice «alle»
+  // «due dodi e un bel», «il babby da solo»: fra gli hamburger è il veggie (l'orecchio l'inglese lo scrive come può) (cassa, 30/12/2026)
+  function veggie(t) { t = " " + t.trim() + " "; return !/ (?:dodi|chicken|classic|burger|hamburger) /.test(t) ? t : t.replace(/ (un|il|i|due|tre) (?:babb[yi]|bab[yi]|beb[yi]|begg?[yi]|begh?i|vegh?i|veg[yi]|vegg[yi]|vegghi|bib|bibi|bel|bell[oi]|beige)(?= (?:\| )?(?:da solo|da soli|solo panino|in menu|senza|con|e|\||$)| *$)/g, function (m, a) { return " " + (a === "i" ? "il" : a) + " veggie burger"; }); }
+  // «per le otto e un quarto nove Orsola»: è «nome? Orsola». Dopo un'ora detta per intero un «nove» da solo, con dietro niente o una parola che non è del menù, non vuol dire altro (cassa, 30/12/2026)
+  function noveNome(t) {
+    return (" " + t.trim() + " ").replace(/ (quarto|quarti|mezza|cinque|dieci|venti|venticinque|trenta|trentacinque|quaranta|quarantacinque|cinquanta|sette|otto) nove(?= )/g, function (m, a, dove, tutto) {
+      var prima = tutto.slice(0, dove).split(" ").slice(-6).join(" "), poi = tutto.slice(dove + m.length).trim().split(" ")[0]; if (!/(?:^| )(?:le|alle|per|verso|ore|l'|all')(?: |$)/.test(prima)) return m;
+      return !poi || poi === "|" || (!DENTRO[poi] && !COMUNI[poi] && !NUM.test(poi) && !/^(?:e|meno|pizz|person|euro|minut)/.test(poi)) ? " " + a + " | nome" : m;
+    }).trim();
+  }
   function ore(t) {
     return (" " + t.replace(/(\S*)' /g, function (m, a) { return /^(po|mo|to|va|da|fa|sta|di)$/.test(a) ? m : a + "'"; }) + " ").replace(/ ottom(?= (?:e|meno) )/g, " otto")
       // «perché ora?» è «per che ora?»; «un altro chicchetta»: chicken
@@ -217,7 +228,7 @@
     for (var k = 0; k + 1 < l.length; k++) if (/^(tue|sue|fue|fur|bue|lue|rue|que|duè|dui|tui|tu e)$/.test(l[k].t) && PLURALI[l[k + 1].t]) l[k] = { i: l[k].i, t: "due", d: 0.1, era: l[k].t }; return l;
   }
   function somiglia(a, b) { a = suono(a); b = suono(b); return distanza(a, b, 99) / Math.max(1, a.length, b.length); }
-  function testo(t, spia) { prepara(); CHI = ""; var prima = ""; return attacca(ore(piana(t))).split(" | ").map(function (fr) { var dn = CHIEDE_NOME.test(prima); prima = fr; return leggiFrase(fr, null, null, dn).map(function (x) { if (spia && x.era) spia.push(x.era + " → " + x.t + " (" + x.d.toFixed(2) + ")"); return x.t; }).join(" "); }).join(" | "); }
+  function testo(t, spia) { prepara(); CHI = ""; var prima = ""; return attacca(noveNome(veggie(ore(piana(t))))).split(" | ").map(function (fr) { var dn = CHIEDE_NOME.test(prima); prima = fr; return leggiFrase(fr, null, null, dn).map(function (x) { if (spia && x.era) spia.push(x.era + " → " + x.t + " (" + x.d.toFixed(2) + ")"); return x.t; }).join(" "); }).join(" | "); }
 
   // ---------- coi tempi ----------
   function parole(r, piccolo) {
@@ -239,7 +250,7 @@
     });
     if (!v.length) return { parole: [], straniera: straniera };
     // 3. la frase riletta col menù, e i tempi rimessi a posto: le parole rimaste uguali fanno da paletti, le altre si spartiscono lo spazio in mezzo
-    var nuove = [], dopo = attacca(ore(v.map(function (o) { return o.w + (o.pausa ? " |" : ""); }).join(" ").replace(/( \|)+$/, ""))).split(" | "), sconosciute = 0, tutte = 0;
+    var nuove = [], dopo = attacca(noveNome(veggie(ore(v.map(function (o) { return o.w + (o.pausa ? " |" : ""); }).join(" ").replace(/( \|)+$/, ""))))).split(" | "), sconosciute = 0, tutte = 0;
     var grezze = [], posti = []; if (voci.length) { dopo.forEach(function (fr) { posti.push(grezze.length); if (fr && fr !== "|") drizza(fr).split(" ").forEach(function (w) { if (w) grezze.push({ w: w }); }); }); paletti(v, grezze); }
     dopo.forEach(function (fr, quale) {
       if (!fr || fr === "|") return;
@@ -277,6 +288,33 @@
     }
     return n;
   }
+  // Le stesse parole sentite due volte: «vecchie» è come le aveva scritte, «nuove» è la seconda lettura (sa anche cosa è venuto dopo). Dove tornano uguali sono i punti fermi; dove cambiano vale la seconda
+  // se l'ordine si capisce meglio, o, a pari merito, se la prima era una parola storpiata o sconosciuta e la seconda no. «voto(da, a, parole)» dice quanto si capisce prima e dopo il cambio.
+  // intero = la seconda comincia dov'era cominciata la frase. Ritorna i cambi, dall'ultimo al primo: [{ da, a, parole }]
+  function sicura(l) { var t = 0; l.forEach(function (q) { t += q.trovata || q.era ? Math.min(0.8, q.c == null ? 0.8 : q.c) : saputa(q.w) || DENTRO[q.w] || COMUNI[q.w] ? 0.95 : 0.4; }); return l.length ? t / l.length : 0; }
+  function rilettura(vecchie, nuove, intero, voto) {
+    prepara(); var a = vecchie.length, b = nuove.length, T = [], i, j, fermi = [], cambi = []; if (!a || !b) return cambi;
+    function pari(x, y) { return x.w === y.w && Math.abs(x.s - y.s) < 0.7; }
+    for (i = 0; i <= a; i++) { T[i] = []; for (j = 0; j <= b; j++) T[i][j] = i && j ? Math.max(T[i - 1][j], T[i][j - 1], pari(vecchie[i - 1], nuove[j - 1]) ? T[i - 1][j - 1] + 1 : 0) : 0; }
+    for (i = a, j = b; i && j;) { if (pari(vecchie[i - 1], nuove[j - 1]) && T[i][j] === T[i - 1][j - 1] + 1) { fermi.unshift([i - 1, j - 1]); i--; j--; } else if (T[i - 1][j] >= T[i][j - 1]) i--; else j--; }
+    if (!fermi.length && !intero) return cambi;
+    var bordi = [[-1, -1]].concat(fermi, [[a, b]]);
+    for (var k = bordi.length - 2; k >= 0; k--) {
+      var da = bordi[k][0] + 1, fino = bordi[k + 1][0], n = nuove.slice(bordi[k][1] + 1, bordi[k + 1][1]), prima = k === 0 && !intero, fine = k === bordi.length - 2;
+      if (prima) { if (!n.length) continue; while (da < fino && vecchie[da].s < n[0].s - 0.25) da++; }      // a sinistra la seconda comincia dove capita: si guardano solo le parole dello stesso momento
+      var v = vecchie.slice(da, fino); if (!n.length || !v.length) continue;
+      if (v.map(function (q) { return q.w; }).join(" ") === n.map(function (q) { return q.w; }).join(" ")) continue;
+      if (n.length < v.length * 0.6 || n.length > v.length * 2 + 2 || v.length > 8) continue;      // («certo per che ora per le otto guarda» che diventa «lo»: si è persa lei)
+      if (fine && n.length < v.length && v.slice(0, n.length).every(function (q, y) { return q.w === n[y].w; })) continue;      // l'ultima parola sta a cavallo
+      var p = voto(da, fino, n), meglio = p[1] > p[0] + 0.25, uguale = Math.abs(p[1] - p[0]) <= 0.1 && !(fine && n.length < v.length) && sicura(n) > sicura(v) + 0.08;
+      function lungo(l) { return l.reduce(function (t, q) { return t + q.w.length; }, 0); }
+      if (lungo(n) < lungo(v) * 0.6 && (fine || n.every(function (q) { return q.w.length < 3 || LEGA.test(q.w); }))) continue;      // «funghi, porcini» che diventa «funghi o»: la parola a cavallo si è persa
+      // un prodotto che prima non c'era vale, ma un po' meno: la riga porta il «?»
+      if (meglio || uguale) n.forEach(function (q) { if (VOCE[q.w] && !v.some(function (x) { return x.w === q.w; })) q.c = Math.min(q.c == null ? 1 : q.c, 0.78); });
+      if (meglio || uguale) { cambi.push({ da: da, a: fino, parole: n, prima: v, voti: p, meglio: meglio }); break; }
+    }
+    return cambi;
+  }
   // stessa parola nello stesso ordine: la più lunga fila in comune (sono poche decine di parole)
   function paletti(v, n) {
     var a = v.length, b = n.length, T = [], i, j, segni = [];
@@ -294,7 +332,7 @@
     });
   }
 
-  var A = { VERSIONE: VERSIONE, testo: testo, parole: parole, suggerite: suggerite, suono: suono, distanza: somiglia, piana: piana, nota: function (w) { prepara(); return saputa(w) || !!DENTRO[w]; }, comune: function (w) { prepara(); return COMUNI[w] || 0; } };
+  var A = { VERSIONE: VERSIONE, testo: testo, parole: parole, rilettura: rilettura, suggerite: suggerite, suono: suono, distanza: somiglia, piana: piana, nota: function (w) { prepara(); return saputa(w) || !!DENTRO[w]; }, comune: function (w) { prepara(); return COMUNI[w] || 0; } };
   if (radice) radice.DodiVicino = A;
   if (NODO) module.exports = A;
 })(typeof window !== "undefined" ? window : typeof self !== "undefined" ? self : null);

@@ -286,6 +286,8 @@
     // «Dodi, buonasera» a cui manca l'inizio (cassa, 29/12/2026 18:36). muta = non si insegna all'orecchio: la sente già così da solo
     { t: "di buonasera", dove: "telefono", forte: true, muta: true },
     { t: "di buongiorno", dove: "telefono", forte: true, muta: true },
+    // «Dodi, dimmi» di cui arriva solo il nome, e poi il cliente che comincia: deboli, aprono solo se arriva un ordine (cassa, 30/12/2026: una telefonata intera persa)
+    { t: "dodi ciao", dove: "telefono", muta: true }, { t: "dodi sono", dove: "telefono", muta: true }, { t: "dodi allora", dove: "telefono", muta: true }, { t: "dodi volevo", dove: "telefono", muta: true }, { t: "dodi vorrei", dove: "telefono", muta: true }, { t: "dodi senti", dove: "telefono", muta: true }, { t: "dodi senta", dove: "telefono", muta: true },
     { t: "chi è il prossimo", dove: "banco" },
     { t: "il prossimo", dove: "banco" },
     { t: "cosa ti preparo", dove: "banco" },
@@ -528,9 +530,9 @@
     }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=17");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=30");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=31");
     // l'orecchio grande c'è solo nell'app nuova; se questi due non arrivano si va avanti col piccolo
-    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=9"); }).catch(function () {}); });
+    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=10"); }).catch(function () {}); });
     if (opz.leggero && !w.DodiLeggero) c = c.then(function () { return caricaPezzo("voce/prova/leggero.js?v=4").catch(function () {}); });
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
@@ -841,7 +843,8 @@
         q.p = piana(q.w); nuove.push(q); nastro.ultimaTenuta = q; primaTenuta = false;
         if (q.e > nastro.ultimaFine) nastro.ultimaFine = q.e;
       }
-      suPezzoFinito(P, conForte(P, nuove, giaDetto, ultimaPrima));
+      nastro.piccole = (nastro.piccole || []).concat(nuove.map(function (y) { return { w: y.w, p: y.p, s: y.s, e: y.e, c: y.c }; })).slice(-40);
+      suPezzoFinito(P, conForte(P, nuove, giaDetto, ultimaPrima)); if (P.forte && P.forte.coda) rileggiCoda(P.forte.coda);
     }
   }
   // ---------- le frasi rilette dall'orecchio grande (punto 0c) ----------
@@ -864,18 +867,46 @@
     chiediDavvero(P, f);
   }
   function chiediDavvero(P, f) {
-    var primo = nastro.audio.length ? nastro.audio[0].da : P.a, orlo = camp(P.vera ? F_BORDO : 0.05), da = Math.max(primo, P.a - (P.forzato ? camp(0.05) : camp(F_BORDO))), a = Math.min(nastro.arrivati, P.b + orlo), prima = quantoPrima((a - da) / HZ), coda = arretratoGrande(), d = nastro.davanti, salto, x, y;
+    var primo = nastro.audio.length ? nastro.audio[0].da : P.a, orlo = camp(P.vera ? F_BORDO : 0.05), da = Math.max(primo, P.a - (P.forzato ? camp(0.05) : camp(F_BORDO))), a = Math.min(nastro.arrivati, P.b + orlo), prima = quantoPrima((a - da) / HZ), coda = arretratoGrande(), d = nastro.davanti, salto, x, y, ctx;
     if (a - da < HZ * 0.35) { f.stato = "no"; return; }
     x = audioTra(da, a, true);
-    if (d && prima > 0.05 && x.length < F_CORTA * HZ && da / HZ - d.t > prima - 1.5 && da / HZ - d.t < 30) { salto = d.x.length + camp(F_VUOTO); y = new Float32Array(salto + x.length); y.set(d.x, 0); y.set(x, salto); }
-    else { salto = da - Math.max(primo, da - camp(prima)); y = audioTra(da - salto, a, true); }
-    nastro.davanti = { x: x.slice(Math.max(0, x.length - F_DAVANTI * HZ)), t: a / HZ }; f.stato = "chiesto"; f.t = orologio(); f.scade = f.t + F_SCADE + 1000 * (coda + 1.8 * passoGrande() * (y.length / HZ + 0.6));
+    if (d && prima > 0.05 && x.length < F_CORTA * HZ && da / HZ - d.t > prima - 1.5 && da / HZ - d.t < 30) { salto = d.x.length + camp(F_VUOTO); y = new Float32Array(salto + x.length); y.set(d.x, 0); y.set(x, salto); ctx = { da: d.t - d.x.length / HZ, lungo: d.x.length / HZ, intero: !!d.intero }; }
+    else { salto = da - Math.max(primo, da - camp(prima)); y = audioTra(da - salto, a, true); ctx = { da: (da - salto) / HZ, lungo: salto / HZ, intero: false }; }
+    nastro.davanti = { x: x.slice(Math.max(0, x.length - F_DAVANTI * HZ)), t: a / HZ, intero: x.length <= F_DAVANTI * HZ }; f.stato = "chiesto"; f.t = orologio(); f.scade = f.t + F_SCADE + 1000 * (coda + 1.8 * passoGrande() * (y.length / HZ + 0.6));
     var id = chiediGrande(y, function (r) {
       if (!nastro || P.forte !== f || f.stato !== "chiesto") return;
       var ms = orologio() - f.t, K = GRANDE.conti; K.tornate++; comeAndata(true); K.sec += y.length / HZ; K.ms += ms; if (ms > K.piuLenta) K.piuLenta = ms; f.ms = Math.round(ms);
-      f.stato = "tornato"; f.parole = r.errore || !r.p ? null : paroleForti(r, salto / HZ, da / HZ, P); if (opz.traccia && r.p && r.p.length) spiaForte(r, f, P, salto / HZ, da / HZ); assembla();
+      f.stato = "tornato"; f.parole = r.errore || !r.p ? null : paroleForti(r, salto / HZ, da / HZ, P); if (f.parole && !f.parole.straniera && ctx.lungo > 0.6) f.coda = codaRiletta(r, ctx); if (opz.traccia && r.p && r.p.length) spiaForte(r, f, P, salto / HZ, da / HZ); assembla();
     }, function () { return root.DodiVicino.suggerite ? root.DodiVicino.suggerite(P.parole) : []; });
     if (!id) f.stato = "no"; else if (opz.confronta && GRANDE.chi === "leggero") anchePerApp(y, function (r) { f.app = r.errore || !r.p ? "?" : paroleForti(r, salto / HZ, da / HZ, P).parole.map(function (q) { return q.w; }).join(" "); });
+  }
+  // ---------- la frase di prima, sentita una seconda volta ----------
+  // Davanti a ogni frase gli si ridanno i due secondi di prima: quelle parole le scrive un'altra volta, e adesso sa anche cosa viene dopo. Spesso è la volta buona: «in anna, una porzione» -> «i nuggets, una porzione»,
+  // «speck i zola in una patatina» -> «speck zola e una contadina» (telefonate del Mac sulla cassa, 30/12/2026). Il contesto però comincia dove capita: la prima parola può essere tagliata a metà.
+  function codaRiletta(r, ctx) {
+    var q = { p: [], s: [], d: [] }, c = [], k, g, w, dopo = ctx.da + ctx.lungo;
+    for (k = 0; k < r.p.length && r.s[k] < ctx.lungo - 0.04; k++) { q.p.push(r.p[k]); q.s.push(ctx.da + r.s[k]); q.d.push(r.d ? r.d[k] : 0.08); c.push(r.c && r.c[k] != null ? r.c[k] : null); }
+    if (k < r.p.length && !/^[\s\u2581]/.test(r.p[k])) while (q.p.length) { w = q.p.pop(); q.s.pop(); q.d.pop(); c.pop(); if (/^[\s\u2581]/.test(w)) break; }      // la parola a cavallo
+    if (!ctx.intero && q.p.length) { q.p.shift(); q.s.shift(); q.d.shift(); while (q.p.length && !/^[\s\u2581]/.test(q.p[0])) { q.p.shift(); q.s.shift(); q.d.shift(); } }
+    if (!q.p.length) return null;
+    g = root.DodiVicino.parole(q, (nastro.piccole || []).filter(function (x) { var m = (x.s + x.e) / 2; return m > ctx.da && m < dopo; })); if (!g.parole.length || g.straniera) return null;
+    copriCognomi(g); return { parole: g.parole, da: ctx.da, a: dopo, intero: ctx.intero };
+  }
+  function testoDi(pp) { return pp.map(function (q, k) { var y = pp[k + 1]; return q.w + (y && (q.pausa || y.s - q.e >= P_PAUSA) ? " |" : ""); }).join(" "); }
+  function rileggiCoda(K) {
+    if (!ord || root.DODI_CODA === 0 || !root.DodiVicino.rilettura) return;
+    var V = ord.parole, qui = [], i, m;
+    for (i = 0; i < V.length; i++) { m = (V[i].s + V[i].e) / 2; if (m > K.da - (K.intero ? 0.3 : 0.05) && m < K.a + 0.05) qui.push(i); }
+    if (!qui.length || !qui.every(function (x) { return V[x].grande && !V[x].messa; }) || qui[qui.length - 1] - qui[0] !== qui.length - 1) return;
+    var primo = qui[0], base = null, vecchie = qui.map(function (x) { return V[x]; });
+    function pronte(n, prima) { var l = grandi({ parole: n.map(function (q) { return { w: q.w, p: q.p, s: Math.min(q.s, K.a - 0.02), e: Math.min(q.e, K.a), c: q.c, pausa: q.pausa, domanda: q.domanda, trovata: q.trovata, fisso: true }; }) }); l[l.length - 1].pausa = prima[prima.length - 1].pausa; return l; }
+    root.DodiVicino.rilettura(vecchie, K.parole, K.intero, function (da, a, n) {
+      if (base == null) base = voto(testoDi(V)); return [base, voto(testoDi(V.slice(0, primo + da).concat(pronte(n, vecchie.slice(da, a)), V.slice(primo + a))))];
+    }).forEach(function (x) {
+      var n = pronte(x.parole, x.prima); if (opz.traccia) opz.traccia({ coda: [x.prima.map(function (q) { return q.w; }).join(" "), copriNomi(n.map(function (q) { return q.w; }).join(" "))], voti: x.voti, da: arr(K.da, 1) });
+      n.forEach(suonoDi); GRANDE.conti.code = (GRANDE.conti.code || 0) + 1; ord.parole = ord.parole.slice(0, primo + x.da).concat(n, ord.parole.slice(primo + x.a));
+      ord.conRighe = false; ultimoDisegno = 0; ultimoTesto = null; guardaDentro();
+    });
   }
   // Di notte, nelle prove: quello che ha scritto davvero, coi tempi dell'ultima parola e dove finiva il pezzo. Serve a capire perché a volte la coda di una frase sparisce
   function spiaForte(r, f, P, salto, da) { try { opz.traccia({ grezzo: copriNomi(r.p.join("").replace(/\u2581/g, " ").toLowerCase().replace(/[.,:;!?]/g, "").trim()), usato: copriNomi(f.parole.parole.map(function (q) { return q.w; }).join(" ")), da: arr(P.a / HZ, 1), a: arr(P.b / HZ, 1), primo: arr(r.s[0] - salto + da, 1), ultimo: arr(r.s[r.s.length - 1] - salto + da, 1), prima: arr(salto, 1), vera: !!P.vera, ms: f.ms }); } catch (e) {} }
@@ -1291,11 +1322,15 @@
   function confusa(pp) {
     var n = 0, r; pp.forEach(function (q, k) { var d = k ? pp[k - 1].p : ""; if (T.nomi[q.p] && d !== "nome" && d !== "di" && d !== "sono" && !T.nomi[d]) n++; });
     try { r = C.capisci(pp.map(function (q) { return q.c >= 0.7 ? q.w : "[unk]"; }).join(" "), {}); } catch (e) { return false; }
-    return n + (r.nonCapito || []).length >= 2;
+    var fuori = n + (r.nonCapito || []).length; if (fuori < 2) return false;
+    // l'orecchio nuovo scrive l'italiano vero: in un ordine ci sono anche parole che col menù non c'entrano («la porti via?», «sì, aspetto qui»). Se le cose ordinate col loro numero sono di più, è un ordine
+    return !(pp.every(function (q) { return q.grande; }) && fuori <= 1 + r.righe.filter(function (x) { return x.cat !== "menu" && (x.qtaDetta || x.gusti) && !x.dubbio; }).length);
   }
   function diceOra(pp) { try { return !!C.capisci(pp.map(function (q) { return q.c >= 0.7 ? q.w : "[unk]"; }).join(" "), {}).ora; } catch (e) { return false; } }
+  // «ciao, direi»: era «ciao, dimmi» (cassa, 30/12/2026)
+  var DIMMI = /^(dimi|direi|dimme|dime|dimma|dimmo|jimmy|gimmi|gimme|timmi)$/;
   function trovaFrase(pp, soloForti) {
-    var debole = null;
+    var debole = null; if (pp.slice(0, 4).some(function (q) { return DIMMI.test(q.p); })) pp = pp.map(function (q, k) { return k < 4 && DIMMI.test(q.p) ? { w: q.w, p: "dimmi", s: q.s, e: q.e, c: Math.min(q.c, 0.85), cs: q.cs, liv: q.liv } : q; });
     for (var k = 0; k < T.frasi.length; k++) {
       var f = T.frasi[k];
       if ((soloForti || debole) && !f.forte) continue;
