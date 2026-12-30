@@ -270,6 +270,8 @@
   var FRASI = [
     { t: "dodi buonasera", dove: "telefono", forte: true },
     { t: "buonasera dodi", dove: "telefono", forte: true },
+    // «Buonasera, da Dodi»: detta così il 30/12/2026 alle 11:23, e l'ordine non si era aperto
+    { t: "buonasera da dodi", dove: "telefono", forte: true }, { t: "buongiorno da dodi", dove: "telefono", forte: true },
     { t: "dodi buongiorno", dove: "telefono", forte: true },
     { t: "buongiorno dodi", dove: "telefono", forte: true },
     { t: "dodi ciao dimmi", dove: "telefono", forte: true },
