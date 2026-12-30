@@ -623,10 +623,12 @@
         if (/^l'altr[oa]$/.test(t[k]) && comeE(k + 1)) { s.push([k, 1]); continue; }
         if ((t[k] === "uno" || (t[k] === "un" && t[k + 1] === "altro")) && comeE(k + (t[k] === "un" ? 2 : 1))) { s.push([k, t[k] === "un" ? 2 : 1]); continue; }
         if (anche && t[k] === "un" && pizzaQui(k + 1)) { s.push([k, 1]); continue; }      // «un capricciosa e quattro formaggi»: di una pizza si dice «una»
+        if (anche === "una" && t[k] === "una" && t[k - 1] !== "poi" && t[k - 2] !== "poi" && dueGusti(k + 1)) { s.push([k, 1]); continue; }      // «una capricciosa e quattro formaggi»: due pizze sarebbero «una capricciosa e una quattro formaggi»
       }
       return s;
     }
-    segni = cerca9(false); if (segni.length < n) { var piu = cerca9(true); if (piu.length === n) segni = piu; }
+    function dueGusti(q) { var c = trova(t, q).filter(function (z) { return z.v && !z.v.soloIng && z.v.cat === "pizza"; }).sort(function (a, b) { return b.len - a.len; })[0]; return !!c && t[q + c.len] === "e" && pizzaQui(q + c.len + 1); }
+    segni = cerca9(false); if (segni.length < n) { var piu = cerca9(true); if (piu.length !== n) piu = cerca9("una"); if (piu.length === n) segni = piu; }
     // ne manca uno: dopo l'ultimo detto per intero («tutto margherita») arrivano altri gusti con «metà»: è l'altro, il suo «uno» non si è sentito
     if (segni.length === n - 1 && n > 1) {
       for (var j9 = segni[segni.length - 1][0] + segni[segni.length - 1][1]; j9 < t.length && t[j9] !== "|"; j9++);
@@ -3385,6 +3387,11 @@
     }
     var birraDaDire = S.righe.some(function (r) { return r.n === "BIRRA"; }), burgerDaDire = S.righe.some(function (r) { return r.n === "BURGER"; });
     burgerDetti(); birreDette();
+    // «in menù con patatine? | sì, con patatine tutti e due»: sono la porzione, non una cosa da mettere dentro il burger (30/12/2026)
+    S.righe.slice().forEach(function (r) {
+      var k9 = r.cat === "burger" ? r.mod.indexOf("+ PATATINE") : -1; if (k9 < 0) return; r.mod.splice(k9, 1);
+      if (!S.righe.some(function (x) { return x.n === "PATATE FRITTE"; })) S.righe.splice(S.righe.indexOf(r) + 1, 0, { qta: r.qta, qtaDetta: false, n: "PATATE FRITTE", cat: "fritto", reparto: "cucina", mod: [], note: [], gusti: null, dubbio: "", ing: false, aperto: false, da: r.da, seg: r.seg });
+    });
     if (paninoB && !S.righe.some(function (r) { return r.cat === "menu" || r.n === "PATATE FRITTE"; })) { var ult9 = S.righe.filter(function (r) { return r.cat === "burger" || r.cat === "panino"; }).pop(); if (ult9) dubbio(ult9, "con le patatine, o solo panino?"); }
     var metri9 = S.righe.filter(function (r) { return r.n === "1/2 METRO" && r.gusti && !r.gusti.length && !r.divisi; });
     if (metri9.length) {

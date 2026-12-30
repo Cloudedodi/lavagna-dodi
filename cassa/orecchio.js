@@ -46,6 +46,17 @@
     var K = LN / 2 + 1, codaS = new Float32Array(LN), codaD = new Float32Array(LN), n = 0, usS = new Float32Array(LN), usD = new Float32Array(LN), re = new Float32Array(LN), im = new Float32Array(LN),
       pS = new Float32Array(K), pD = new Float32Array(K), lS = new Float32Array(K), lD = new Float32Array(K), vere = null, diff = [], uguali = 0, diversi = 0, eS = 0, eD = 0;
     var ESP = 1.6, FONDO = Math.pow(10, -24 / 20);
+    // 16 bande fra 250 e 5.000 Hz: servono a sapere se nello stesso istante il suono viene da due parti (due persone insieme) o da una sola
+    var QB = 16, BN = [], fondoB = new Float32Array(QB).fill(1); for (i = 0; i <= QB; i++) BN.push(Math.max(8 + i, Math.round(250 * Math.pow(20, i / QB) * LN / 16000)));
+    function daDuePartiInsieme() {
+      var k, h, a, b, m, vive = 0, qS = 0, qD = 0, n;
+      for (k = 0; k < QB; k++) {
+        for (a = b = 0, h = BN[k]; h < BN[k + 1]; h++) { a += lS[h]; b += lD[h]; } n = BN[k + 1] - BN[k]; m = Math.max(a, b) / n;
+        fondoB[k] = m < fondoB[k] ? 0.6 * fondoB[k] + 0.4 * m : fondoB[k] * 1.002; if (m < 16 * fondoB[k]) continue;
+        vive++; if (a > 1.6 * b) qS++; else if (b > 1.6 * a) qD++;
+      }
+      return vive < 5 ? 0 : qS >= 0.25 * vive && qD >= 0.25 * vive ? 2 : 1;
+    }
     // un giro ogni 16 millesimi di secondo: entra mezza finestra nuova, esce mezza finestra pronta
     function giro() {
       var k, h, sS = 0, sD = 0, outS = new Float32Array(LH), outD = new Float32Array(LH);
@@ -74,7 +85,7 @@
       for (k = 0; k < LH; k++) { outS[k] = usS[k]; outD[k] = usD[k]; }
       usS.copyWithin(0, LH); usD.copyWithin(0, LH); usS.fill(0, LN - LH); usD.fill(0, LN - LH);
       codaS.copyWithin(0, LH); codaD.copyWithin(0, LH);
-      su(outS, outD);
+      su(outS, outD, daDuePartiInsieme(), sS, sD);
     }
     return {
       dai: function (S, D) { for (var k = 0; k < S.length; k++) { codaS[LN - LH + n] = S[k]; codaD[LN - LH + n] = D[k]; if (++n === LH) { n = 0; giro(); } } },
@@ -248,7 +259,7 @@
     return pulitore;
   }
   function creaAscolto(secondo) {
-  var VERSIONE = "orecchio-3";
+  var VERSIONE = "orecchio-4";
 
   // =====================================================================================================================
   // 1. LE FRASI — si cambiano qui. Ogni parola deve essere conosciuta dal modello: lo controlla cassa/prove/orecchio-lingua.test.js
@@ -517,10 +528,10 @@
     }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=16");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=25");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=26");
     // l'orecchio grande c'è solo nell'app nuova; se questi due non arrivano si va avanti col piccolo
-    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=4"); }).catch(function () {}); });
-    if (opz.leggero && !w.DodiLeggero) c = c.then(function () { return caricaPezzo("voce/prova/leggero.js?v=3").catch(function () {}); });
+    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=5"); }).catch(function () {}); });
+    if (opz.leggero && !w.DodiLeggero) c = c.then(function () { return caricaPezzo("voce/prova/leggero.js?v=4").catch(function () {}); });
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
   function nuovoRiconoscitore(m, o) {
@@ -550,6 +561,28 @@
   function camp(sec) { return Math.round(sec * HZ / PEZZETTO) * PEZZETTO; }
   function arretrato(o) { var t = 0; for (var k = 0; k < o.coda.length; k++) t += o.coda[k].sec; return t; }
   function ritardo() { var t = 0; for (var k = 0; k < orecchi.length; k++) t = Math.max(t, arretrato(orecchi[k])); return t; }
+  // Da un ascolto solo a due: quello capito da un certo momento in poi veniva dalla somma di due voci. Si torna indietro a quel momento, si buttano parole e pezzi di dopo, e lo stesso suono si
+  // riascolta dal lato giusto. r: campioni nel tempo di questo ascolto; torna da dove si riparte davvero (i blocchi sono interi)
+  function riavvolgi(r) {
+    if (!nastro) return null; r = Math.max(0, Math.min(nastro.arrivati, Math.floor(r / BLOCCO) * BLOCCO)); lasciaPezzi(); var t = r / HZ;
+    function prima(q) { return (q.s + q.e) / 2 < t; }
+    if (pul) { pul.salta = pul.fuori; pul.nAvanzo = 0; } nMucchio = 0; if (pompa) pompa.n = 0;
+    nastro.audio = nastro.audio.filter(function (b) { return b.da < r; }); nastro.liv = nastro.liv.filter(function (q) { return q.s < r; }); nastro.timbri = nastro.timbri.filter(function (q) { return q.t < t; }); nastro.ore = nastro.ore.filter(function (q) { return q.t < t; });
+    nastro.arrivati = nastro.entrati = r; nastro.fineUltimo = r; nastro.ultimaVoce = Math.min(nastro.ultimaVoce, r); nastro.ultimaFine = Math.min(nastro.ultimaFine, t); visto = Math.min(visto, t);
+    parole = parole.filter(prima); if (attesa && attesa.e > t) attesa = null; if (precedente && precedente.e > t) precedente = null;
+    if (!ord && chiuso && chiuso.fine > t) { ord = chiuso.ord; chiuso = null; ord.motivo = ord.perche = ""; avvisa("inizio", { id: ord.id, fonte: ord.fonte, sicurezza: arr(ord.sicurezza, 2), riaperto: true, frase: ord.frase }); }
+    if (ord) { ord.parole = ord.parole.filter(prima); ord.conRighe = false; ord.saluto = ord.poi = null; delete ord.salutoVero; ord.ultimoUtile = Math.max(ord.da, Math.min(ord.ultimoUtile, t)); ultimoDisegno = 0; ultimoTesto = null; }
+    return r;
+  }
+  function lasciaPezzi() {
+    if (nastro.aperto) { var P = nastro.aperto; P.b = nastro.arrivati; P.vera = true; nastro.aperto = null; finaleA(P.o, P, true); }
+    nastro.chiusure.forEach(function (Q) { finaleA(Q.o, Q, true); }); nastro.chiusure = []; nastro.lista = []; nastro.scaldo = null; nastro.fineUltimo = nastro.arrivati; nastro.cand = -1; nastro.tagliaOra = 0; nastro.ultimaDetta = nastro.ultimaTenuta = nastro.davanti = null;
+  }
+  // l'altro ascolto si ferma (è tornata una conversazione sola) o ricomincia da qui: quello che stava capendo non serve più
+  function riposa() { if (!nastro) return; lasciaPezzi(); parole = []; attesa = precedente = null; if (!ord) archivia(); }
+  // si sa già che da questa parte qualcuno ordina: l'ordine si apre al primo prodotto, anche se la frase della ragazza non si è sentita. Per un po' non si butta suono, anche se si è indietro
+  function aspettaOrdine() { if (!nastro) return; attesa = { frase: { t: "(due insieme)", tok: [], dove: "", forte: false }, s: adesso(), e: adesso(), c: 1, liv: -120, punti: 0 }; nastro.tieni = nastro.arrivati + 20 * HZ; visto = adesso(); }
+
   function tuttoTornato() { for (var k = 0; k < orecchi.length; k++) if (orecchi[k].coda.length) return false; return true; }
   var conti = { dato: 0, lavoro: 0, buttati: 0, rifatti: 0, rotti: 0 }, previsti = 1;
   // Un orecchio può rompersi: il motore si ferma da solo («abort», visto sulla cassa il 28/12 alle 19:38 e il 29/12 alle 10:43) e da lì risponde solo errori. Quello che
@@ -732,7 +765,7 @@
     // La sala prima del servizio (29/12/2026, dalle 11:16): il fondo va su e giù e un pezzo non si chiudeva mai, l'orecchio ascoltava 60 secondi su 60 e restava indietro di 8;
     // poi buttava anche le frasi buone. Chi resta indietro diventa più severo: lascia perdere i suoni deboli finché non si rimette in pari (dentro un ordine meno). Mai sopra i
     // -50 dB: lì, col volume che si sistema da solo, c'è una voce vicina
-    var dietro = ritardo(), severo = ord || attesa ? Math.max(0, Math.min(8, (dietro - 3) * 2)) : Math.max(0, Math.min(14, (dietro - 1.5) * 3)), soglia = Math.max(rumore + P_VOCE, Math.min(rumore + P_VOCE + severo, -50));
+    var dietro = nastro.arrivati < nastro.tieni ? 0 : ritardo(), severo = ord || attesa ? Math.max(0, Math.min(8, (dietro - 3) * 2)) : Math.max(0, Math.min(14, (dietro - 1.5) * 3)), soglia = Math.max(rumore + P_VOCE, Math.min(rumore + P_VOCE + severo, -50));
     for (var k = 0; k < lv.length; k++) {
       var sp = t0 + k * PEZZETTO, ep = sp + PEZZETTO, taglio = -1;
       nastro.liv.push({ s: sp, l: lv[k], c: crudi[k], g: alzato || 0 });
@@ -823,9 +856,8 @@
   }
   function chiediForte(P) {
     if (P.forte || !conGrande() || P.b == null) return;
-    var f = P.forte = { stato: "chiesto", t: orologio() }, di = opz.forteDi ? opz.forteDi(P.a / HZ, P.b / HZ) : "mio";
+    var f = P.forte = { stato: "chiesto", t: orologio() };
     f.scade = f.t + 2 * F_SCADE + 1000 * (arretratoGrande() + 1.8 * passoGrande() * ((P.b - P.a) / HZ + F_PRIMA));
-    if (di !== "mio") { f.stato = di; return; }                                       // "suo": con due lati la sente meglio l'altro, si prendono le sue parole. "no": è qualcuno di là, basta quello piccolo
     chiediDavvero(P, f);
   }
   function chiediDavvero(P, f) {
@@ -838,7 +870,7 @@
     var id = chiediGrande(y, function (r) {
       if (!nastro || P.forte !== f || f.stato !== "chiesto") return;
       var ms = orologio() - f.t, K = GRANDE.conti; K.tornate++; comeAndata(true); K.sec += y.length / HZ; K.ms += ms; if (ms > K.piuLenta) K.piuLenta = ms; f.ms = Math.round(ms);
-      f.stato = "tornato"; f.parole = r.errore || !r.p ? null : paroleForti(r, salto / HZ, da / HZ, P); if (opz.forteTornato) opz.forteTornato(P.a / HZ, P.b / HZ, f.parole); assembla();
+      f.stato = "tornato"; f.parole = r.errore || !r.p ? null : paroleForti(r, salto / HZ, da / HZ, P); assembla();
     }, function () { return root.DodiVicino.suggerite ? root.DodiVicino.suggerite(P.parole) : []; });
     if (!id) f.stato = "no"; else if (opz.confronta && GRANDE.chi === "leggero") anchePerApp(y, function (r) { f.app = r.errore || !r.p ? "?" : paroleForti(r, salto / HZ, da / HZ, P).parole.map(function (q) { return q.w; }).join(" "); });
   }
@@ -882,12 +914,6 @@
   function aspettaForte(P) {
     if (!P.forte) { if (!conGrande() || !serveForte(P)) { P.forte = { stato: "no" }; return false; } chiediForte(P); }
     var f = P.forte, ora = orologio(), r;
-    if (f.stato === "suo") {
-      r = opz.prestito(P.a / HZ, P.b / HZ);
-      if (r === "aspetta" && ora < f.scade) return true;
-      if (r === "aspetta" || r === "chiedi") { if (r === "chiedi") chiediDavvero(P, f); else { f.stato = "perso"; comeAndata(false); } }
-      else { f.parole = r; f.stato = "preso"; GRANDE.conti.prese++; }
-    }
     if (f.stato !== "chiesto") return false;
     if (ora < f.scade) return true;
     f.stato = "perso"; comeAndata(false); return false;
@@ -931,6 +957,8 @@
     for (k = 0; k <= g.length; k++) {
       var da = k ? g[k - 1].e : -1e9, a = k < g.length ? g[k].s : 1e9, l;
       l = vosk.filter(function (q) { return !q.finta && q.s >= da - 0.05 && q.e <= a + 0.05; });
+      // un numero solo, in un vuoto piccolo, prima della stessa parola: «siamo in sei, tre mezzi metri» riletto «siamo in sei mezzi metri» (30/12/2026)
+      if (l.length === 1 && k < g.length && a - da >= 0.3 && l[0].c >= 0.9 && T.numeri[piana(l[0].w)] != null && T.numeri[piana(g[k].w)] == null) { var poi = vosk[vosk.indexOf(l[0]) + 1]; if (poi && poi.w === g[k].w) { GRANDE.conti.buchi = (GRANDE.conti.buchi || 0) + 1; out.push({ w: l[0].w, p: piana(l[0].w), c: 0.9, s: l[0].s, e: l[0].e, fisso: true, piccolo: true }); continue; } }
       if (l.length < 2 || Math.min(a, l[l.length - 1].e) - Math.max(da, l[0].s) < 0.7) continue;
       // le stesse parole scritte accanto coi tempi un po' spostati
       var dietro = g.slice(Math.max(0, k - 4), k).map(function (q) { return q.w; }), davanti = g.slice(k, k + 4).map(function (q) { return q.w; });
@@ -1047,7 +1075,7 @@
     rumore = storia.length ? Math.min.apply(null, storia) : -90;
     // un apparecchio lento e una sala che non sta mai zitta: fuori da un ordine il ritardo non si accumula, si butta il vecchio
     if (!orecchi.length) { conti.buttati += x.length / HZ; nastro.arrivati += x.length; nastro.fineUltimo = nastro.arrivati; return; }      // si sta riaccendendo
-    if (!ord && !attesa && ritardo() > N.ritardoAttesa) { salta(x, livelli, crudo); return; }
+    if (!ord && !attesa && ritardo() > N.ritardoAttesa && !(nastro.arrivati < nastro.tieni)) { salta(x, livelli, crudo); return; }
     suPezzi(x, livelli, crudo);
     tic();
   }
@@ -1157,7 +1185,7 @@
     P.avanzo.set(x.subarray(a)); P.nAvanzo = x.length - a;
     if (!P.fuori) P.da = orologio();
     P.fuori++;
-    P.motore.dai(P.id, b, function (crudo, y, z, ms) { if (pul !== P) return; P.fuori--; P.da = orologio(); P.ms += ms; P.passi += crudo.length / PASSO; if (nastro) impila(crudo, y, z); });
+    P.motore.dai(P.id, b, function (crudo, y, z, ms) { if (pul !== P) return; P.fuori--; P.da = orologio(); if (P.salta > 0) { P.salta--; return; } P.ms += ms; P.passi += crudo.length / PASSO; if (nastro) impila(crudo, y, z); });
   }
   function impila(crudo, x, y) {
     var i = 0, n, c;
@@ -2152,12 +2180,12 @@
     },
     leiVera: function (db) { if (ord && db > ord.leiVera) ord.leiVera = db; },
     fraseIn: function (pp) { var t = trovaFrase(pp, false); return t ? [t.da, t.a] : null; },
+    haOrdine: function () { return !!ord; }, riavvolgi: riavvolgi, riposa: riposa, aspettaOrdine: aspettaOrdine,
+    // che prodotti ci sono in queste parole, e quelli già in quest'ordine prima di un certo momento (nel tempo di questo ascolto)
+    prodotti: function (prima) { var o = questoOrdine(); return o ? nomiDi(o.parole.filter(function (q) { return q.s < prima; })) : []; }, paroleDi: function (da, a) { var o = questoOrdine(); return o ? o.parole.filter(function (q) { return q.s >= da && q.e <= a; }) : []; },
     togli: togli, metti: metti, ripete: ripete, stessoProdotto: stessoProdotto, forteLi: forteLi,
-    // c'è un pezzo di quel momento che l'orecchio grande deve ancora dire, o che non è ancora finito?
-    forteInCorso: function (a, b) { return !!nastro && nastro.lista.some(function (Q) { return Q.a / HZ < b - 0.1 && (Q.b == null || Q.b / HZ > a + 0.1) && (Q.b == null || !Q.forte || Q.forte.stato === "chiesto"); }); },
     // la cassa, prima di stampare: l'orecchio grande sta ancora rileggendo qualcosa di questo ordine?
-    rilegge: function (id) { return !!nastro && !!(ord ? ord.id === id : chiuso && chiuso.ord.id === id) && nastro.lista.some(function (Q) { return !!Q.forte && (Q.forte.stato === "chiesto" || Q.forte.stato === "suo"); }); },
-    sveglia: function () { if (nastro && nastro.lista.length && nastro.lista[0].finito && nastro.lista[0].forte) assembla(); },
+    rilegge: function (id) { return !!nastro && !!(ord ? ord.id === id : chiuso && chiuso.ord.id === id) && nastro.lista.some(function (Q) { return !!Q.forte && Q.forte.stato === "chiesto"; }); },
     ripara: function () { if (ctx && ctx.state !== "running" && ctx.resume) ctx.resume(); },
     // com'è arrivato il suono da quando si è aperto il microfono (o dall'ultima volta che lo si è chiesto): buchi, secondi vuoti, tosature
     salute: function (azzera) { var h = salute || saluteNuova(), sec = (orologio() - h.da) / 1000, r = { strada: pompa ? "diretta" : "vecchia", passati: arr(sec, 1), arrivati: arr(h.campioni / HZ, 1), buchi: h.buchi, vuoti: arr(h.vuoti / HZ, 2), tosati: h.tosati, picco: arr(db(h.picco), 0), bande: bandeDi(h), volume: arr(alzato || 0, 0) }; if (azzera) salute = saluteNuova(); return r; },
@@ -2171,6 +2199,9 @@
 
   // =====================================================================================================================
   // 11. UNO O DUE ASCOLTI: window.DodiOrecchio è sempre uno solo per chi lo usa
+  // Dal diario 36 (30/12/2026): anche coi due lati ne lavora uno, sulla somma. Con due sempre accesi una telefonata normale (la ragazza da una parte del microfono, il telefono dall'altra) usciva in
+  // due mezzi ordini: 4 telefonate giuste su 14, contro 11 con un ascolto solo; e la cassa ci metteva 5,5 secondi a rileggere una frase invece di 2,5. Il secondo sta pronto e parte quando
+  // si scopre che parlano davvero in due conversazioni (punto 11b).
   // accendi({ lati: true }): se l'app dà i due lati e la manopola del microfono è su «stereo», partono due ascolti. Ogni evento porta «lato»
   // ("sinistra" | "destra", "" se l'ascolto è uno) e «fonte» dice telefono o banco secondo il lato. quando("lati", fn): { diversi } quando si scopre
   // che i lati sono diventati due (o non lo sono più): la pagina, appena nessuno sta ordinando, si riapre.
@@ -2179,27 +2210,115 @@
   function ricorda(k, v) { try { if (v === undefined) return root.localStorage.getItem(k); if (v === null) root.localStorage.removeItem(k); else root.localStorage.setItem(k, v); } catch (e) { return null; } }
   function conLato(chi, lato, fn, nome) {
     return function (d) {
-      if (nome === "stato" && chi === altro) return;                    // il microfono è uno solo: di come sta lo dice il primo
-      if (inDue && nome === "episodio" && d && !d.comanda && !(d.dubbi && d.dubbi.length) && String(d.testo || "").split(" ").length < 4) return;      // aperto dalla frase su tutti e due i lati, e rimasto vuoto
-      if (d && typeof d === "object") { d.lato = inDue ? lato : ""; d.vera = chi.oraVera; if (inDue && (d.fonte === "telefono" || d.fonte === "banco")) d.fonte = fonti[lato]; if (inDue && nome === "episodio" && (d.tipo === "telefonata" || d.tipo === "banco")) d.tipo = fonti[lato] === "telefono" ? "telefonata" : "banco"; }
+      if (nome === "stato" && chi !== primo) return;                    // il microfono è uno solo: di come sta lo dice il primo
+      if (chi !== primo && nome === "episodio" && d && !d.comanda && !(d.dubbi && d.dubbi.length) && String(d.testo || "").split(" ").length < 4) return;      // aperto per niente, e rimasto vuoto
+      if (d && typeof d === "object") {
+        if (chi !== primo) d.scarto = scarto.destra;                      // il suo orologio parte quando si sveglia
+        d.vera = chi.oraVera; d.lato = chi !== primo ? latoAltro : divisi ? (scambiati ? "destra" : "sinistra") : "";
+        // se uno dei due è al telefono, l'altro è al banco
+        if (chi !== primo && (d.fonte === "telefono" || d.fonte === "banco")) d.fonte = fonteAltro; if (chi !== primo && nome === "episodio" && (d.tipo === "telefonata" || d.tipo === "banco")) d.tipo = fonteAltro === "telefono" ? "telefonata" : "banco";
+        if (chi === primo && (nome === "inizio" || nome === "parole") && (d.fonte === "telefono" || d.fonte === "banco") && !divisi) fontePrimo = d.fonte;
+      }
       fn(d);
     };
   }
   function avvisaLati(diversi) { if (detto === diversi) return; detto = diversi; iscritti.forEach(function (q) { if (q.nome === "lati") try { q.fn({ diversi: diversi }); } catch (e) {} }); }
   function creaSpartiacque() {
-    var pronti = [], L = creaLati(function (s, d) { pronti.push(s, d); });
+    var pronti = [], L = creaLati(function (s, d, segno, eS, eD) { pronti.push({ s: s, d: d, f: segno, eS: eS, eD: eD }); });
     return {
       misura: L.misura, piuForte: L.piuForte, diversi: L.diversi,
       arriva: function (S, D, alPrimo) {
-        L.dai(S, D); var v = L.diversi(), k;
+        L.dai(S, D); var v = L.diversi(), k, p = pronti, m; pronti = []; comuni += S.length;
         if (v !== null && v !== inDue) { ricorda("dodi-lati", v ? "due" : null); avvisaLati(v); }
-        if (!inDue || !altro) { pronti.length = 0; var m = new Float32Array(S.length); for (k = 0; k < m.length; k++) m[k] = (S[k] + D[k]) / 2; alPrimo(m); return; }
-        var p = pronti; pronti = [];
-        for (k = 0; k < p.length; k += 2) { alPrimo(p[k]); alSecondo(p[k + 1]); comuni += p[k].length; }
-        orologi();
+        if (altro) p.forEach(nellAnello);
+        if (divisi) { for (k = 0; k < p.length; k++) { alPrimo(scambiati ? p[k].d : p[k].s); alSecondo(scambiati ? p[k].s : p[k].d); } orologi(); guardaSeRiunire(); return; }
+        m = new Float32Array(S.length); for (k = 0; k < m.length; k++) m[k] = (S[k] + D[k]) / 2; alPrimo(m); orologi();
+        if (altro && altro.acceso()) { if (due.dividi) dividi(alPrimo); else sospetta(); }
       }
     };
   }
+
+  // =====================================================================================================================
+  // 11b. PARLANO IN DUE? Tre passi: costa niente finché la risposta è no
+  // 1. il suono: per almeno sei centesimi del tempo, negli ultimi 6 secondi, una parte delle note viene da sinistra e nello stesso istante un'altra da destra (creaLati, daDuePartiInsieme). Chi si alterna, come la
+  //    ragazza e il cliente, non lo fa: nelle prove una telefonata resta sotto il quattro per cento dovunque stiano i due (sette se si interrompono), due ordini insieme passano l'otto.
+  // 2. le parole: chi rilegge riascolta gli ultimi secondi di ogni lato da solo. Se da tutte e due le parti si ordina qualcosa di diverso, sono due clienti. Se no era rumore, o la ragazza che parla sopra.
+  // 3. ci si divide: il primo ascolto torna indietro a dove è cominciata la confusione e da lì sente solo il suo lato, il secondo si sveglia e sente l'altro. Finito il secondo ordine si torna in uno.
+  // =====================================================================================================================
+  var divisi = false, scambiati = false, latoAltro = "destra", fontePrimo = "telefono", fonteAltro = "banco", anello = [], nAnello = 0, storia2 = [], ANELLO = 22 * 16000, due = nuovoSospetto(), conti2 = { chieste: 0, si: 0, massimo: 0 };
+  function nuovoSospetto() { return { segni: [], voce: 0, doppi: 0, da: null, visti: 0, chiesto: null, dividi: null, ultima: -1e12, no: 0, soglia: 0.06, sicura: 0.085, picco: 0, prove: [], tAltro: 0, tDivisi: 0 }; }
+  function nellAnello(q) {
+    anello.push({ n: nAnello, s: q.s, d: q.d }); while (anello.length && anello[0].n < nAnello - ANELLO) anello.shift();
+    due.segni.push({ n: nAnello, f: q.f }); if (q.f) due.voce++; if (q.f === 2) due.doppi++;
+    while (due.segni.length && due.segni[0].n < nAnello - 6 * 16000) { var x = due.segni.shift(); if (x.f) due.voce--; if (x.f === 2) due.doppi--; }
+    // da che parte veniva la voce, ogni decimo di secondo, per tre minuti: serve a sapere da che lato sta chi stava già ordinando
+    var u = storia2[storia2.length - 1]; if (!u || nAnello - u.n >= 1600) { storia2.push(u = { n: nAnello, s: 1e-9, d: 1e-9 }); if (storia2.length > 1800) storia2.shift(); } if (q.f) { u.s += q.eS; u.d += q.eD; }
+    nAnello += q.s.length;
+  }
+  function dallAnello(l, da, a) { var out = new Float32Array(Math.max(0, a - da)); anello.forEach(function (b) { var x = b[l], i = Math.max(da, b.n), j = Math.min(a, b.n + x.length); if (j > i) out.set(x.subarray(i - b.n, j - b.n), i - da); }); return out; }
+  function forzaQui(l, da, a) { var x = dallAnello(l, Math.round(da), Math.round(a)), e = 0, k; for (k = 0; k < x.length; k++) e += x[k] * x[k]; return e / Math.max(1, x.length) + 1e-12; }
+  function nomiDi(pp) {
+    var t = pp.map(function (q, k) { return (k && q.s - pp[k - 1].e >= 0.5 ? "| " : "") + (q.c >= 0.6 ? q.w : "[unk]"); }).join(" "), r; try { r = root.DodiCervello.capisci(t, {}); } catch (e) { return []; }
+    return r.righe.filter(function (x) { return x.cat !== "menu" && (x.qtaDetta || x.gusti); }).map(function (x) { return x.n; });
+  }
+  function sospetta() {
+    var q = due, quota = q.voce ? q.doppi / q.voce : 0, A, k; if (q.voce > 100) { if (quota > conti2.massimo) conti2.massimo = quota; if (quota > q.picco) q.picco = quota; }
+    // quando è cominciata la confusione: il primo istante doppio, finché non passano dieci secondi senza
+    if (quota >= 0.02) { if (q.da == null) for (k = 0; k < q.segni.length; k++) if (q.segni[k].f === 2) { q.da = q.segni[k].n; break; } q.visti = nAnello; } else if (q.da != null && nAnello - q.visti > 10 * 16000) { q.da = null; q.picco = 0; q.prove = []; }
+    if (q.chiesto) { if (nAnello - q.chiesto.fino > 15 * 16000) q.chiesto = null; return; }
+    if (q.no && !primo.haOrdine()) q.no = 0;
+    if (q.voce < 100 || quota < q.soglia || nAnello - q.ultima < (q.no > 6 ? 30 : q.no > 3 ? 10 : 2.5) * 16000 || !leggeroPronto() || !root.DodiVicino) return;
+    A = primo.aperto(); if (!A || A.chiuso) return;                                    // conta solo se qualcuno sta già ordinando
+    var fino = nAnello, da = Math.max(anello[0].n, fino - 5 * 16000), c = q.chiesto = { da: da, fino: fino, r: {} }; q.ultima = nAnello; conti2.chieste++;
+    ["s", "d"].forEach(function (l) { if (!chiediGrande(dallAnello(l, da, fino), function (r) { GRANDE.conti.tornate++; c.r[l] = r || { errore: "?" }; if (c.r.s && c.r.d && due.chiesto === c) { due.chiesto = null; rispondono(c); } })) { if (due.chiesto === c) due.chiesto = null; } });
+  }
+  // dove si torna indietro: un paio di secondi prima della confusione, nel punto più quieto
+  function primaDellaConfusione() {
+    var inizio = Math.max(anello[0].n, due.da == null ? nAnello - 5 * 16000 : due.da), intorno = Math.max(anello[0].n, inizio - 3 * 16000), da = intorno, meglio = 1e9, n, e;
+    for (n = intorno; n < inizio - 8000; n += 1600) { e = forzaQui("s", n, n + 3200) + forzaQui("d", n, n + 3200); if (e < meglio) { meglio = e; da = n + 1600; } } return da;
+  }
+  // di quello che ha capito da un lato valgono le parole che lì erano più forti che dall'altra parte
+  function sue(c, l) {
+    var r = c.r[l]; if (!r || r.errore || !r.p || !r.p.length) return []; var pp; try { pp = root.DodiVicino.parole({ p: r.p.slice(), s: r.s.slice(), d: (r.d || r.p.map(function () { return 0.08; })).slice() }, []).parole; } catch (e) { return []; }
+    return pp.filter(function (q) { var a = c.da + q.s * 16000, b = c.da + Math.max(q.e, q.s + 0.18) * 16000, es = forzaQui("s", a, b), ed = forzaQui("d", a, b); return l === "s" ? es > 1.6 * ed : ed > 1.6 * es; });
+  }
+  var FRASE_D = /\b(?:pizzeria dodi|dodi buonasera|dodi buongiorno|pronto dodi|dodi dimmi)\b/;
+  var DISCORSO = /\b(?:ordin(?:are|o|azione)|prenotare|vorrei|volevo|mi fai|dimmi|dica|prego|pizzeria|buonasera|buongiorno|che ora|a nome|che nome|il nome|basta cos[iì]|da bere|menu|solo panino|patatine|aggiunta|asporto|pizz[ae]|panin[oi]|burger|mezz[oi] metr[oi])\b/g;
+  function rispondono(c) {
+    var A = primo.aperto(), q = due; if (!A || A.chiuso) return;
+    var S = sue(c, "s"), D = sue(c, "d"), nS = nomiDi(S), nD = nomiDi(D), gia = primo.prodotti(c.da / 16000 - scarto.sinistra), a, b, T, si; c.S = S; c.D = D;
+    function dice(pp, nomi, altri) {      // di che parla: prodotti nuovi (non già nell'ordine, non detti anche dall'altra parte), l'ora, la frase con cui la ragazza risponde, il modo di chi ordina
+      var n = nomi.filter(function (x) { return altri.indexOf(x) < 0; }), nuovi = n.filter(function (x) { return gia.indexOf(x) < 0; }).length, t = pp.map(function (y) { return y.w; }).join(" "), o = false, f = null, k; try { o = !!root.DodiCervello.capisci(t, {}).ora; } catch (e) {}
+      if (FRASE_D.test(t)) for (k = 0; k < pp.length; k++) if (pp[k].w === "dodi") { f = pp[k].s; break; }
+      return { parole: pp.length, nuovi: nuovi, ora: o, frase: f, discorso: (t.match(DISCORSO) || []).length + nuovi + (o ? 1 : 0) };
+    }
+    a = dice(S, nS, nD); b = dice(D, nD, nS); q.prove.push([a, b]); if (q.prove.length > 5) q.prove.shift();
+    T = [0, 1].map(function (j) { return q.prove.reduce(function (s, x) { return { parole: s.parole + x[j].parole, discorso: s.discorso + x[j].discorso, nuovi: s.nuovi + x[j].nuovi }; }, { parole: 0, discorso: 0, nuovi: 0 }); });
+    // due saluti in due momenti diversi; oppure prodotti diversi dalle due parti; oppure il suono è doppio da un pezzo e si parla di ordini di qua e di là
+    si = (a.frase != null && b.frase != null && Math.abs(a.frase - b.frase) > 1) || (a.nuovi && b.nuovi) || (q.picco >= q.sicura && T[0].parole >= 3 && T[1].parole >= 3 && T[0].discorso && T[1].discorso);
+    if (root.DODI_SPIA2) root.DODI_SPIA2(c, S, D, a, b, si, q.picco);
+    if (si) { conti2.si++; q.no = 0; q.dividi = c; } else q.no++;
+  }
+  function dividi(alPrimo) {
+    var c = due.dividi, s = 0, d = 0, k, da1, r, x, vuole; due.dividi = null; if (!altro.acceso()) return; var inizio = primaDellaConfusione();
+    // da che lato stava chi ordinava prima: lo dicono i prodotti già scritti; se non ce ne sono, le parole di adesso uguali a quelle che il primo ha capito dalla somma
+    var A = primo.aperto(), prima = primo.paroleDi(-1e9, inizio / 16000 - scarto.sinistra).filter(function (y) { return y.p !== "dodi" && y.p !== "buonasera"; }), P = prima.length >= 3 ? prima : [];
+    P.forEach(function (y) { var a = (y.s + scarto.sinistra) * 16000, b = (y.e + scarto.sinistra) * 16000; storia2.forEach(function (h) { if (h.n > a - 1600 && h.n < b) { s += h.s; d += h.d; } }); });
+    if (!P.length) { var ora = primo.paroleDi(c.da / 16000 - scarto.sinistra, 1e9); [c.S, c.D].forEach(function (L, j) { L.forEach(function (y) { var m = c.da / 16000 + y.s - scarto.sinistra; if (ora.some(function (z) { return z.w === y.w && Math.abs(z.s - m) < 0.6; })) { if (j) d++; else s++; } }); }); }
+    scambiati = d > s; latoAltro = scambiati ? "sinistra" : "destra"; fonteAltro = fontePrimo === "telefono" ? "banco" : "telefono"; divisi = true; memoria = { sinistra: [], destra: [] };
+    // il primo: indietro fin dove è cominciata la confusione (non più della frase della ragazza), e da lì solo il suo lato
+    da1 = Math.max(inizio, A && !A.chiuso ? (A.da + scarto.sinistra) * 16000 + 800 : inizio); vuole = da1 - scarto.sinistra * 16000; provaP.n = 0; r = primo.riavvolgi(vuole); da1 += r - vuole;
+    x = dallAnello(scambiati ? "d" : "s", Math.max(anello[0].n, Math.round(da1)), nAnello); for (k = 0; k < x.length; k += 256) alPrimo(x.subarray(k, Math.min(k + 256, x.length)));
+    // il secondo si sveglia e comincia da lì
+    altro.riposa(); altro.aspettaOrdine(); codaAltro = null; x = dallAnello(scambiati ? "s" : "d", inizio, nAnello); for (k = 0; k < x.length; k += 256) alSecondo(x.subarray(k, Math.min(k + 256, x.length)));
+    due.tDivisi = due.tAltro = nAnello; orologi();
+  }
+  function guardaSeRiunire() {
+    if (altro.haOrdine()) { due.tAltro = nAnello; return; }
+    if (nAnello - due.tAltro < 3 * 16000 || nAnello - due.tDivisi < 9 * 16000) return;
+    divisi = scambiati = false; altro.riposa(); codaAltro = null; memoria = { sinistra: [], destra: [] }; due = nuovoSospetto();
+  }
+
   // Una voce che sta nel mezzo (la ragazza fra il telefono e il banco) arriva uguale su tutti e due i lati, e le stesse righe finivano in due ordini.
   // Due persone diverse non dicono le stesse parole nello stesso momento: quando succede è una voce sola, e la tiene il lato dove è più forte; se è pari, il
   // lato che ha già l'ordine aperto con dei prodotti. La frase della ragazza la tengono tutti e due: l'ordine che resta vuoto si chiude da solo.
@@ -2208,10 +2327,10 @@
   var memoria = { sinistra: [], destra: [] }, scarto = { sinistra: 0, destra: 0 }, comuni = 0;
   function orologi() {
     var a = primo.entrati(), b = altro ? altro.entrati() : -1;
-    if (a >= 0) scarto.sinistra = (comuni - a) / 16000; if (b >= 0) scarto.destra = (comuni - b - (codaAltro ? codaAltro.n : 0)) / 16000;
+    if (a >= 0) scarto.sinistra = (comuni - a) / 16000; if (b >= 0 && divisi) scarto.destra = (comuni - b - (codaAltro ? codaAltro.n : 0)) / 16000;
   }
   function giudica(lato, nuove) {
-    if (!inDue || !altro) return nuove;
+    if (!divisi || !altro) return nuove;
     var suo = lato === "destra" ? altro : primo, lui = lato === "destra" ? primo : altro, la = lato === "destra" ? "sinistra" : "destra", via = [], inPiu = [];
     var mie = nuove.map(function (q) { return { q: q, s: q.s + scarto[lato], e: q.e + scarto[lato] }; }), frasi = [], f = null;
     function parole(l) { return l.map(function (x) { return x.q; }); }
@@ -2287,35 +2406,6 @@
     var fine = mie.length ? mie[mie.length - 1].e : 0; memoria[lato] = memoria[lato].filter(function (y) { return y.e > fine - 40; }).concat(mie);
     return mie.map(function (x) { return x.q; });
   }
-  // ---------- l'orecchio grande con due lati ----------
-  // La stessa voce arriva su tutti e due: la rilegge il lato dove è più forte, e l'altro prende le stesse parole. Così si lavora una volta sola, e il giudice confronta parole uguali.
-  var riletti = [];      // { lato, da, a, parole, straniera } nel tempo comune ai due
-  function forteDi(lato, a, b) {
-    if (!inDue || !altro) return "mio";
-    var suo = lato === "destra" ? altro : primo, lui = lato === "destra" ? primo : altro, la = lato === "destra" ? "sinistra" : "destra", s0 = scarto[lato] - scarto[la], qui = suo.forteLi(a, b), dila = lui.forteLi(a + s0, b + s0), B = lui.aperto(), apB = !!(B && !B.chiuso);
-    if (qui == null || dila == null) return "mio";
-    if (!apB && qui < dila - SOLO_QUI) return "no";
-    return qui > dila || (qui === dila && lato === "sinistra") ? "mio" : "suo";      // la rilegge chi la sente più forte. Se di là non serve («chiedi», in prestito) la rilegge questo
-  }
-  function prestito(lato, a, b) {
-    var lui = lato === "destra" ? primo : altro, la = lato === "destra" ? "sinistra" : "destra", s0 = scarto[lato] - scarto[la], da = a + scarto[lato], fino = b + scarto[lato]; if (!lui) return "chiedi";
-    if (lui.forteInCorso(a + s0, b + s0)) return "aspetta";
-    var l = riletti.filter(function (x) { return x.lato === la && x.a > da + 0.1 && x.da < fino - 0.1; }), pp = [];
-    if (!l.length) return "chiedi";
-    l.forEach(function (x) { x.parole.forEach(function (q) { var m = (q.s + q.e) / 2, y, k; if (m < da - 0.2 || m > fino + 0.2) return; y = {}; for (k in q) y[k] = q[k]; y.s = q.s - scarto[lato]; y.e = q.e - scarto[lato]; pp.push(y); }); });
-    return { parole: pp.sort(function (x, y) { return x.s - y.s; }), straniera: l.every(function (x) { return x.straniera; }) };
-  }
-  function forteTornato(lato, a, b, g) {
-    if (!inDue || !altro) return;
-    var lui = lato === "destra" ? primo : altro, la = lato === "destra" ? "sinistra" : "destra", da = a + scarto[lato], fino = b + scarto[lato], B = lui.aperto();
-    if (g) {
-      var qui = g.parole.map(function (q) { var y = {}; for (var k in q) y[k] = q[k]; y.s = q.s + scarto[lato]; y.e = q.e + scarto[lato]; return y; });
-      riletti = riletti.filter(function (x) { return x.a > fino - 60; }).concat([{ lato: lato, da: da, a: fino, parole: qui, straniera: g.straniera }]);
-      // di là non c'è un ordine: quello che aveva sentito l'orecchio piccolo si cambia con le stesse parole, col volume di là
-      if (!(B && !B.chiuso) && !g.straniera && qui.length) memoria[la] = memoria[la].filter(function (y) { return y.data || y.e < da || y.s > fino; }).concat(qui.map(function (y) { var s = y.s - scarto[la], e = y.e - scarto[la]; return { q: { w: y.w, p: y.p, c: y.c, s: s, e: e, liv: lui.forteLi(s, e) }, s: y.s, e: y.e }; }));
-    }
-    lui.sveglia();
-  }
   var doppie = 0;
   function alSecondo(y) { if (!codaAltro) codaAltro = { x: new Float32Array(4096), n: 0 }; for (var i = 0; i < y.length; i++) { codaAltro.x[codaAltro.n++] = y[i]; if (codaAltro.n === 4096) { var x = codaAltro.x; codaAltro = { x: new Float32Array(4096), n: 0 }; altro.prova.dai(x, 16000); } } }
   function lati() { try { return root.DodiNativo && root.DodiNativo.lati && root.DodiNativo.leggiDue ? Number(root.DodiNativo.lati()) : 0; } catch (e) { return 0; } }
@@ -2331,15 +2421,15 @@
     if (o.fonti) fonti = o.fonti;
     var dueLati = !!o.lati && lati() === 2; inDue = dueLati && ricorda("dodi-lati") === "due"; detto = null; codaAltro = null;
     spartiacque = p.lati = dueLati ? creaSpartiacque() : null;
-    if (o.spia) p.spia = function (f) { f.lato = inDue ? "sinistra" : ""; f.vera = primo.oraVera; o.spia(f); };
+    if (o.spia) p.spia = function (f) { f.lato = !divisi ? "" : scambiati ? "destra" : "sinistra"; f.vera = primo.oraVera; o.spia(f); };
     if (!inDue) return primo.accendi(p);
-    memoria = { sinistra: [], destra: [] }; comuni = 0; doppie = 0; p.giudice = function (q) { return giudica("sinistra", q); }; riletti = []; p.forteDi = function (a, b) { return forteDi("sinistra", a, b); }; p.prestito = function (a, b) { return prestito("sinistra", a, b); }; p.forteTornato = function (a, b, g) { forteTornato("sinistra", a, b, g); };
+    memoria = { sinistra: [], destra: [] }; comuni = 0; doppie = 0; p.giudice = function (q) { return giudica("sinistra", q); }; divisi = scambiati = false; anello = []; nAnello = 0; storia2 = []; due = nuovoSospetto(); conti2 = { chieste: 0, si: 0, massimo: 0 };
     // due ascolti con un orecchio l'uno: in tutto due, invece dei tre di quando è solo. Con quattro, sulla cassa, finiva la memoria: si rompevano uno dopo l'altro e un lato
     // restava sordo (29/12/2026, 10:43 e 10:58). Un orecchio a 0,95 tiene il passo da solo: stessi ordini giusti (40 e 38 su 41, silenzio e cappa).
     p.orecchi = o.orecchi || 1;
     function nasce() { altro = creaAscolto(true); iscritti.forEach(function (q) { if (q.nome !== "lati") q.via.push(altro.quando(q.nome, conLato(altro, "destra", q.fn, q.nome))); }); }
     nasce();
-    var s = {}; for (k in p) s[k] = p[k]; s.senzaMicrofono = true; s.lati = null; s.giudice = function (q) { return giudica("destra", q); }; s.forteDi = function (a, b) { return forteDi("destra", a, b); }; s.prestito = function (a, b) { return prestito("destra", a, b); }; s.forteTornato = function (a, b, g) { forteTornato("destra", a, b, g); }; if (o.spia) s.spia = function (f) { f.lato = "destra"; f.vera = altro.oraVera; o.spia(f); };
+    var s = {}; for (k in p) s[k] = p[k]; s.senzaMicrofono = true; s.lati = null; s.giudice = function (q) { return giudica("destra", q); }; if (o.spia) s.spia = function (f) { f.lato = latoAltro; f.vera = altro.oraVera; o.spia(f); };
     // Il secondo a volte non parte al primo colpo: sulla cassa la memoria della pagina di prima si libera con calma (30/12/2026, quattro volte di fila con un lato solo). Si riprova, senza spegnere il primo
     function secondo(i, volte) {
       return altro.accendi(s).then(function (j) { i.orecchi += j.orecchi; i.lati = 2; return i; }, function (e) {
@@ -2355,13 +2445,13 @@
   function diChi(id) { var d; if (altro && id) { d = altro.prova.dentro().ord; if (d && d.id === id) return altro; } return primo; }
   // «Ascolta»: il lato dove adesso c'è più voce; se lì c'è già un ordine che ascolta e l'altro è libero, l'altro. Così il secondo «Ascolta» non zittisce il primo
   O.inizia = function (come, extra) {
-    if (!altro || !inDue) return primo.inizia(come, extra);
-    var destra = extra && extra.lato ? extra.lato === "destra" : !!spartiacque && spartiacque.piuForte() === "destra", preso = function (x) { return !!x.prova.dentro().ord; };
+    if (!altro || !divisi) return primo.inizia(come, extra);
+    var destra = (extra && extra.lato ? extra.lato === "destra" : !!spartiacque && spartiacque.piuForte() === "destra") !== scambiati, preso = function (x) { return !!x.prova.dentro().ord; };
     if (!(extra && extra.lato) && preso(destra ? altro : primo) && !preso(destra ? primo : altro)) destra = !destra;
     return (destra ? altro : primo).inizia(come, extra);
   };
   O.finisci = function (id) { if (id) { diChi(id).finisci(); return; } primo.finisci(); if (altro) altro.finisci(); };
-  O.misure = function () { var m = primo.misure(); if (altro) { var a = altro.misure(); m.altro = { ascoltati: a.ascoltati, lavoro: a.lavoro, buttati: a.buttati, rifatti: a.rifatti, rotti: a.rotti, ritardo: a.ritardo, orecchi: a.orecchi, rumore: a.rumore, errore: a.errore }; m.orecchi += a.orecchi; m.ritardo = Math.max(m.ritardo, a.ritardo); } m.lati = spartiacque ? spartiacque.misura() : null; m.inDue = inDue; if (inDue) m.doppie = doppie; return m; };
+  O.misure = function () { var m = primo.misure(); if (altro) { var a = altro.misure(); m.altro = { ascoltati: a.ascoltati, lavoro: a.lavoro, buttati: a.buttati, rifatti: a.rifatti, rotti: a.rotti, ritardo: a.ritardo, orecchi: a.orecchi, rumore: a.rumore, errore: a.errore }; m.orecchi += a.orecchi; m.ritardo = Math.max(m.ritardo, a.ritardo); } m.lati = spartiacque ? spartiacque.misura() : null; m.inDue = inDue; if (inDue) { m.doppie = doppie; m.divisi = divisi; m.insieme = { adesso: due.voce ? Math.round(due.doppi / due.voce * 1000) / 1000 : 0, massimo: Math.round(conti2.massimo * 1000) / 1000, chieste: conti2.chieste, divisi: conti2.si }; conti2.massimo = 0; } return m; };
   O.inDue = function () { return inDue; };
   O.rilegge = function (id) { return primo.rilegge(id) || !!(altro && altro.rilegge(id)); };
   // come va l'orecchio grande: quante frasi, quanto ci mette, quante volte non ha fatto in tempo

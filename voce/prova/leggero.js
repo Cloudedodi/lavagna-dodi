@@ -8,11 +8,12 @@
      DodiLeggero.acceso() -> sì o no        DodiLeggero.stato() -> { fase, velocita, ... }
      DodiLeggero.senti(id, campioni a 16 kHz, dimmi) -> sì se l'ha presa. Prima di scrivere chiede a dimmi() le parole che per quella frase ha sentito l'orecchio piccolo; la risposta arriva a DodiForte._detto({ id, t, p, s, d, c, sec, ms }), come quella dell'app
      DodiLeggero.spegni()
-   Il suono resta in memoria, va all'operaio e lì finisce. */
+   Il suono resta in memoria, va all'operaio e lì finisce.
+   Dalla versione 10 l'app «Cassa Dodi» porta lo stesso motore dentro di sé (window.DodiLeggeroApp) e usa direttamente i processori della cassa: se c'è, il lavoro va a lei. Se qualcosa non va, si torna qui da soli. */
 (function (radice) {
   "use strict";
   var QUI = (function () { try { return document.currentScript.src; } catch (e) { return ""; } })();
-  var S = { fase: "spento", velocita: 0, errore: "", presi: 0, totale: 0, secondi: 0, suggerite: 0, istruzioni: "" }, W = null, suStato = null, VER = 3;
+  var S = { fase: "spento", strada: "", velocita: 0, errore: "", presi: 0, totale: 0, secondi: 0, suggerite: 0, istruzioni: "" }, W = null, suStato = null, VER = 3;
 
   // ---------- l'operaio: sta in un testo perché così è un file solo ----------
   function operaio() {
@@ -70,6 +71,32 @@
     };
   }
 
+  // ---------- la strada dell'app: un operaio travestito, così tutto il resto è uguale ----------
+  function inTesto(x) { var n = x.length, b = new Uint8Array(2 * n), t = "", i, v; for (i = 0; i < n; i++) { v = Math.max(-32768, Math.min(32767, Math.round(x[i] * 32768))); b[2 * i] = v & 255; b[2 * i + 1] = (v >> 8) & 255; } for (i = 0; i < b.length; i += 8192) t += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return root.btoa(t); }
+  function dallApp(q) {
+    function una(h) { return { lp: h.lp, p: h.p, s: h.f.map(function (z) { return Math.round(z * 40 - 300) / 1000; }), d: h.f.map(function () { return 0.08; }), c: h.c }; }
+    var o = una(q.h[0] || { lp: 0, p: [], f: [], c: [] }); o.t = o.p.join("").replace(/\u2581/g, " ").trim(); o.altre = q.h.slice(1).map(una); o.sec = q.sec; o.ms = q.ms; o.id = q.id; o.che = "detto"; return o;
+  }
+  function operaioApp(A) {
+    var vivo = true, cane = setTimeout(function () { arriva({ che: "rotto", errore: "l'app non risponde" }); }, 120000), io = {
+      onmessage: null,
+      postMessage: function (q) {
+        var ok = false; try {
+          if (q.che === "accendi") ok = A.accendi(q.frasi || "", q.peso == null ? 1.6 : q.peso, q.spinta == null ? 1.6 : q.spinta, q.larghezza || 4, q.letture || 1);
+          else if (q.che === "senti") ok = A.senti(q.id, inTesto(q.x)); else if (q.che === "scrivi") ok = A.scrivi(q.id, q.frasi || "");
+        } catch (e) {}
+        if (!ok) setTimeout(function () { arriva(q.che === "accendi" ? { che: "rotto", errore: "l'app dice di no" } : { che: "detto", id: q.id, errore: "l'app dice di no" }); }, 0);
+      },
+      terminate: function () { vivo = false; clearTimeout(cane); DodiLeggero._app = null; try { A.spegni(); } catch (e) {} }
+    };
+    function arriva(q) { if (vivo && io.onmessage) io.onmessage({ data: q }); }
+    DodiLeggero._app = function (q) {
+      if (q.che === "stato") { if (!/^(accendo|provo|acceso|rotto)$/.test(q.fase)) return; if (q.fase === "acceso") clearTimeout(cane); q.che = q.fase; }
+      arriva(q.che === "detto" && q.h ? dallApp(q) : q);
+    };
+    return io;
+  }
+
   // «relaxed simd»: le istruzioni che fanno i conti a quattro a quattro ancora più in fretta (Chrome dal 2023)
   var PROVA = [0, 97, 115, 109, 1, 0, 0, 0, 1, 8, 1, 96, 3, 123, 123, 123, 1, 123, 3, 2, 1, 0, 10, 13, 1, 11, 0, 32, 0, 32, 1, 32, 2, 253, 147, 2, 11];
   function sveltoDavvero() { try { return WebAssembly.validate(new Uint8Array(PROVA)); } catch (e) { return false; } }
@@ -78,21 +105,22 @@
   var root = radice;
   var GREZZO = 36923569, ultima = null, riprove = 0;
   function accendi(o) {
-    o = o || {}; if (W) return; ultima = o; suStato = o.suStato || null; var r = !o.normali && sveltoDavvero(), b = o.radice ? new URL(o.radice, root.location.href).href : "";
+    o = o || {}; if (W) return; ultima = o; suStato = o.suStato || null; var A = root.DodiLeggeroApp, app = false; try { app = !o.soloPagina && !!(A && A.pronto && A.pronto()); } catch (e) {} S.strada = app ? "app" : "pagina"; var r = !o.normali && sveltoDavvero(), b = o.radice ? new URL(o.radice, root.location.href).href : "";
     try {
-      W = new Worker(URL.createObjectURL(new Blob(["(" + operaio.toString() + ")()"], { type: "text/javascript" })));
+      W = app ? operaioApp(A) : new Worker(URL.createObjectURL(new Blob(["(" + operaio.toString() + ")()"], { type: "text/javascript" })));
       W.onmessage = function (ev) {
         var q = ev.data; if (q.che === "detto") { delete dette[q.id]; if (root.DodiForte) root.DodiForte._detto(q); return; }
         if (q.che === "ascoltato") { var f = "", d = dette[q.id]; delete dette[q.id]; try { f = d ? d().join("\n") : ""; } catch (e) {} W.postMessage({ che: "scrivi", id: q.id, frasi: f }); return; }
-        cambia({ fase: q.che, velocita: q.velocita || S.velocita, errore: q.errore || S.errore, presi: q.presi || S.presi, totale: q.totale || S.totale, secondi: q.secondi || S.secondi, suggerite: q.suggerite || S.suggerite, memoria: q.memoria || S.memoria }); if (q.che === "rotto") caduto();
+        cambia({ fase: q.che, velocita: q.velocita || S.velocita, errore: q.errore || S.errore, presi: q.presi || S.presi, totale: q.totale || S.totale, secondi: q.secondi || S.secondi, suggerite: q.suggerite || S.suggerite, memoria: q.memoria || S.memoria, fili: q.fili || S.fili, provati: q.provati || S.provati }); if (q.che === "rotto") caduto();
       };
       W.onerror = function (e) { cambia({ fase: "rotto", errore: String(e && e.message || "operaio").slice(0, 200) }); caduto(); };
-      cambia({ fase: "scarico", istruzioni: r ? "svelte" : "normali" });
+      cambia({ fase: app ? "accendo" : "scarico", istruzioni: app ? "app" : r ? "svelte" : "normali" });
       W.postMessage({ che: "accendi", motore: indirizzo(b, "voce/motore/leggero/" + (r ? "dodi-r.wasm" : "dodi.wasm") + "?v=" + VER), modello: indirizzo(b, "voce/motore/leggero/it.tzf.gz?v=1"), grezzo: GREZZO, frasi: o.frasi, peso: o.peso, spinta: o.spinta, letture: o.letture, larghezza: o.larghezza });
     } catch (e) { cambia({ fase: "rotto", errore: String(e && e.message || e).slice(0, 200) }); W = null; }
   }
   // Si è rotto: si riprova da capo fra un po', la prima volta con le istruzioni normali. Dopo tre volte si lascia perdere: c'è sempre quello dell'app, o il piccolo
-  function caduto() { spegni("rotto"); S.riprove = ++riprove; if (riprove <= 3 && ultima) { var o = {}; for (var k in ultima) o[k] = ultima[k]; if (riprove === 1) o.normali = true; setTimeout(function () { if (!W) accendi(o); }, 4000 * riprove); } }
+  // Se era quello dell'app, si passa subito a quello della pagina
+  function caduto() { var app = S.strada === "app"; spegni("rotto"); if (!app) riprove++; S.riprove = riprove; if (app) S.appRotta = S.errore; if ((app || riprove <= 3) && ultima) { var o = {}; for (var k in ultima) o[k] = ultima[k]; if (app) o.soloPagina = true; else if (riprove === 1) o.normali = true; setTimeout(function () { if (!W) accendi(o); }, app ? 500 : 4000 * riprove); } }
   function spegni(come) { if (W) try { W.terminate(); } catch (e) {} W = null; if (S.fase !== "rotto") cambia({ fase: come || "spento" }); if (come !== "rotto") ultima = null; }
   var dette = {};
   function senti(id, x, dimmi) { if (!W || S.fase !== "acceso") return false; if (dimmi) dette[id] = dimmi; var y = new Float32Array(x); W.postMessage({ che: "senti", id: id, x: y }, [y.buffer]); return true; }
