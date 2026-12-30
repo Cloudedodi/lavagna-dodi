@@ -1,7 +1,16 @@
-diff -ruN repo/src/context.rs dodi/src/context.rs
+diff -ru repo/src/context.rs dodi/src/context.rs
 --- repo/src/context.rs	2026-12-29 23:12:19.159684193 +0100
-+++ dodi/src/context.rs	2026-12-29 23:35:34.162396050 +0100
-@@ -83,6 +83,37 @@
++++ dodi/src/context.rs	2026-12-30 00:53:33.333127958 +0100
+@@ -33,6 +33,8 @@
+     nodes: Vec<Node>,
+     /// Fast O(1) root transition table indexed by token id (`0` = no root edge).
+     root: Vec<u16>,
++    /// Dodi: un secondo elenco che vale solo per la frase di adesso (quello che lì ha sentito l'orecchio piccolo). Lo stato tiene tutti e due: i 16 bit bassi il primo, gli alti il secondo.
++    pub(crate) seconda: Option<alloc::boxed::Box<ContextGraph>>,
+ }
+ 
+ impl ContextGraph {
+@@ -83,6 +85,37 @@
          Some(Self::from_token_seqs(&seqs, pieces.len(), score))
      }
  
@@ -39,7 +48,58 @@ diff -ruN repo/src/context.rs dodi/src/context.rs
      /// Build the Aho-Corasick automaton directly from token ID sequences (also used by unit tests).
      pub(crate) fn from_token_seqs(seqs: &[Vec<u32>], vocab_size: usize, score: f32) -> Self {
          let mut nodes = vec![Node { edges: Vec::new(), fail: 0, pending: 0.0, output: 0.0 }];
-@@ -302,6 +333,51 @@
+@@ -159,12 +192,29 @@
+             }
+         }
+ 
+-        ContextGraph { nodes, root }
++        ContextGraph { nodes, root, seconda: None }
++    }
++
++    /// Dodi: un elenco vuoto, per quando c'è solo quello della frase.
++    pub fn vuoto(vocab_size: usize) -> Self {
++        Self::from_token_seqs(&[], vocab_size, 0.0)
+     }
+ 
+     /// Advance from `state` on emitted non-blank `token_id`, returning `(next_state, logp_delta)`.
+     #[inline]
+-    pub fn step(&self, state: u16, token_id: u32) -> (u16, f32) {
++    pub fn step(&self, state: u32, token_id: u32) -> (u32, f32) {
++        let (a, x) = self.passo((state & 0xffff) as u16, token_id);
++        match &self.seconda {
++            Some(g) => {
++                let (b, y) = g.passo((state >> 16) as u16, token_id);
++                (a as u32 | (b as u32) << 16, x + y)
++            }
++            None => (a as u32, x),
++        }
++    }
++
++    #[inline]
++    fn passo(&self, state: u16, token_id: u32) -> (u16, f32) {
+         if state == 0 {
+             let next = self.root.get(token_id as usize).copied().unwrap_or(0);
+             if next == 0 {
+@@ -203,14 +253,15 @@
+ 
+     /// Score delta only (used in inner beam loop before creating a surviving hypothesis).
+     #[inline]
+-    pub fn delta(&self, state: u16, token_id: u32) -> f32 {
++    pub fn delta(&self, state: u32, token_id: u32) -> f32 {
+         self.step(state, token_id).1
+     }
+ 
+     /// Score adjustment at end of utterance: refunds any uncommitted partial prefix bonus.
+     #[inline]
+-    pub fn finalize(&self, state: u16) -> f32 {
+-        -self.nodes.get(state as usize).map_or(0.0, |n| n.pending)
++    pub fn finalize(&self, state: u32) -> f32 {
++        let resto = |g: &ContextGraph, s: u32| -g.nodes.get(s as usize).map_or(0.0, |n| n.pending);
++        resto(self, state & 0xffff) + self.seconda.as_ref().map_or(0.0, |g| resto(g, state >> 16))
+     }
+ }
+ 
+@@ -302,6 +353,51 @@
          Some(out)
      }
  
@@ -91,7 +151,7 @@ diff -ruN repo/src/context.rs dodi/src/context.rs
      /// Encode a single word or multi-word phrase (space-separated).
      fn encode_phrase(&self, phrase: &str) -> Option<Vec<u32>> {
          let mut out = Vec::new();
-@@ -313,6 +389,19 @@
+@@ -313,6 +409,19 @@
      }
  }
  
@@ -111,10 +171,10 @@ diff -ruN repo/src/context.rs dodi/src/context.rs
  /// Extract the top rare / OOV words and title bigrams from prioritized raw text sources using the model's BPE vocab.
  ///
  /// Drops common words that encode to a single BPE token (meaning the model already knows them well),
-diff -ruN repo/src/ffi.rs dodi/src/ffi.rs
+diff -ru repo/src/ffi.rs dodi/src/ffi.rs
 --- repo/src/ffi.rs	2026-12-29 23:12:19.159684193 +0100
-+++ dodi/src/ffi.rs	2026-12-30 00:30:07.755566460 +0100
-@@ -619,3 +619,166 @@
++++ dodi/src/ffi.rs	2026-12-30 01:50:58.727197228 +0100
+@@ -619,3 +619,183 @@
          );
      }
  }
@@ -151,6 +211,23 @@ diff -ruN repo/src/ffi.rs dodi/src/ffi.rs
 +    let l: Vec<&str> = unsafe { text(frasi) }.split('\n').map(|s| s.trim()).filter(|s| !s.is_empty()).collect();
 +    f.cg = if peso > 0.0 && !l.is_empty() { f.m.asr.build_context_many(f.lang, &l, peso) } else { None };
 +    if f.cg.is_some() { l.len() as u32 } else { 0 }
++}
++
++/// In più, solo per la frase di adesso: quello che lì ha sentito l'orecchio piccolo (una voce per riga). Testo vuoto o peso <= 0: niente.
++/// # Safety: f da dodi_frase_new; frasi una stringa.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn dodi_frase_spinta(f: *mut CFrase, frasi: *const c_char, peso: f32) -> u32 {
++    let Some(f) = (unsafe { f.as_mut() }) else { return 0 };
++    let l: Vec<&str> = unsafe { text(frasi) }.split('\n').map(|s| s.trim()).filter(|s| !s.is_empty()).collect();
++    let g = if peso > 0.0 && !l.is_empty() { f.m.asr.build_context_many(f.lang, &l, peso) } else { None };
++    let quante = if g.is_some() { l.len() as u32 } else { 0 };
++    if g.is_some() && f.cg.is_none() {
++        f.cg = Some(crate::context::ContextGraph::vuoto(f.m.asr.pieces.len()));
++    }
++    if let Some(cg) = f.cg.as_mut() {
++        cg.seconda = g.map(alloc::boxed::Box::new);
++    }
++    quante
 +}
 +
 +/// Ascolta n campioni (16 kHz, mono): il lavoro pesante. Restituisce quanti passi da 40 ms ha sentito (0: troppo corta).
@@ -281,7 +358,7 @@ diff -ruN repo/src/ffi.rs dodi/src/ffi.rs
 +        _ => core::ptr::null(),
 +    }
 +}
-diff -ruN repo/src/lib.rs dodi/src/lib.rs
+diff -ru repo/src/lib.rs dodi/src/lib.rs
 --- repo/src/lib.rs	2026-12-29 23:12:19.159684193 +0100
 +++ dodi/src/lib.rs	2026-12-29 23:53:57.196797332 +0100
 @@ -154,6 +154,18 @@
@@ -303,9 +380,18 @@ diff -ruN repo/src/lib.rs dodi/src/lib.rs
      pub fn load(f: Files) -> Result<Models, &'static str> {
          Ok(Models {
              asr: crate::model::Model::from_bytes(f.asr)?,
-diff -ruN repo/src/model.rs dodi/src/model.rs
+diff -ru repo/src/model.rs dodi/src/model.rs
 --- repo/src/model.rs	2026-12-29 23:12:19.160780834 +0100
-+++ dodi/src/model.rs	2026-12-29 23:35:34.164158597 +0100
++++ dodi/src/model.rs	2026-12-30 00:53:33.334554648 +0100
+@@ -1310,7 +1310,7 @@
+     logp: f32,
+     toks: Vec<Token>,
+     pending: bool, // TDT beam: the last token is not yet in `dec` (advanced only if the hypothesis survives pruning)
+-    ctx: u16,      // Aho-Corasick context biasing state (0 when unused)
++    ctx: u32,      // Aho-Corasick context biasing state (0 when unused)
+ }
+ 
+ struct DecConv2 {
 @@ -2217,7 +2217,7 @@
          lang: usize,
          beam: usize,
@@ -392,7 +478,7 @@ diff -ruN repo/src/model.rs dodi/src/model.rs
      /// Second pass + P(the speaker has finished) from the end-of-turn head (None if the file has no head): the last
      /// HEAD_K encoder frames and the decoder output after the last text tokens (<eou>, id 12, skipped).
      pub fn full_head(&self, audio: &[f32], lang: usize) -> (Vec<Token>, Option<f32>) {
-diff -ruN repo/src/vad.rs dodi/src/vad.rs
+diff -ru repo/src/vad.rs dodi/src/vad.rs
 --- repo/src/vad.rs	2026-12-29 23:12:19.160780834 +0100
 +++ dodi/src/vad.rs	2026-12-29 23:53:57.196465152 +0100
 @@ -53,6 +53,12 @@
