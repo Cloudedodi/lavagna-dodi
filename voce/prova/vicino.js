@@ -86,6 +86,24 @@
     [/ (?:beni|bebi|bebe|bebè|beibi|bevi|babi|beby) (?=per (?:il |la |i |le |mio |mia |un |una )?(?:bimb|bambin|piccol|figli|nipot))/g, " baby "], [/ (una|due|tre) fritt[aeo] di patat(?:e|ine)(?= )/g, " $1 patatine fritte"],
     // «una porzione di noci»: sono i nuggets · «una salmone è un rucola»: e rucola (di una pizza si dice «una»)
     [/ (porzion[ei]) (?:di )?(?:noci|nocci|naghi|nagget)(?= )/g, " $1 di nuggets"], [/ (?:e|è|ed) un (rucola|cipoll[ae]|grana|zola|gorgonzola|patatine|pomodorini|olive|capperi|acciughe|noci)(?= )/g, " e $1"], [/ (?:a|all'|al) ?scolan[aei](?= )/g, " ascolane"],
+    // «una barbecue monti»: mare e monti (che non c'è) · «la marinara tonila»: toglila
+    [/ (un|una|due|la|il|le) (?:barbecue|barbeque|mare|marre|marie|barche|marbe) (?:e )?monti(?= )/g, " $1 mare e monti"], [/ (?:ton+ila|toila|togila|tol+ila|to nila|togli la|togliela)(?= (?:\||$|e |facciamo|ok|grazie|dai))/g, " toglila"],
+    // telefonate finte delle 11:05 del 30/12/2026: «tre mezz'ora» (tra), «briace l'avete» (brie ce l'avete), «sette e tre tre quarti», «è una con le verdure» (e una), «alto» da solo (altro?)
+    [/ tre mezz'ora(?= )/g, " tra mezz'ora"], [/ (?:briace|briac|bria ce|briaci|brice) l'(?=avete|hai|abbiamo)/g, " brie ce l'"], [/ e tre tre quarti(?= )/g, " e tre quarti"], [/^ è (?=(?:un|una|uno|due|tre|quattro|cinque) (?:con |al |alla |pizza |margherit|diavol|marinar|capriccios|napoli|quattro |cinque |coca|fanta|acqua|birr|porzion|bufala|tonno|wurstel|salsicci|crudo|cotto|speck|bianca|rossa|baby|normale |piadin|insalat|dodi|chicken|classic|veggie))/g, " e "],
+    [/^ (?:alto|artro|atro|autro|altru|altr) (?=\|? ?$)/g, " altro "],
+    // «no me | giada»: nome
+    [/ no me(?= (?:\| )?(?!la |lo |le |li |ne |l')[a-z]{3,}(?: (?!\|)[a-z]+)? (?:\||$)|(?: \|)? $)/g, " nome"],
+    // «burrata ai pomodorini», «rucola ai funghi»: nell'elenco di quello che va sopra era «e» (non dopo una pizza: «una margherita ai funghi»)
+    [/ (burrata|rucola|grana|stracciata|cipolla|olive|patatine|pomodorini|philadelphia|stracchino|brie|noci|acciughe) ai (pomodorini|funghi|porcini|friarielli|carciofi|peperoni|capperi|wurstel)(?= )/g, " $1 e $2"],
+    // «ok, altro? | due ichnusa» sentito «sei salto ichnusa»: non sono sei
+    [/ (?:sei|sì|si) (?:salto|sarto|saltro|latro|saltri|atro)(?= )/g, " sì altro |"],
+    // telefonate finte delle 10:20 del 30/12/2026: «ottimo, menedia due», «moto e cinque», «fatto in punto», «due babi», «con le aciute», «ce la bufala»
+    [/ (?:men[eèi]|me nè|me ne|me né) ?(?:dea|di a|dì a|tia|dio|dja) (?=(?:un|una|uno|due|tre|quattro|cinque|sei) )/g, " me ne dia "],
+    [/ (?:men[eè]|me nè|me ne|me né) ?(dia|dai|fai|faccia|metta|metti|prepari|mandi|segni) (?=(?:un|una|uno|due|tre|quattro|cinque|sei) )/g, " me ne $1 "],
+    [/ (?:moto|motto|oto|òtto|otho|botto|lotto) e (cinque|dieci|un quarto|venti|venticinque|mezz[ao]|trenta|trentacinque|quaranta|tre quarti)(?= )/g, " otto e $1"], [/ (?:fatto|moto|motto|oto|botto|lotto|molto) in (?:\| )?punto(?= )/g, " otto in punto"],
+    [/ (un|una|due|tre|quattro|pizz[ae]|la|le) (?:babi|bebi|beibi|beby|babie|bebè|beiby|babbi)(?= )/g, " $1 baby"],
+    [/ (con|col|con le|senza|senza le|le|e|di|alle|più) (?:a[cs]{0,2}iu(?:g|t|d|tt|gg|ng|m|n)[a-zè]{0,4}|asciutt[ei]|accium[a-z]{1,4})(?= )/g, " $1 acciughe"],
+    [/ (?:ce|cè|c'e) (la|lo|il|le|i|l') ?(?=(?:bufala|mozzarella|stracciata|stracchino|provola|scamorza|fontina|zola|gorgonzola|philadelphia|crudo|cotto|speck|salsiccia|pancetta|salame|salamino) )/g, " c'è $1 "],
     // «una wurstel in salsiccia»: davanti a un ingrediente «in» non si dice mai, era «e»
     [/ in (?=(?:salsicci[ae]|salsicce|patatine|cipoll[ae]|funghi|olive|capperi|gorgonzola|zola|mozzarella|wurstel|prosciutto|crudo|cotto|speck|rucola|grana|pancetta|salame|acciughe|tonno|peperoni|carciofi|melanzane|zucchine|spinaci|radicchio|stracchino|bufala|friarielli|porcini|provola|scamorza|noci|pomodorini) )/g, " e "]];
   var FISSE = ["si può fare", "si puo fare", "si può", "si puo", "mare e monti", "frutti di mare", "un filo d'olio", "filo d'olio", "filo di olio", "senza sale", "poco sale",

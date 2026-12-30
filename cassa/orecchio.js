@@ -530,9 +530,9 @@
     }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=18");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=32");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=33");
     // l'orecchio grande c'è solo nell'app nuova; se questi due non arrivano si va avanti col piccolo
-    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=11"); }).catch(function () {}); });
+    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=12"); }).catch(function () {}); });
     if (opz.leggero && !w.DodiLeggero) c = c.then(function () { return caricaPezzo("voce/prova/leggero.js?v=4").catch(function () {}); });
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
@@ -929,8 +929,9 @@
     copriCognomi(g); return g;
   }
   // quello che non è menù, servizio o italiano comune può essere un cognome: nel diario va coperto. Lo stesso le maiuscole in mezzo alla frase, e quello che viene dopo «a nome»
+  var DA_BANCO = /^(?:baby|asporto|bibit[ae]|prepar[iao]|prepariamo|preparate|prenot[ao]|prenotare|ordin[aei]|ordinare|ritir[aoi]|ritirare|passo|passiamo|squacquerone|gustos[ae]|abbiamo|avete|avevo|altr[aoei]|informazion[ei]|annullare|aggiungere|cambiare|dimmi|dica|pronto|pront[ae])$/;
   function copriCognomi(g) {
-    var v = 9; g.parole.forEach(function (y) { y.p = piana(y.w); if (y.p === "nome" || y.p === "chiamo" || /^signor/.test(y.p)) v = 0; else v++; if (!root.DodiVicino.nota(y.w) && (y.nome || v <= 2 || !root.DodiVicino.comune(y.w))) { if (!COPERTI[y.p]) { if (++quantiCoperti > 800) { COPERTI = {}; quantiCoperti = 0; } COPERTI[y.p] = 1; } } });
+    var v = 9; g.parole.forEach(function (y) { y.p = piana(y.w); if (y.p === "nome" || y.p === "chiamo" || /^signor/.test(y.p)) v = 0; else v++; var b = y.p.replace(/^[a-z]{1,5}'(?=[a-z]{3})/, ""); if (DA_BANCO.test(b)) return; if (!root.DodiVicino.nota(y.w) && !(b !== y.p && root.DodiVicino.nota(b)) && (y.nome || v <= 2 || !(root.DodiVicino.comune(y.w) || b !== y.p && root.DodiVicino.comune(b)))) { if (!COPERTI[y.p]) { if (++quantiCoperti > 800) { COPERTI = {}; quantiCoperti = 0; } COPERTI[y.p] = 1; } } });
   }
   function unaLettura(r, salto, da, P) {
     var q = { p: [], s: [], d: [] }, k, g, dalla = -1, gia = nastro.ultimaFine;
