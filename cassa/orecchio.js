@@ -550,6 +550,8 @@
     return o;
   }
   function apriModello(suAvanzamento) {
+    // Il secondo ascolto può usare il modello già aperto del primo. Un modello in più vuole 150 MB, e sulla cassa a volte non parte (30/12/2026, quattro volte di fila)
+    if (opz.modelloDi) { var m0 = opz.modelloDi(); return m0 ? Promise.resolve(m0) : Promise.reject(new Error("il primo ascolto non è pronto")); }
     return new Promise(function (ok, no) {
       var V = opz.motore || w.Vosk, m, fatto = false;
       try { m = new V.Model(indirizzo(opz.modello || MODELLO), -1); } catch (e) { no(e); return; }
@@ -568,7 +570,7 @@
     function prima(q) { return (q.s + q.e) / 2 < t; }
     if (pul) { pul.salta = pul.fuori; pul.nAvanzo = 0; } nMucchio = 0; if (pompa) pompa.n = 0;
     nastro.audio = nastro.audio.filter(function (b) { return b.da < r; }); nastro.liv = nastro.liv.filter(function (q) { return q.s < r; }); nastro.timbri = nastro.timbri.filter(function (q) { return q.t < t; }); nastro.ore = nastro.ore.filter(function (q) { return q.t < t; });
-    nastro.arrivati = nastro.entrati = r; nastro.fineUltimo = r; nastro.ultimaVoce = Math.min(nastro.ultimaVoce, r); nastro.ultimaFine = Math.min(nastro.ultimaFine, t); visto = Math.min(visto, t);
+    nastro.arrivati = nastro.entrati = r; nastro.tieni = r + 20 * HZ; nastro.fineUltimo = r; nastro.ultimaVoce = Math.min(nastro.ultimaVoce, r); nastro.ultimaFine = Math.min(nastro.ultimaFine, t); visto = Math.min(visto, t);
     parole = parole.filter(prima); if (attesa && attesa.e > t) attesa = null; if (precedente && precedente.e > t) precedente = null;
     if (!ord && chiuso && chiuso.fine > t) { ord = chiuso.ord; chiuso = null; ord.motivo = ord.perche = ""; avvisa("inizio", { id: ord.id, fonte: ord.fonte, sicurezza: arr(ord.sicurezza, 2), riaperto: true, frase: ord.frase }); }
     if (ord) { ord.parole = ord.parole.filter(prima); ord.conRighe = false; ord.saluto = ord.poi = null; delete ord.salutoVero; ord.ultimoUtile = Math.max(ord.da, Math.min(ord.ultimoUtile, t)); ultimoDisegno = 0; ultimoTesto = null; }
@@ -591,7 +593,8 @@
     if (o.rotto || !nastro) return; o.rotto = true; conti.rotti++; o.coda = [];
     var k = orecchi.indexOf(o), presi, q, suoi; if (k >= 0) orecchi.splice(k, 1);
     modelli = modelli.filter(function (m) { return m !== o.m; });
-    try { o.m.worker.terminate(); } catch (e) { try { o.m.terminate(); } catch (e2) {} }
+    if (opz.modelloDi) { if (opz.rotto) opz.rotto(o.m); }                              // il modello è dell'altro ascolto: lo dice a lui, che ne apre uno nuovo
+    else try { o.m.worker.terminate(); } catch (e) { try { o.m.terminate(); } catch (e2) {} }
     if (!orecchi.length) { riparti(); return; }
     if (nastro.scaldo) { nastro.scaldo.chi = nastro.scaldo.chi.filter(function (c) { return c.o !== o; }); if (!nastro.scaldo.chi.length) nastro.scaldo = null; }
     suoi = nastro.lista.filter(function (P) { return P.o === o && !P.finito; });
@@ -610,7 +613,7 @@
   }
   // un orecchio in più, se ne manca uno
   function rimetti() {
-    if (opz.senzaRiparti) return;
+    if (opz.senzaRiparti || opz.modelloDi) return;
     apriModello().then(function (m) {
       if (acceso && nastro && orecchi.length < previsti) { nuovoOrecchio(m); return; }
       modelli = modelli.filter(function (y) { return y !== m; }); try { m.worker.terminate(); } catch (e) { try { m.terminate(); } catch (e2) {} }
@@ -2140,6 +2143,7 @@
     try { root.navigator.mediaDevices.removeEventListener("devicechange", cambiatoIngresso); } catch (e) {}
     mic = null; stacca(); nastro = null;
     if (pul) { try { pul.motore.via(pul.id); } catch (e) {} pul = null; }
+    if (opz.modelloDi) orecchi.forEach(function (o) { try { o.rec.remove(); } catch (e) {} });
     modelli.forEach(function (m) { try { m.terminate(); } catch (e) {} }); modelli = []; orecchi = [];
     ultimoStato = null; dillo(false, "Spento", "spento");
   }
@@ -2181,6 +2185,8 @@
     leiVera: function (db) { if (ord && db > ord.leiVera) ord.leiVera = db; },
     fraseIn: function (pp) { var t = trovaFrase(pp, false); return t ? [t.da, t.a] : null; },
     haOrdine: function () { return !!ord; }, riavvolgi: riavvolgi, riposa: riposa, aspettaOrdine: aspettaOrdine,
+    // il modello che ha in mano; butta: l'altro ascolto si è accorto che è rotto; riparti: ne prende uno nuovo
+    modello: function () { return orecchi.length ? orecchi[0].m : null; }, butta: function (m) { orecchi.filter(function (o) { return o.m === m; }).forEach(togliOrecchio); }, riparti: function () { if (acceso) riparti(); }, prestato: function () { return !!opz.modelloDi; },
     // che prodotti ci sono in queste parole, e quelli già in quest'ordine prima di un certo momento (nel tempo di questo ascolto)
     prodotti: function (prima) { var o = questoOrdine(); return o ? nomiDi(o.parole.filter(function (q) { return q.s < prima; })) : []; }, paroleDi: function (da, a) { var o = questoOrdine(); return o ? o.parole.filter(function (q) { return q.s >= da && q.e <= a; }) : []; },
     togli: togli, metti: metti, ripete: ripete, stessoProdotto: stessoProdotto, forteLi: forteLi,
@@ -2328,6 +2334,7 @@
   function orologi() {
     var a = primo.entrati(), b = altro ? altro.entrati() : -1;
     if (a >= 0) scarto.sinistra = (comuni - a) / 16000; if (b >= 0 && divisi) scarto.destra = (comuni - b - (codaAltro ? codaAltro.n : 0)) / 16000;
+    if (altro && altro.acceso() && altro.prestato()) { var m1 = primo.modello(), m2 = altro.modello(); if (m1 && m2 && m1 !== m2) altro.riparti(); }      // il primo ha cambiato orecchio: il secondo gli va dietro
   }
   function giudica(lato, nuove) {
     if (!divisi || !altro) return nuove;
@@ -2429,12 +2436,15 @@
     p.orecchi = o.orecchi || 1;
     function nasce() { altro = creaAscolto(true); iscritti.forEach(function (q) { if (q.nome !== "lati") q.via.push(altro.quando(q.nome, conLato(altro, "destra", q.fn, q.nome))); }); }
     nasce();
-    var s = {}; for (k in p) s[k] = p[k]; s.senzaMicrofono = true; s.lati = null; s.giudice = function (q) { return giudica("destra", q); }; if (o.spia) s.spia = function (f) { f.lato = latoAltro; f.vera = altro.oraVera; o.spia(f); };
+    var s = {}; for (k in p) s[k] = p[k]; s.senzaMicrofono = true; s.lati = null; if (o.unModello) inUno(); s.giudice = function (q) { return giudica("destra", q); }; if (o.spia) s.spia = function (f) { f.lato = latoAltro; f.vera = altro.oraVera; o.spia(f); };
     // Il secondo a volte non parte al primo colpo: sulla cassa la memoria della pagina di prima si libera con calma (30/12/2026, quattro volte di fila con un lato solo). Si riprova, senza spegnere il primo
+    // Il secondo con un modello suo è più svelto quando ordinano in due; se la memoria non basta usa quello del primo: due riconoscitori nello stesso orecchio
+    function inUno() { s.modelloDi = primo.modello; s.rotto = primo.butta; }
     function secondo(i, volte) {
-      return altro.accendi(s).then(function (j) { i.orecchi += j.orecchi; i.lati = 2; return i; }, function (e) {
+      s.velocita = i.velocita == null ? 0.5 : i.velocita; return altro.accendi(s).then(function (j) { i.orecchi += j.orecchi; i.lati = 2; return i; }, function (e) {
         i.erroreLati = String((e && e.message) || e).slice(0, 200); i.proveLati = (i.proveLati || 0) + 1; try { altro.spegni(); } catch (e2) {}
         if (volte <= 1 || !primo.acceso()) { altro = null; inDue = false; return i; }
+        if (!s.modelloDi && i.proveLati >= 2) { inUno(); i.unModello = true; nasce(); return secondo(i, volte - 1); }
         return new Promise(function (ok) { setTimeout(ok, opz_attesa); }).then(function () { if (!primo.acceso()) { altro = null; inDue = false; return i; } nasce(); return secondo(i, volte - 1); });
       });
     }
