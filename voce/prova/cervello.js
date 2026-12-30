@@ -2181,7 +2181,9 @@
           var f0 = fuori(a), e = f0 ? (a.altra ? cEraGia(a, libere.filter(function (x) { return x.altra; })) : null) : cEraGia(a, libere);
           if (e) { libere.splice(libere.indexOf(e), 1); gia.push(a); return; }
           // «allora ripeto: … olive e capperi, una salsiccia e un dodi…»: del nome della pizza si è persa la voce, e restano gli ingredienti che quella pizza ha già
-          if (!f0 && !e && (S.dettoRipeto != null && a.seg >= S.dettoRipeto || apre) && !a.gusti && a.cat === "pizza" && tutte.some(function (x) { var suoi = x.mod.map(function (m) { return m.replace(/^. /, ""); }); return x.cat === "pizza" && x.n !== a.n && suoi.indexOf(a.n) >= 0 && a.mod.every(function (m) { return x.mod.indexOf(m) >= 0; }); })) { gia.push(a); return; }
+          if (!f0 && !e && (S.dettoRipeto != null && a.seg >= S.dettoRipeto || apre) && !a.gusti && a.cat === "pizza" && tutte.some(function (x) { var suoi = x.mod.map(function (m) { return m.replace(/^. /, ""); }); return x.cat === "pizza" && x.n !== a.n && suoi.indexOf(a.n) >= 0 && a.mod.every(function (m) { return x.mod.indexOf(m) >= 0; }) ||
+            // «…e un dodi senza | pancetta con aggiunta di pomodoro»: lo stesso coi burger, se il numero non si è sentito (30/12/2026)
+            x.cat === "burger" && !a.qtaDetta0 && suoi.some(function (s) { return s.indexOf(a.n) === 0; }) && a.mod.every(function (m) { return x.mod.some(function (q) { return q.indexOf(m) === 0; }); }); })) { gia.push(a); return; }
           var fam9 = f0 ? null : famigliaDi(a, libere);
           if (fam9) { fam9.forEach(function (x) { libere.splice(libere.indexOf(x), 1); }); gia.push(a); return; }
           // «un dodi burger con patatine e un chicken con patatine | allora un dodi, un chicken e due patatine»: le due righe insieme

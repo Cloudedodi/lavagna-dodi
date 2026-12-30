@@ -528,9 +528,9 @@
     }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=16");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=26");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=27");
     // l'orecchio grande c'è solo nell'app nuova; se questi due non arrivano si va avanti col piccolo
-    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=5"); }).catch(function () {}); });
+    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=6"); }).catch(function () {}); });
     if (opz.leggero && !w.DodiLeggero) c = c.then(function () { return caricaPezzo("voce/prova/leggero.js?v=4").catch(function () {}); });
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
@@ -873,10 +873,12 @@
     var id = chiediGrande(y, function (r) {
       if (!nastro || P.forte !== f || f.stato !== "chiesto") return;
       var ms = orologio() - f.t, K = GRANDE.conti; K.tornate++; comeAndata(true); K.sec += y.length / HZ; K.ms += ms; if (ms > K.piuLenta) K.piuLenta = ms; f.ms = Math.round(ms);
-      f.stato = "tornato"; f.parole = r.errore || !r.p ? null : paroleForti(r, salto / HZ, da / HZ, P); assembla();
+      f.stato = "tornato"; f.parole = r.errore || !r.p ? null : paroleForti(r, salto / HZ, da / HZ, P); if (opz.traccia && r.p && r.p.length) spiaForte(r, f, P, salto / HZ, da / HZ); assembla();
     }, function () { return root.DodiVicino.suggerite ? root.DodiVicino.suggerite(P.parole) : []; });
     if (!id) f.stato = "no"; else if (opz.confronta && GRANDE.chi === "leggero") anchePerApp(y, function (r) { f.app = r.errore || !r.p ? "?" : paroleForti(r, salto / HZ, da / HZ, P).parole.map(function (q) { return q.w; }).join(" "); });
   }
+  // Di notte, nelle prove: quello che ha scritto davvero, coi tempi dell'ultima parola e dove finiva il pezzo. Serve a capire perché a volte la coda di una frase sparisce
+  function spiaForte(r, f, P, salto, da) { try { opz.traccia({ grezzo: copriNomi(r.p.join("").replace(/\u2581/g, " ").toLowerCase().replace(/[.,:;!?]/g, "").trim()), usato: copriNomi(f.parole.parole.map(function (q) { return q.w; }).join(" ")), da: arr(P.a / HZ, 1), a: arr(P.b / HZ, 1), primo: arr(r.s[0] - salto + da, 1), ultimo: arr(r.s[r.s.length - 1] - salto + da, 1), prima: arr(salto, 1), vera: !!P.vera, ms: f.ms }); } catch (e) {} }
   // Il leggero scrive la stessa frase in cinque modi, dal più probabile in giù. Se il primo non si capisce e il secondo è quasi uguale di suono ed è un ordine, vale il secondo.
   // Prove del 30/12/2026 su 378 frasi del menù: 295 giuste con una lettura sola, 312 scegliendo fra cinque; prodotti inventati nelle chiacchiere 14 su 480 invece di 12
   var PESO_SENSO = 2, voti = {}, quantiVoti = 0;
@@ -1876,7 +1878,7 @@
     c.righe.map(C.vera || function (r) { return r; }).forEach(function (r) { if (r.dubbio) dubbi.push(r.n + ": " + r.dubbio); });
     if (c.nonCapito.length) dubbi.push("sentito e non messo: " + c.nonCapito.join(", "));
     if (c.nomeChiesto) dubbi.push("nome non capito");
-    if (c.avvisi.length) dubbi.push("allergie o intolleranze nominate");
+    c.avvisi.forEach(function (x) { x = /allergi/.test(x) ? "allergie o intolleranze nominate" : /domani/.test(x) ? "ha detto domani" : ""; if (x && dubbi.indexOf(x) < 0) dubbi.push(x); });
     var vera = c.righe.length > 0;
     avvisa("episodio", {
       // quello che si è sentito dentro l'ordine, coi nomi e i numeri coperti: serve a capire perché una riga manca
