@@ -289,6 +289,8 @@
     { t: "di buonasera", dove: "telefono", forte: true, muta: true },
     { t: "di buongiorno", dove: "telefono", forte: true, muta: true },
     // «Dodi, dimmi» di cui arriva solo il nome, e poi il cliente che comincia: deboli, aprono solo se arriva un ordine (cassa, 30/12/2026: una telefonata intera persa)
+    // «Pizzeria, dica», «Dodi, mi dica»: deboli anche queste (30/12/2026)
+    { t: "pizzeria dica", dove: "telefono" }, { t: "pizzeria mi dica", dove: "telefono" }, { t: "pizzeria dimmi", dove: "telefono" }, { t: "pizzeria salve", dove: "telefono" }, { t: "dodi dica", dove: "telefono" }, { t: "dodi mi dica", dove: "telefono" },
     { t: "dodi ciao", dove: "telefono", muta: true }, { t: "dodi sono", dove: "telefono", muta: true }, { t: "dodi allora", dove: "telefono", muta: true }, { t: "dodi volevo", dove: "telefono", muta: true }, { t: "dodi vorrei", dove: "telefono", muta: true }, { t: "dodi senti", dove: "telefono", muta: true }, { t: "dodi senta", dove: "telefono", muta: true },
     { t: "chi è il prossimo", dove: "banco" },
     { t: "il prossimo", dove: "banco" },
@@ -532,9 +534,9 @@
     }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=18");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=33");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=34");
     // l'orecchio grande c'è solo nell'app nuova; se questi due non arrivano si va avanti col piccolo
-    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=12"); }).catch(function () {}); });
+    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=2").then(function () { return caricaPezzo("voce/prova/vicino.js?v=13"); }).catch(function () {}); });
     if (opz.leggero && !w.DodiLeggero) c = c.then(function () { return caricaPezzo("voce/prova/leggero.js?v=4").catch(function () {}); });
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
@@ -982,6 +984,10 @@
     if (!g.parole.length) {
       K.vuote++; // non ci ha sentito nessuna parola: «strie», «speck» erano rumore. I saluti invece il piccolo li sa bene: senza «a dopo ciao» due telefonate finivano in un ordine solo (30/12/2026)
       if (vosk.length >= 2 && vosk.every(function (q) { return SOLO_GARBO.test(q.p); }) && vosk.some(function (q) { return /^(ciao|dopo|arrivederci|grazie)$/.test(q.p); }) && sicurezzaDi(vosk) >= 0.6) return vosk;
+      // «(siamo aperti) fino alle due, ciao, grazie»: una domanda e basta. Il saluto in fondo si tiene, se finora nessuno ha ordinato: senza, la telefonata restava aperta due minuti e le chiacchiere
+      // diventavano un tè alla pesca (cassa, 30/12/2026 alle 12:39)
+      var fineS = [], h9; for (h9 = vosk.length - 1; h9 >= 0 && SOLO_GARBO.test(vosk[h9].p); h9--) fineS.unshift(vosk[h9]);
+      if (fineS.length >= 2 && ord && !ord.conRighe && fineS.some(function (q) { return /^(ciao|arrivederci)$/.test(q.p); }) && sicurezzaDi(fineS) >= 0.6) return fineS;
       return vosk.length <= 3 || sicurezzaDi(vosk) < 0.9 ? [] : piano(vosk);
     }
     g.parole = nelBuco(g.parole, vosk);
@@ -1658,7 +1664,8 @@
       var pp = f.parole, s = trovaSaluto(f);
       if (troppoLontano(pp) && !comeVicina(k)) return;
       // «a nome rossi grazie ciao» in un fiato: il nome resta (prima si perdeva: si teneva solo da «grazie» in poi). Si toglie solo se lì in mezzo c'è un prodotto senza numero
-      if (s && s.forte && s.da && ord.conRighe && !pp.slice(0, s.da).some(function (q) { return T.numeri[q.p] != null || q.p === "un'"; }) && detto(pp.slice(0, s.da).map(function (q) { return q.w; }).join(" ")).righe.length) {
+      // («solo panino, perfetto, a dopo, ciao grazie» risposto a «con patatine o solo panino?» resta: era sparito, e la domanda restava aperta. Telefonata vera del 30/12/2026, 13:45)
+      if (s && s.forte && s.da && ord.conRighe && !(pp.slice(0, s.da).every(function (q) { return q.grande; }) && pp.slice(0, s.da).some(function (q) { return RISPONDE.test(q.p); })) && !pp.slice(0, s.da).some(function (q) { return T.numeri[q.p] != null || q.p === "un'"; }) && detto(pp.slice(0, s.da).map(function (q) { return q.w; }).join(" ")).righe.length) {
         var conNome = cerca(pp.slice(0, s.da), ["a", "nome"]); pp = pp.slice(conNome ? conNome.da : s.da);
       }
       pezzi.push({ t: inTesto(pp), chi: chiParla(f.parole), c: sicurezzaDi(pp), timbro: timbroDi(f.parole), mezzo: !!opz.giudice && nelMezzo(f.parole) });
@@ -1668,6 +1675,7 @@
     var dette = 0, sue = 0; pezzi.forEach(function (x) { var n = detto(x.t).righe.length; dette += n; if (x.chi === "lei") sue += n; }); ord.daLei = dette > 0 && sue * 2 > dette;
     return pezzi.map(function (x) { return x.t; }).join(" | ");
   }
+  var RISPONDE = /^(?:sol[oaei]|soltanto|con|senza|menu|cott[aoei]|media|medio|sangue|tagliat[aeio]|inter[aeio]|normal[ei]|zero|frizzante|naturale|quell[aoei]|anche|bianca|rossa|lattina|bottiglia|patatine)$/;
   // Un'ora tagliata a metà dalla voce di un altro non si scrive intera, si chiede: «per le otto meno |» per il cervello è un'ora sentita a metà
   var ORA_NUDA = /(?:^| )(?:per le|alle|verso le|per l'|all'|per) (?:una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici)(?: e)?$/;
   function inTesto(pp) {
@@ -1839,7 +1847,7 @@
     if (P !== N && ord.viva > utile2 && fermo < N.telefonoInTutto) fermo = Math.max(0, fr - ord.viva);
     if (ord.conRighe) {
       if (zitto >= (ord.poi != null && ord.poi >= utile2 - 1 ? P.silenzioPoi : P.silenzio)) return chiudi("silenzio", "", codaDi(utile2));
-      if (fermo >= P.senzaUtili) return chiudi("silenzio", "si parla d'altro", utile2);
+      if (fermo >= P.senzaUtili) return chiudi("silenzio", "si parla d'altro", codaDi(utile2));
     } else if (zitto >= P.silenzio + 3 || (fr - ord.da >= P.vuoto && fermo >= (P.fermo || N.silenzio))) return chiudi("silenzio", "nessun ordine", utile2);
     if (fr - ord.da > N.massimo) chiudi("silenzio", "troppo lungo");
   }
@@ -1943,7 +1951,7 @@
     c.righe.map(C.vera || function (r) { return r; }).forEach(function (r) { if (r.dubbio) dubbi.push(r.n + ": " + r.dubbio); });
     if (c.nonCapito.length) dubbi.push("sentito e non messo: " + c.nonCapito.join(", "));
     if (c.nomeChiesto) dubbi.push("nome non capito");
-    c.avvisi.forEach(function (x) { x = /allergi/.test(x) ? "allergie o intolleranze nominate" : /domani/.test(x) ? "ha detto domani" : ""; if (x && dubbi.indexOf(x) < 0) dubbi.push(x); });
+    c.avvisi.forEach(function (x) { x = /allergi/.test(x) ? "allergie o intolleranze nominate" : /per che giorno/.test(x) ? "ha detto " + (/\u00ab([^\u00bb]+)\u00bb/.exec(x) || ["", "un altro giorno"])[1] : ""; if (x && dubbi.indexOf(x) < 0) dubbi.push(x); });
     var vera = c.righe.length > 0;
     avvisa("episodio", {
       // quello che si è sentito dentro l'ordine, coi nomi e i numeri coperti: serve a capire perché una riga manca
