@@ -162,7 +162,7 @@
     { n: "CHICKEN BURGER", d: ["chicken burger", "chicken"], peso: 5, c: "PANE, COTOLETTA, INSALATA, POMODORO CUORE DI BUE, SALSA" },
     { n: "CLASSIC BURGER", d: ["classic burger", "classic"], peso: 3, c: "PANE, SVIZZERA, INSALATA, POMODORO CUORE DI BUE, SALSA" },
     { n: "BURGERREDOLO", d: ["burger edolo", "burger re dolo", "edolo", "~burgerredolo", "~burger redolo"], peso: 3, c: "PANE, SVIZZERA, CHEDDAR BIANCO, CIPOLLA CARAMELLATA, SALSA" },
-    { n: "VEGGIE BURGER", d: ["veggie burger", "burger vegetariano"], peso: 1 }
+    { n: "VEGGIE BURGER", d: ["veggie burger", "burger vegetariano", "veggie"], peso: 1 }
   ];
 
   var FRITTI = [

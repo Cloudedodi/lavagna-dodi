@@ -527,10 +527,10 @@
       c = c.then(function () { return motoreVeloce ? caricaPezzo(MOTORE_VELOCE).catch(function () { motoreVeloce = false; return caricaPezzo(MOTORE_PRIMA); }) : caricaPezzo(MOTORE_PRIMA); });
     }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
-    se(!w.DodiLingua, "voce/prova/lingua.js?v=16");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=28");
+    se(!w.DodiLingua, "voce/prova/lingua.js?v=17");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=29");
     // l'orecchio grande c'è solo nell'app nuova; se questi due non arrivano si va avanti col piccolo
-    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=7"); }).catch(function () {}); });
+    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=1").then(function () { return caricaPezzo("voce/prova/vicino.js?v=8"); }).catch(function () {}); });
     if (opz.leggero && !w.DodiLeggero) c = c.then(function () { return caricaPezzo("voce/prova/leggero.js?v=4").catch(function () {}); });
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
@@ -912,6 +912,7 @@
     for (k = 0; k < r.p.length; k++) if ((dalla >= 0 ? k >= dalla : r.s[k] >= salto - 0.08) && (q.p.length || !salto || /^[\s\u2581]/.test(r.p[k]))) { q.p.push(r.p[k]); q.s.push(r.s[k] - salto + da); q.d.push(r.d ? r.d[k] : 0.08); }
     if (dalla >= 0) for (k = 0; k < q.s.length && q.s[k] < gia + 0.01 + 0.002 * k; k++) q.s[k] = gia + 0.01 + 0.002 * k;
     if (P.parole.length && nastro.ultimaDetta && nastro.ultimaDetta.p === "ora") P.parole[0].dopoOra = true;      // «per che ora? | otto e dieci»
+    if (P.parole.length && nastro.ultimaDetta && /^(nome|cognome|chiami|chiama)$/.test(nastro.ultimaDetta.p)) P.parole[0].dopoNome = true;                       // «nome? | Cristina»
     g = root.DodiVicino.parole(q, P.parole); g.parole = g.parole.filter(function (y) { var m = (y.s + y.e) / 2; return P.vera || m < P.b / HZ + 0.1; });
     return g;
   }
@@ -1482,7 +1483,7 @@
   }
 
   // «Si sta ancora ordinando»: una frase sentita bene, detta vicino al microfono, che parla di prodotti, ore, nomi, o è una domanda della ragazza
-  var CONVERSA = ["per che ora", "a che ora", "a che nome", "che nome", "a nome", "poi altro", "basta così", "è tutto", "a posto così", "nient'altro", "altro", "un attimo", "aspetta", "da portare via"].map(pezzetti);
+  var CONVERSA = ["per che ora", "a che ora", "a che nome", "che nome", "a nome", "come ti chiami", "come si chiama", "ti chiami", "mi chiamo", "ce la fai", "ce la fate", "poi altro", "basta così", "è tutto", "a posto così", "nient'altro", "altro", "un attimo", "aspetta", "da portare via"].map(pezzetti);
   // Fino a quanti dB sotto la voce della ragazza una frase è ancora del cliente. Dal vivavoce lui esce piccolo e storto: capito all'80-90 per cento, 12-20 dB sotto di lei, ma
   // 20-30 sopra il rumore. Se dice una quantità con un prodotto, l'ora o il nome è lui: prima metà di queste frasi restava fuori, e l'ordine usciva vuoto (telefonate finte del 29/12)
   function quantoLontano(pp) {
@@ -1501,7 +1502,7 @@
     if (ord.vicino > -110 && livelloDi(pp) < ord.vicino - (ord.daFrase === "telefono" ? quantoLontano(pp) : N.lontano) && !vicinoComunque(pp)) return false;
     if (soloRumore(f, chiOrdina(inFrasi(ord.parole)))) return false;
     if (c < N.sicuraDentro) return punti(pp, N.sicuraFrase) >= 0.55;      // (punti vale 0,6 per ogni «quantità + prodotto» quando la frase non è sicurissima)
-    if (ha(pp, CONVERSA)) return true;
+    if (ha(pp, CONVERSA) || pp.some(function (q) { return /^(mezz'ora|mezz'oretta|oretta|minuti)$/.test(q.p); })) return true;
     if (pp.length === 1) return c >= 0.95 && (T.numeri[pp[0].p] != null || !!T.nomi[pp[0].p] || pp[0].p === "si" || pp[0].p === "ok");
     var r; try { r = C.capisci(pp.map(function (q) { return q.c >= 0.7 ? q.w : "[unk]"; }).join(" "), {}); } catch (e) { return false; }
     return r.righe.length > 0 || !!r.ora || !!r.nome;
@@ -1567,7 +1568,7 @@
     ord.salutoVero = salutoVero;
     if (opz.diario) frasi.forEach(function (f3) { if (!(salutoVero != null && f3.s > salutoVero + 0.3) && f3.e > visto && (nuovo || fronte() - f3.e >= P_PAUSA)) { diarioFrase(f3, ord); visto = f3.e; } });
     if (nuovo) {
-      chiudi("silenzio", "un altro ordine", ord.saluto != null ? ord.saluto : Math.max(ord.ultimoUtile, ord.da));
+      chiudi("silenzio", "un altro ordine", ord.saluto != null ? ord.saluto : codaDi(Math.max(ord.ultimoUtile, ord.da)));
       archivia(); parole = resto2;
       apri({ fonte: nuovo.frase.dove === "telefono" ? "telefono" : "banco", sicurezza: 0.6 + 0.3 * nuovo.c, frase: nuovo.frase, da: nuovo.e, inizio: nuovo.s, come: "frase", liv: nuovo.liv, c: nuovo.c });
       return;
@@ -1659,6 +1660,9 @@
     if (male || sue.length < uguali + rimaste.length) return uguali ? "allora" : "";
     if (!rimaste.length) return "si";
     if (!sicura || (!uguali && rimaste.length > 3)) return uguali ? "allora" : "";
+    // Lui si è capito bene e non torna nemmeno una riga: è lui che va avanti, con la voce presa per quella di lei («una vecchia modena, una capricciosa senza» | «…e una margherita»: le prime
+    // due sparivano, 30/12/2026). Si crede a lei solo se ha detto una cosa sola, al posto di una sola che le somiglia
+    if (!uguali && chiaro && root.DodiVicino && !(rimaste.length === 1 && sue.length === 1 && root.DodiVicino.distanza(piana(rimaste[0].n), piana(sue[0].n)) <= 0.4)) return "";
     // i nomi sentiti male: al loro posto lei ne dice altrettanti con lo stesso numero, e dello stesso genere: una «diavola» capita bene non diventa una «cola» (il genere può
     // cambiare solo se da lui si era capito male e almeno metà dell'ordine torna)
     return rimaste.every(function (p) {
@@ -1778,10 +1782,15 @@
     var P = zitto >= N.silenzioPoi || fermo >= N.silenzio ? pazienza() : N;
     if (P !== N && ord.viva > utile2 && fermo < N.telefonoInTutto) fermo = Math.max(0, fr - ord.viva);
     if (ord.conRighe) {
-      if (zitto >= (ord.poi != null && ord.poi >= utile2 - 1 ? P.silenzioPoi : P.silenzio)) return chiudi("silenzio", "", utile2);
+      if (zitto >= (ord.poi != null && ord.poi >= utile2 - 1 ? P.silenzioPoi : P.silenzio)) return chiudi("silenzio", "", codaDi(utile2));
       if (fermo >= P.senzaUtili) return chiudi("silenzio", "si parla d'altro", utile2);
     } else if (zitto >= P.silenzio + 3 || (fr - ord.da >= P.vuoto && fermo >= (P.fermo || N.silenzio))) return chiudi("silenzio", "nessun ordine", utile2);
     if (fr - ord.da > N.massimo) chiudi("silenzio", "troppo lungo");
+  }
+  // Dopo l'ultima frase che serve la telefonata va avanti ancora un po': «per che ora? | tra mezz'ora ce la fai? | sì, come ti chiami? | Matteo». Se chi chiude (un altro ordine, il silenzio)
+  // taglia lì si perdono l'ora e il nome: si tiene quello che è stato detto di seguito, senza pause lunghe. Prodotti non ce ne sono, se no era una frase che serve (30/12/2026)
+  function codaDi(fine) {
+    var f = fine; inFrasi(ord.parole).forEach(function (x) { if (x.e > f && x.s - f <= 2.5 && x.e - fine <= 10) f = x.e; }); return f;
   }
   function chiudi(motivo, perche, quandoE) {
     var o = ord, fine = quandoE == null ? adesso() : quandoE, riapreP = motivo === "silenzio" && perche !== "un altro ordine" ? pazienza().riapre : N.riapre;
