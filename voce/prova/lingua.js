@@ -146,6 +146,10 @@
     { n: "FORMAGGIO", d: ["formaggio", "formaggi"], peso: 2, tardi: true },
     // ingredienti del pannello nuovo e delle insalatone
     { n: "MORTADELLA", d: ["mortadella"], peso: 1, tardi: true },
+    // sono fra le aggiunte di DISH e l'orecchio non le aveva: «patatine senza sale» diventava «senza salsa» (30/12/2026)
+    { n: "PISTACCHIO", d: ["pistacchio", "granella di pistacchio", "granella di pistacchi", "crema di pistacchio", "pistacchi"], peso: 1, tardi: true },
+    { n: "OLIO", d: ["olio", "olio di oliva", "olio d'oliva"], peso: 1, tardi: true },
+    { n: "SALE", d: ["sale"], peso: 1, tardi: true },
     { n: "STRACCIATA DI BUFALA", d: ["stracciata di bufala", "stracciata", "stracciatella"], peso: 1, tardi: true },
     { n: "CROSTINI", d: ["crostini", "crostini di pane"], peso: 1, tardi: true },
     { n: "PANE", d: ["pane"], peso: 1, tardi: true },
@@ -273,7 +277,7 @@
     { n: "BEN COTTA", d: ["ben cotta", "ben cotte", "cotta bene", "molto cotta", "^ben cotto", "^ben cotti", "^cotto bene", "^bella cotta", "^più cotta"], burger: "BEN COTTO" },
     { n: "POCO COTTA", d: ["poco cotta", "poco cotte", "cotta poco", "^poco cotto", "^meno cotta", "^non troppo cotta"], burger: "POCO COTTO" },
     { n: "SOTTILE", d: ["sottile", "sottili", "bassa", "fina"] },
-    { n: "TAGLIATA", d: ["tagliata", "tagliate", "a spicchi", "^già tagliata", "^tagliato"] },
+    { n: "TAGLIATA", d: ["tagliata", "tagliate", "a spicchi", "^già tagliata", "^tagliato", "^tagliati"] },
     { n: "TIRATA", d: ["tirata"] },
     { n: "ALTA", d: ["alta", "alto", "impasto alto", "^doppio impasto"] },
     { n: "BABY", d: ["baby"] },
@@ -352,7 +356,7 @@
     "SALSA PICCANTE, SALSA BARBECUE, NUTELLA, CIPOLLA CARAMELLATA, CIPOLLA SOTTO ACETO, PANCETTA ROSOLATA, SVIZZERA, COTOLETTA, MORTADELLA, " +
     "STRACCIATA DI BUFALA, CARNE"],
    ["m", "POMODORO, COTTO, CRUDO, TONNO, ZOLA, GORGONZOLA, SPECK, RADICCHIO, SALMONE, STRACCHINO, SALAME PICCANTE, GRANA, ACETO BALSAMICO, AGLIO, ORIGANO, " +
-    "PEPERONCINO, BASILICO, KETCHUP, CHEDDAR, CHEDDAR BIANCO, BACON, OLIO PICCANTE, POMODORO CUORE DI BUE, FORMAGGIO, PANE"],
+    "PEPERONCINO, BASILICO, KETCHUP, CHEDDAR, CHEDDAR BIANCO, BACON, OLIO PICCANTE, POMODORO CUORE DI BUE, FORMAGGIO, PANE, PISTACCHIO, OLIO, SALE"],
    ["fp", "PATATINE, ACCIUGHE, CIME DI RAPA, MELANZANE, NOCI, OLIVE, ZUCCHINE, UOVA, VERDURE GRIGLIATE, GRANA SCAGLIE"],
    ["mp", "WURSTEL, FUNGHI, CARCIOFI, POMODORINI, PORCINI, SPINACI, CAPPERI, PEPERONI, FRIARIELLI, POMODORI SECCHI, CROSTINI"]
   ].forEach(function (g) { g[1].split(", ").forEach(function (n) { GENERE[n] = g[0]; }); });

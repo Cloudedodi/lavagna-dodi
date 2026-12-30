@@ -39,13 +39,13 @@
   var MENU = [], VOCE = {}, PLURALI = {}, NOTE = {}, DENTRO = {}, GIA = {}, PIU = 1, COMUNI = {}, pronto = false;
   var NUM = /^(un|uno|una|un'|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|tredici|quattordici|quindici|sedici|diciassette|diciotto|diciannove|venti|ventuno|ventidue|ventitre|venticinque|trenta|trentacinque|quaranta|quarantacinque|cinquanta|cinquantacinque|mezzo|mezza|mezzi|paio)$/;
   var LEGA = /^(e|ed|o|con|senza|per|a|ad|al|alla|alle|ai|le|la|il|lo|i|gli|l'|di|da|dal|dalle|in|nel|nella|su|sul|poi|anche|più|piu|no|sì|si|ok|okay|allora|nome|ciao|grazie|ore|quarto|meno|mi|me|ti|te|ci|vi|che|ora|verso|del|della|dei|delle|è|ho|ha|c'è|non|se|ma|tra|fra)$/;
-  var SERVIZIO = /^(alta|alte|alto|bassa|sottile|sottili|intera|intere|intero|interi|spicchi|ascolane|po'|po|piadina|piadine|vorrei|volevo|voglio|vorremmo|ordinare|ordine|ordini|perfetto|perfetta|dopo|bene|benissimo|va|facciamo|faccio|fammi|riesco|riesce|servono|serve|pizze|pizza|panino|panini|solo|sola|stasera|possibile|tavolo|prenotare|persone|persona|asporto|quanti|quante|quanto|altro|altra|altri|altre|uguale|basta|così|cosi|bere|dimmi|dica|dici|dice|dai|dammi|scusa|scusi|scusate|secondo|attimo|guardo|sono|fai|fa|prima|sera|buona|buonasera|buongiorno|buone|pure|chi|quello|quella|quelle|quelli|questo|questa|mezz'ora|porzione|porzioni|menu|menù|aspetta|anzi|togli|metti|mettimi|mettiamo|aggiungi|aggiunta|taglia|tagliata|tagliate|cotta|cotte|normale|normali|classica|telefono|numero|lattina|bottiglia|naturale|frizzante|limone|pesca|posto|via|portare|passo|vengo|veniamo|arrivo|pronto|pronta|pronte|sempre|insieme|invece|dentro|sopra|fuori|parte|cognome|euro|resto|carta|contanti|arrivederci|perché|quando|dove|come|cosa|qui|lì|là|adesso|subito|presto|tardi)$/;
+  var SERVIZIO = /^(lattosio|glutine|celiaco|celiaca|intollerante|intolleranti|allergico|allergica|allergia|allergie|alta|alte|alto|bassa|sottile|sottili|intera|intere|intero|interi|spicchi|ascolane|po'|po|piadina|piadine|vorrei|volevo|voglio|vorremmo|ordinare|ordine|ordini|perfetto|perfetta|dopo|bene|benissimo|va|facciamo|faccio|fammi|riesco|riesce|servono|serve|pizze|pizza|panino|panini|solo|sola|stasera|possibile|tavolo|prenotare|persone|persona|asporto|quanti|quante|quanto|altro|altra|altri|altre|uguale|basta|così|cosi|bere|dimmi|dica|dici|dice|dai|dammi|scusa|scusi|scusate|secondo|attimo|guardo|sono|fai|fa|prima|sera|buona|buonasera|buongiorno|buone|pure|chi|quello|quella|quelle|quelli|questo|questa|mezz'ora|porzione|porzioni|menu|menù|aspetta|anzi|togli|metti|mettimi|mettiamo|aggiungi|aggiunta|taglia|tagliata|tagliate|cotta|cotte|normale|normali|classica|telefono|numero|lattina|bottiglia|naturale|frizzante|limone|pesca|posto|via|portare|passo|vengo|veniamo|arrivo|pronto|pronta|pronte|sempre|insieme|invece|dentro|sopra|fuori|parte|cognome|euro|resto|carta|contanti|arrivederci|perché|quando|dove|come|cosa|qui|lì|là|adesso|subito|presto|tardi)$/;
   // come si dicono, quando si scrivono in un altro modo
   var SI_DICE = [["wurstel", "viustel"], ["wurstel", "bustel"], ["wurstel", "biustel"], ["wurstel", "vustel"], ["wurstel", "biustole"], ["wurstel", "fiustel"], ["patatine fritte", "patata fritta"], ["patatine fritte", "patatina fritta"], ["mozzarelline fritte", "mozzarellina fritta"],
     ["mozzarelline fritte", "mozzarella fritta"], ["verdure grigliate", "verdura grigliata"], ["verdure grigliate", "verdure alla griglia"], ["cheddar", "ceddar"], ["cheddar", "cedar"], ["bacon", "beicon"], ["ketchup", "checiap"], ["philadelphia", "filadelfia"], ["bud", "bad"], ["bud", "bat"], ["bud", "buzz"],
     ["speck", "spec"], ["alette di pollo", "alette"], ["nuggets", "nagghetz"], ["nuggets", "naghets"], ["tonno", "tonne"], ["nord padana", "nostra tara"], ["nord padana", "nostra dara"], ["nord padana", "nor padara"]];
   // frasi che non sono prodotti ma che servono intere
-  var FRASI = ["dimmi pure", "buonasera", "pizzeria dodi", "pizza da dodi", "dodi", "mezzo metro", "mezzi metri", "acqua frizzante", "acqua naturale", "bottiglia d'acqua", "bottiglie d'acqua", "bottiglietta d'acqua", "bottigliette d'acqua", "il prima possibile", "da asporto", "da portare via", "mi dici il nome", "a nome", "solo panino", "con patatine"];
+  var FRASI = ["dimmi pure", "buonasera", "pizzeria dodi", "pizza da dodi", "dodi", "mezzo metro", "mezzi metri", "acqua frizzante", "acqua naturale", "bottiglia d'acqua", "bottiglie d'acqua", "bottiglie d'acqua naturale", "bottiglie d'acqua frizzante", "bottiglietta d'acqua", "bottigliette d'acqua", "il prima possibile", "da asporto", "da portare via", "mi dici il nome", "a nome", "solo panino", "con patatine"];
   var STORTE = [["verdura grigliata", "verdure grigliate"], ["verdura grigliate", "verdure grigliate"], ["patata fritta", "patatine fritte"], ["patatina fritta", "patatine fritte"], ["mozzarellina fritta", "mozzarelline fritte"], ["buona sera", "buonasera"], ["d'odi", "dodi"], ["d'oddi", "dodi"], ["doddi", "dodi"], ["dody", "dodi"],
     ["una per due grigliate", "una verdure grigliate"], ["un pomodorini", "un po"], ["che gomma", "che nome"], ["abbena", "appena"], ["abena", "appena"], ["chicchetto", "chicken"], ["chicchetti", "chicken"], ["cicken", "chicken"], ["chiken", "chicken"], ["chicchen", "chicken"], ["cichen", "chicken"], ["chichen", "chicken"], ["chicchin", "chicken"], ["metro sotto", "metro tutto"], ["metro sutto", "metro tutto"], ["prosciutto il cotto", "prosciutto cotto"], ["prosciutto e cotto", "prosciutto cotto"], ["prosciutto il crudo", "prosciutto crudo"], ["piedina", "piadina"], ["piedine", "piadine"], ["pedina", "piadina"], ["pedine", "piadine"], ["piadima", "piadina"], ["piadina te", "piadina dep"], ["piadina tè", "piadina dep"], ["piadina deb", "piadina dep"], ["piadina depp", "piadina dep"], ["piadina e splendido", "piadina er splendido"], ["piadina è splendido", "piadina er splendido"], ["piadina il splendido", "piadina er splendido"], ["nemmeno con patatine", "in menu con patatine"], ["nemmeno con le patatine", "in menu con patatine"], ["nel menu con patatine", "in menu con patatine"], ["pianina", "piadina"], ["piantina", "piadina"], ["piatina", "piadina"], ["fiadina", "piadina"], ["tiadina", "piadina"], ["mezzometro", "mezzo metro"], ["tonni", "tonno"], ["mezzo mezzo", "mezzo metro"], ["mezzomese", "mezzo metro"], ["mezzomezzo", "mezzo metro"], ["mezzo mestro", "mezzo metro"], ["mezzo mettro", "mezzo metro"], ["sensa", "senza"], ["sentza", "senza"], ["senz'", "senza"], ["una e cinque stagioni", "una cinque stagioni"], ["una e quattro stagioni", "una quattro stagioni"], ["hamburger redolo", "burgerredolo"], ["burger redolo", "burgerredolo"], ["okay", "ok"], ["occhei", "ok"]];
   // «dodivolcché con le patatine» era «dodi burger con le patatine»; «tre metri metri» erano mezzi metri
@@ -58,6 +58,26 @@
     [/ in ma non(?= )/g, " in menu"], [/ alle (due|tre|quattro|cinque) (?=(?:birr[ae]|coc(?:a|he)|acqu[ae]|patatin[ae]|margherit[ae]|diavol[ae]|marinar[ae]|pizz[ae]|dodi|chicken|classic|fant[ae]|sprite|ichnusa|moretti|piadin[ae]) )/g, " e $1 "],
     // «una normale e un'altra»: una normale e una alta · «la speck in qualcosa?» · «olive a scolane»
     [/ (un|una|due|tre|quattro) normal([ei]) e un'altra $/, " $1 normal$2 e una alta "], [/ in qualcosa(?= )/g, " con qualcosa"],
+    // «prosciutto ai punti», «prosciutto il pugno»: prosciutto e funghi · «allora da quattro formaggi»: una quattro formaggi (cassa, 30/12/2026)
+    [/ (prosciutto|cotto) (?:e |ed |ai |a |i |il |è |in )?(?:il |i )?(?:pugn[oi]|punt[oi]|pung[oi]|punghi|fugh[ie]|fung[eoi]|unghi|funz[ie]|furgh?i)(?= )/g, " $1 e funghi"], [/ (?:da|na|ha) (quattro|cinque) (?=(?:formaggi|stagioni) )/g, " una $1 "],
+    // «sì, che wurstel?», «buono tutto margherita», «una mare monti»: che gusti, uno tutto, una mare e monti (che non c'è: lo dice la ragazza) · «ciao alla pezza con i porcini»: hai la pizza (30/12/2026)
+    [/ (che|quali|con che) wurstel(?= )/g, " $1 gusti"], [/ (?:buono|bono|duono|muno|puno) tutto(?= )/g, " uno tutto"], [/ (un|una|la|due) mar[ei] (?:e |ai |i )?mont[eio](?= )/g, " $1 mare e monti"],
+    [/ (?:hai la|ha la|alla|a la|avete la|ai la|fate la) (?:pezza|pizzà|tizza|bizza)(?= )/g, " hai la pizza"],
+    // «fra tre quarti dura»: d'ora · «in menù con le sette e una coca zero»: con le crocchette (30/12/2026)
+    [/ (tre quarti|quarto|mezz) (?:dura|d ora|dora|di ora|duro|d'oro|d'or|dore|d'ore|d'hora)(?= )/g, " $1 d'ora"], [/ (in men[uù] con) (?:le|i|la) (?:sette|sei|crosette|corsette|calzette|forchette|casette)(?= )/g, " $1 le crocchette"],
+    [/ (?:mattagliat|mat+agliat|materiat|mata gliat|ma ta gliat|matagliat|battagliat)([aei])(?= )/g, " ma tagliat$1"],
+    // «per stasera dovrei che mezzi metri»: vorrei tre mezzi metri
+    [/ dovr(?:ei|ai|e)(?= (?:che|tre|due|un|una|uno|quattro|cinque|sei|ordinare|prenotare|prendere) )/g, " vorrei"], [/ (vorrei|volevo|volevamo|vorremmo|facciamo|faccio|fammi|mi fai|prendo|prendiamo|ordinare|sono) (?:che|trè|te|tra) (?=mezzi metri )/g, " $1 tre "],
+    // «due bottiglie di cocaale»: d'acqua naturale
+    [/ (bottigli[ae]|bottigliett[ae]) (?:di |d')?(?:coca ?(?:ale|rale|turale|naturale)|coc?ale|cocquale|ac?qua ?(?:ale|rale|turale)|acquale)(?= )/g, " $1 d'acqua naturale"],
+    // «ok, allora verdure e una margherita»: allora due e una margherita (della pizza di cui si parlava)
+    [/ (allora|ok|sì|si|facciamo|prendo|quindi|perfetto) (?:verdure|verdue|ver due|perdue|verdura)(?= e un[ao] )/g, " $1 due"],
+    // «una combusta e patatine»: una con wurstel e patatine
+    [/ (?:combust[aeio]l?|con bust[aeio]l?|con bistel|con vust[aei]l?|compust[aei]l?)(?: (?:e|in|e le|e i))? (?=patatin)/g, " con wurstel e "], [/ (un[ao]?) (?:combust[aeio]l?|con bust[aei]l?)(?= )/g, " $1 con wurstel"],
+    // «grazie, a dotto»: a dopo, non una pizza al cotto · «inna di nuggets»: e una di · «vorrei tre e mezz'ora»: tre mezzi metri · «dei napes», «una di patatine e una di napolis»: i nuggets (cassa, 30/12/2026)
+    [/ (grazie|ciao|perfetto|va bene|okay|ok)(?: (?:e|a|ad))? (?:a?dd?ott[oi]|cott[oi]|dott[oi]|nott[oi]|adop[aeiou]|dop[aeiu]|dobb?[oi]|adob+o)(?= (?:\||grazie|ciao|$))/g, " $1 a dopo"], [/ inna(?= )/g, " una"],
+    [/ (vorrei|volevo|volevamo|vorremmo|facciamo|faccio|fammi|mi fai|mi fate|prendo|prendiamo|ordinare|ordino|dammi|mi dai) (due|tre|quattro|cinque|sei|sette|otto)(?: e)? mezz'?or[ae](?= )/g, " $1 $2 mezzi metri"],
+    [/ (dei|di|delle|coi|con i|con le|i) (?:nap(?:e|ol[ie]|l[ei])s|nav[ei]ts?|nab[ei]ts?|napits?|napets?)(?= )/g, " $1 nuggets"], [/ (patatin[ea]|crocchett[ea]|cipolla|mozzarellin[ea]|alette)( (?:e )?(?:una|un'altra|due) )di napoli(?= )/g, " $1$2di nuggets"],
     // «dei nuclets»: i nuggets (nessuna parola italiana finisce così)
     [/ n[uaeo](?:g|gg|c|cc|ch|k|ck|cl|gl|q)[a-z]{0,4}(?:ts|tz|t|s|z)(?= )/g, " nuggets"],
     // «olive mozzarelline crocchette»: «ho le mozzarelline, le crocchette» · «metà margherita in metà cotto»: e metà · «metà pane con prosciutto cotto»: metà la fai con (cassa, 30/12/2026)
@@ -68,6 +88,11 @@
     [/ (porzion[ei]) (?:di )?(?:noci|nocci|naghi|nagget)(?= )/g, " $1 di nuggets"], [/ (?:e|è|ed) un (rucola|cipoll[ae]|grana|zola|gorgonzola|patatine|pomodorini|olive|capperi|acciughe|noci)(?= )/g, " e $1"], [/ (?:a|all'|al) ?scolan[aei](?= )/g, " ascolane"],
     // «una wurstel in salsiccia»: davanti a un ingrediente «in» non si dice mai, era «e»
     [/ in (?=(?:salsicci[ae]|salsicce|patatine|cipoll[ae]|funghi|olive|capperi|gorgonzola|zola|mozzarella|wurstel|prosciutto|crudo|cotto|speck|rucola|grana|pancetta|salame|acciughe|tonno|peperoni|carciofi|melanzane|zucchine|spinaci|radicchio|stracchino|bufala|friarielli|porcini|provola|scamorza|noci|pomodorini) )/g, " e "]];
+  var FISSE = ["si può fare", "si puo fare", "si può", "si puo", "mare e monti", "frutti di mare", "un filo d'olio", "filo d'olio", "filo di olio", "senza sale", "poco sale",
+    // («due birre piccole» diventava due barbecue, «due birre medie» due moretti: 30/12/2026)
+    "birre piccole", "birra piccola", "birre medie", "birra media", "birre grandi", "birra grande", "birre alla spina", "birra alla spina", "birra rossa", "birre rosse", "birra bianca", "birre bianche", "birre bionde", "birra bionda", "coche medie", "coche piccole", "coche grandi", "acque piccole", "acque grandi"];
+  // cibi e pizze che da noi non ci sono: parole vere, restano come sono («senza ricotta» diventava «senza cotta», «due americane» due mexicane: 30/12/2026)
+  var ALTRI_CIBI = "ricotta burrata burrate brie bresaola nduja 'nduja ananas mascarpone taleggio asiago gamberi gamberetti gambero cozze vongole mais piselli ceci fagioli broccoli asparagi zucca rosmarino pecorino caciocavallo provolone emmental camembert feta tofu kebab maionese ketchup senape miele tartufo pesto carbonara carbonare calabrese calabresi tirolese tirolesi romana romane americana americane hawaiana hawaiane parmigiana parmigiane ortolana ortolane valtellina vulcano inferno pescatora montanara montanare campagnola tropicale norma nettuno bismarck biancaneve genovese emiliana modenese bolognese romagnola sarda toscana ligure lucana abruzzese catanese palermitana sorrentina tedesca greca spagnola turca cacciatora tartufata tiramisù tiramisu sorbetto gelato dolce dolci caffè".split(" ");
   function prepara() {
     if (pronto) return; pronto = true; if (!L && radice) L = radice.DodiLingua; if (!COM && radice) COM = radice.DodiComuni;
     function metti(t, detto, v) { var k = suono(detto || t); if (GIA[k + "|" + t]) return; GIA[k + "|" + t] = 1; MENU.push({ t: t, k: k, v: v, e: / e /.test(t) }); }
@@ -75,6 +100,9 @@
     L.VOCI.forEach(function (v) { v.forme.forEach(function (f) { metti(f.t, null, 1); nota(f.t); VOCE[f.t] = 1; if (f.plurale && !v.forme.some(function (y) { return !y.plurale && y.t === f.t; })) PLURALI[f.t] = 1; }); });
     SI_DICE.forEach(function (x) { if (NOTE[x[0]]) metti(x[0], x[1], 1); });
     FRASI.forEach(function (t) { metti(t, null, 0); nota(t); });
+    // dette così come sono: non si scambiano con un prodotto che suona uguale («si può fare» con bufale, «mare e monti» con birra moretti: telefonate finte del 30/12/2026)
+    FISSE.forEach(function (t) { NOTE[t] = 1; PIU = Math.max(PIU, t.split(" ").length); });
+    ALTRI_CIBI.forEach(function (t) { if (!NOTE[t] && !DENTRO[t]) NOTE[t] = 1; });
     (COM || []).forEach(function (f, k) { f.split(" ").forEach(function (w) { COMUNI[w] = [5, 4.2, 3.5][k]; }); });
   }
 
@@ -88,7 +116,7 @@
   }
   // le ore storpiate: «pellotto e un quarto», «tre dotto è un quarto», «quelle otto», «m9»; e «a nove Rossi», che è «a nome»: per l'ora si dice «alle»
   // «due dodi e un bel», «il babby da solo»: fra gli hamburger è il veggie (l'orecchio l'inglese lo scrive come può) (cassa, 30/12/2026)
-  function veggie(t) { t = " " + t.trim() + " "; return !/ (?:dodi|chicken|classic|burger|hamburger) /.test(t) ? t : t.replace(/ (un|il|i|due|tre) (?:babb[yi]|bab[yi]|beb[yi]|begg?[yi]|begh?i|vegh?i|veg[yi]|vegg[yi]|vegghi|bib|bibi|bel|bell[oi]|beige)(?= (?:\| )?(?:da solo|da soli|solo panino|in menu|senza|con|e|\||$)| *$)/g, function (m, a) { return " " + (a === "i" ? "il" : a) + " veggie burger"; }); }
+  function veggie(t) { t = " " + t.trim() + " "; if (/ (?:margherit[ae]|pizz[ae]|bimb[aeio]|bambin[aeio]|piccol[aeio]|figli[ao]?) /.test(t) && / baby /.test(t)) return t; return !/ (?:dodi (?!buonasera|dimmi|dica|\||ciao|si |prego)|chicken|classic|burger|hamburger) /.test(t.replace(/ (?:pizzeria|pizza da|da) dodi(?= )/g, " ")) ? t : t.replace(/ (un|il|i|due|tre) (?:babb[yi]|bab[yi]|beb[yi]|begg?[yi]|begh?i|vegh?i|veg[yi]|vegg[yi]|vegghi|bib|bibi|bel|bell[oi]|beige)(?= (?:\| )?(?:da solo|da soli|solo panino|in menu|senza|con|e|\||$)| *$)/g, function (m, a) { return " " + (a === "i" ? "il" : a) + " veggie burger"; }); }
   // «per le otto e un quarto nove Orsola»: è «nome? Orsola». Dopo un'ora detta per intero un «nove» da solo, con dietro niente o una parola che non è del menù, non vuol dire altro (cassa, 30/12/2026)
   function noveNome(t) {
     return (" " + t.trim() + " ").replace(/ (quarto|quarti|mezza|cinque|dieci|venti|venticinque|trenta|trentacinque|quaranta|quarantacinque|cinquanta|sette|otto) nove(?= )/g, function (m, a, dove, tutto) {
@@ -179,6 +207,7 @@
       for (l = 1; l <= Math.min(5, n - i); l++) {
         var s = w.slice(i, i + l), sp = s.join(" ");
         if (voci && l <= 4) aiuta(i, l, s, posto, prima);
+        if (l > 1 && !NOTE[sp] && (s.some(function (x) { return x === "metà"; }) || verePiuProdotto(s))) continue;      // «uno metà salsiccia» diventava «uno salsiccia», e il mezzo metro perdeva mezzo gusto (30/12/2026)
         if (l > 1 && s.every(function (x) { return saputa(x) && !DENTRO[x]; })) continue;      // «un po', ma dimmi»: tutte parole di servizio, non sono pomodorini (30/12/2026)
         if (NOTE[sp] || (NUM.test(s[0]) && !/^quart[oa]/.test(s[0])) || LEGA.test(s[l - 1]) || /^(e|ed|o|con|senza)$/.test(s[0]) || (l === 1 && saputa(w[i]))) continue;
         if (s.some(function (x, k) { return k && /^(un|una|uno|due|tre|quattro|cinque|con|senza|per)$/.test(x) || k && /^un'/.test(x); })) continue;
@@ -196,8 +225,15 @@
         });
       }
     }
+    // «mia margherita», «sola diavola»: il prodotto è scritto giusto e il resto sono parole vere. Non c'è niente da ricostruire
+    function verePiuProdotto(s) {
+      function vera(x) { return !DENTRO[x] && (saputa(x) || ALTRO.test(x) || COMUNI[x] >= 4.2); }
+      for (var q = 1; q < s.length; q++) if ((VOCE[s.slice(q).join(" ")] && s.slice(0, q).every(vera)) || (VOCE[s.slice(0, s.length - q).join(" ")] && s.slice(s.length - q).every(vera))) return true;
+      return false;
+    }
     // questo pezzo potrebbe essere la voce che il piccolo ha sentito nello stesso momento?
     function aiuta(i, l, s, posto, prima) {
+      if (NOTE[s.join(" ")] && !VOCE[s.join(" ")] && l > 1 || s.indexOf("metà") >= 0) return;
       var S = tempi[i].s, E = tempi[i + l - 1].e, k, d, x, ignote = 0;
       var coda = l > 1 && DENTRO[s[l - 1]] ? s[l - 1] : "";
       if (s.some(function (y) { return NUM.test(y) || /^(con|senza|per|alle|ore|nome|ciao|grazie|sì|no|ok)$/.test(y) || (SERVIZIO.test(y) && !VOCE[y]); }) || LEGA.test(s[l - 1])) return;
@@ -216,12 +252,17 @@
     return dueDavanti(o);      // [{ t: parole, d: quanto era diversa, era }]
   }
   // «Clodi, buonasera»: la virgola in mezzo al saluto non è una pausa
-  function attacca(t) { return t.replace(/(^|\| )(\S+(?: \S+)?) \| (buonasera|buona sera)(?= |$)/g, function (m, a, x, b) { var u = x.split(" ").pop(); return somiglia(u, "dodi") <= 0.36 ? a + x + " " + b : m; }); }
+  // e «grazie, a dotto» è «a dopo» (30/12/2026)
+  function attacca(t) { return t.replace(/(^| )(grazie|ciao|perfetto|va bene|okay|ok) \| (?:a (?:dd?ott[oi]|cott[oi]|nott[oi]|dop[aeiu]|dobb?[oi])|add?ott[oi]|adop[aeiou])(?= \||(?: grazie| ciao)+(?: |$)|$)/g, "$1$2 | a dopo").replace(/(^|\| )(\S+(?: \S+)?) \| (buonasera|buona sera)(?= |$)/g, function (m, a, x, b) { var u = x.split(" ").pop(); return somiglia(u, "dodi") <= 0.36 ? a + x + " " + b : m; }); }
   // «tue margherite», «fur boscaiole»: davanti a un prodotto al plurale è «due»
   function dueDavanti(l) {
     for (var h0 = 2; h0 + 1 < l.length; h0++) if (/^(a|la|e|è|ha|al)$/.test(l[h0 - 1].t) && /^(santa|sensa|sansa|senta|sente|sanza|senzo|senz)$/.test(l[h0].t) && VOCE[l[h0 - 2].t] && VOCE[l[h0 + 1].t]) { l[h0] = { i: l[h0 - 1].i, t: "senza", d: 0.12, era: l[h0 - 1].t + " " + l[h0].t }; l.splice(h0 - 1, 1); }
     for (var h = 1; h + 1 < l.length; h++) if (/^(santa|sansa|senz|sento|sente|senti|senta|cento|sanza|sensa|sette|senzo)$/.test(l[h].t) && VOCE[l[h - 1].t] && VOCE[l[h + 1].t] && (l[h].t !== "sette" || !PLURALI[l[h + 1].t] && !/e$/.test(l[h + 1].t))) l[h] = { i: l[h].i, t: "senza", d: 0.12, era: l[h].t };
     for (var j = 0; j + 2 < l.length; j++) if (/^(tu|du|due)$/.test(l[j].t) && l[j + 1].t === "e" && PLURALI[l[j + 2].t]) { l[j] = { i: l[j].i, t: "due", d: 0.1, era: "tu e" }; l.splice(j + 1, 1); }
+    // «due bottiglie di acqua naturale» finiva al singolare: il numero davanti e la «e» in fondo dicono che sono due (30/12/2026)
+    for (var b9 = 1; b9 < l.length; b9++) if (/^bottiglia /.test(l[b9].t) && /^\S*e(?: |$)/.test(l[b9].era || "") && /^(?:due|tre|quattro|cinque|sei)$/.test(l[b9 - 1].t)) l[b9].t = l[b9].t.replace("bottiglia", "bottiglie");
+    // «sì, che gustel?», finito «wurstel»: che gusti
+    for (var g9 = 1; g9 < l.length; g9++) if (l[g9].t === "wurstel" && l[g9].era && /^(che|quali)$/.test(l[g9 - 1].t)) l[g9] = { i: l[g9].i, t: "gusti", d: 0.12, era: l[g9].era };
     // «Clodi, buonasera», «godi buonasera»: è il nome del locale
     if (l.length > 1 && l[1].t === "buonasera" && /^(toni|tonno|todi|dori|dori?|tony)$/.test(l[0].t)) l[0] = { i: l[0].i, t: "dodi", d: 0.1, era: l[0].t };
     for (j = 0; j + 1 < l.length; j++) if (l[j + 1].t === "buonasera" && !NOTE[l[j].t] && !LEGA.test(l[j].t) && l[j].t.indexOf(" ") < 0 && somiglia(l[j].t, "dodi") <= 0.36) l[j] = { i: l[j].i, t: "dodi", d: 0.1, era: l[j].t };
@@ -266,7 +307,7 @@
   function daiNumeri(n, p) {
     p = p.filter(function (q) { return q && q.w && !q.finta; });
     n.forEach(function (q, k) {
-      var d = n[k + 1]; if (!d || !PAROLINA.test(q.w) || q.pausa || !DENTRO[d.w] || LEGA.test(d.w) || NUM.test(d.w) || (NUM.test(q.w) && PLURALI[d.w] == null)) return;
+      var d = n[k + 1]; if (!d || !PAROLINA.test(q.w) || q.pausa || !DENTRO[d.w] || LEGA.test(d.w) || NUM.test(d.w) || (NUM.test(q.w) && (PLURALI[d.w] == null || /^(marinare|diavole|bufale|capricciose|napoli|rustiche|bianche|rosse|siciliane|pugliesi|contadine|boscaiole|mexicane|gustose)$/.test(d.w)))) return;      // («una marinare»: è la «a» in fondo che si sente male, non il numero: cassa, 30/12/2026)
       p.forEach(function (x, j) { if (NUM.test(x.w) && !/^(un|una|uno|mezz.)$/.test(x.w) && (x.c == null || x.c >= 0.6) && Math.abs(x.s - q.s) < 0.5 && p[j + 1] && p[j + 1].w === d.w) { q.w = x.w; q.trovata = q.aiuto = true; q.c = 0.72; } });
     });
     for (var j = 0; j + 2 < p.length; j++) {
@@ -292,7 +333,13 @@
   // se l'ordine si capisce meglio, o, a pari merito, se la prima era una parola storpiata o sconosciuta e la seconda no. «voto(da, a, parole)» dice quanto si capisce prima e dopo il cambio.
   // intero = la seconda comincia dov'era cominciata la frase. Ritorna i cambi, dall'ultimo al primo: [{ da, a, parole }]
   function sicura(l) { var t = 0; l.forEach(function (q) { t += q.trovata || q.era ? Math.min(0.8, q.c == null ? 0.8 : q.c) : saputa(q.w) || DENTRO[q.w] || COMUNI[q.w] ? 0.95 : 0.4; }); return l.length ? t / l.length : 0; }
-  function rilettura(vecchie, nuove, intero, voto) {
+  function altraCosa(v, n, piccolo) {
+    function cose(l, chiare) { return l.filter(function (q) { return VOCE[q.w] && !NUM.test(q.w) && !(chiare && (q.trovata || q.era)); }); }
+    var perse = cose(v, true).filter(function (q) { return !n.some(function (x) { return x.w === q.w; }); }), nate = cose(n).filter(function (q) { return !v.some(function (x) { return x.w === q.w; }); });
+    if (!perse.length || !nate.length) return false;
+    return !nate.every(function (q) { return piccolo.some(function (x) { return x.w && Math.abs(x.s - q.s) < 1 && x.w.slice(0, 5) === q.w.slice(0, 5); }); });
+  }
+  function rilettura(vecchie, nuove, intero, voto, piccolo) {
     prepara(); var a = vecchie.length, b = nuove.length, T = [], i, j, fermi = [], cambi = []; if (!a || !b) return cambi;
     function pari(x, y) { return x.w === y.w && Math.abs(x.s - y.s) < 0.7; }
     for (i = 0; i <= a; i++) { T[i] = []; for (j = 0; j <= b; j++) T[i][j] = i && j ? Math.max(T[i - 1][j], T[i][j - 1], pari(vecchie[i - 1], nuove[j - 1]) ? T[i - 1][j - 1] + 1 : 0) : 0; }
@@ -301,12 +348,18 @@
     var bordi = [[-1, -1]].concat(fermi, [[a, b]]);
     for (var k = bordi.length - 2; k >= 0; k--) {
       var da = bordi[k][0] + 1, fino = bordi[k + 1][0], n = nuove.slice(bordi[k][1] + 1, bordi[k + 1][1]), prima = k === 0 && !intero, fine = k === bordi.length - 2;
-      if (prima) { if (!n.length) continue; while (da < fino && vecchie[da].s < n[0].s - 0.25) da++; }      // a sinistra la seconda comincia dove capita: si guardano solo le parole dello stesso momento
+      if (prima) {      // a sinistra la seconda comincia dove capita: si parte dalla parola detta più o meno nello stesso momento (i tempi ballano di due o tre decimi)
+        if (!n.length || da >= fino) continue; for (i = da, j = da; i < fino; i++) if (Math.abs(vecchie[i].s - n[0].s) <= Math.abs(vecchie[j].s - n[0].s)) j = i; if (Math.abs(vecchie[j].s - n[0].s) > 0.7) continue; da = j;
+      }
       var v = vecchie.slice(da, fino); if (!n.length || !v.length) continue;
       if (v.map(function (q) { return q.w; }).join(" ") === n.map(function (q) { return q.w; }).join(" ")) continue;
       if (n.length < v.length * 0.6 || n.length > v.length * 2 + 2 || v.length > 8) continue;      // («certo per che ora per le otto guarda» che diventa «lo»: si è persa lei)
       if (fine && n.length < v.length && v.slice(0, n.length).every(function (q, y) { return q.w === n[y].w; })) continue;      // l'ultima parola sta a cavallo
       var p = voto(da, fino, n), meglio = p[1] > p[0] + 0.25, uguale = Math.abs(p[1] - p[0]) <= 0.1 && !(fine && n.length < v.length) && sicura(n) > sicura(v) + 0.08;
+      // una pizza sentita bene non diventa un'altra pizza se non l'ha sentita così anche l'orecchio piccolo: «due diavola, una bianca» riletto «due bianca, una bianca» (cassa, 30/12/2026)
+      if ((meglio || uguale) && piccolo && altraCosa(v, n, piccolo)) continue;
+      // «una mare e monti», «si può fare»: parole vere, scritte bene la prima volta. La seconda, tagliata a metà, ne farebbe un prodotto
+      if ((meglio || uguale) && FISSE.some(function (t) { var g = " " + vecchie.map(function (q) { return q.w; }).join(" ") + " ", y = g.indexOf(" " + t + " "); if (y < 0) return false; var primo = g.slice(0, y).split(" ").length - 1, quante = t.split(" ").length; return primo < fino && primo + quante > da; })) continue;
       function lungo(l) { return l.reduce(function (t, q) { return t + q.w.length; }, 0); }
       if (lungo(n) < lungo(v) * 0.6 && (fine || n.every(function (q) { return q.w.length < 3 || LEGA.test(q.w); }))) continue;      // «funghi, porcini» che diventa «funghi o»: la parola a cavallo si è persa
       // un prodotto che prima non c'era vale, ma un po' meno: la riga porta il «?»
