@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Cassa Dodi</title>
+<meta name="claude:search" content="La schermata della cassa di una pizzeria. L'ordine si scrive da solo mentre il cliente parla, si corregge toccando la riga, si conferma e si stampa; poi un elenco per ora dice chi deve ritirare e chi è in ritardo. Tasti grandi per dita unte, sfondo scuro, arancione. In prova ha telefonate finte e stampanti disegnate sullo schermo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#16120f">
+<link rel="stylesheet" href="schermata.css?v=cceedd63">
+</head>
+<body>
+<div id="app"><p style="padding:24px;font:600 20px/1.4 Roboto,system-ui,sans-serif">Apro la cassa…</p></div>
+<aside id="carta" aria-label="Quello che esce dalle stampanti finte"></aside>
+<!-- Il menu e il cervello della voce -->
+<script src="../voce/prova/lingua.js?v=18"></script>
+<script src="../voce/prova/cervello.js?v=34"></script>
+<!-- Chi scrive su WhatsApp: il messaggio si legge con lo stesso menu -->
+<script src="../voce/prova/comuni.js?v=2" onerror="void 0"></script>
+<script src="../voce/prova/vicino.js?v=13" onerror="void 0"></script>
+<script src="../voce/prova/scritto.js" onerror="void 0"></script>
+<script src="scritti.js" onerror="void 0"></script>
+<!-- I pezzi veri. Se uno manca non succede niente: ci pensa finti.js -->
+<script src="scontrino.js?v=2b7166e7" onerror="void 0"></script>
+<script src="ponte.js?v=1ce8820d" onerror="void 0"></script>
+<script src="orecchio.js?v=27e50bc0" onerror="void 0"></script>
+<script src="dati.js?v=a1507b26" onerror="void 0"></script>
+<!-- La schermata -->
+<script src="listino.js?v=b0f99d84"></script>
+<script src="finti.js?v=ca6ff790"></script>
+<script src="schermata.js?v=85eeacfe"></script>
+<!-- Il cavo del telefono (app 11): tre volte al secondo si dice all'orecchio se sul telefono degli ordini c'è una telefonata. A telefonata finita l'ordine si chiude lì -->
+<script>
+setInterval(function () {
+  try { var n = window.DodiNativo, o = window.DodiOrecchio, t = n && n.telefono ? n.telefono() : ""; if (t && o && o.telefonata) o.telefonata(!!JSON.parse(t).telefonata); } catch (e) { /* app vecchia, o risposta storta: niente */ }
+}, 300);
+</script>
+<!-- Per aprirla anche senza internet. Solo dove la cassa sta di casa: nelle anteprime non serve -->
+<!-- (la memoria per aprirla senza internet, sw.js, si aggiunge dopo le prime prove sulla cassa) -->
+</body>
+</html>
