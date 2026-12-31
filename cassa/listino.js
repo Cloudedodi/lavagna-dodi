@@ -21,7 +21,7 @@
    { "": 12 } (il prezzo del prodotto). */
 (function (root) {
   "use strict";
-  var VERSIONE = "listino-3";
+  var VERSIONE = "listino-4";
   var L = root.DodiLingua || (typeof require === "function" ? require("../voce/prova/lingua.js") : null);
 
   // ---------- i prezzi di oggi: [asporto, sala] ----------
@@ -163,9 +163,23 @@
 
   // Gli ingredienti che contano sul mezzo metro. null = c'è un gusto di cui non si sa la ricetta
   var BASE = { "POMODORO": 1, "MOZZARELLA": 1, "BASILICO": 1 };
+  // Dorjan, 31/12/2026: «Viene contato ingrediente tutto quello che è un'aggiunta col prezzo, tutti i salumi, tutti i formaggi, non l'origano, non
+  // l'aceto balsamico. Un mezzo metro margherita con l'origano rimane margherita». L'origano su DISH costa 0,50 ma qui non conta.
+  var NON_CONTA = { "ORIGANO": 1, "ACETO BALSAMICO": 1, "AGLIO": 1, "PEPERONCINO": 1, "OLIO": 1, "SALE": 1, "PANNA": 1 };
+  // le quattro versioni del mezzo metro, coi nomi di DISH: 1/2 MARGHERITA, 1/2 METRO 1-2, 1/2 METRO 3-4, 1/2 METRO 5+ (confermate da Dorjan il 31/12/2026:
+  // «si giusto, ma 4 stagioni è considerato già un mezzo metro con 4 ingredienti»)
+  var FASCE = [{ id: "0", nome: "Margherita", corto: "Margherita" }, { id: "1-2", nome: "1-2 ingredienti", corto: "1-2" }, { id: "3-4", nome: "3-4 ingredienti", corto: "3-4" }, { id: "5+", nome: "5 o pi\u00f9", corto: "5+" }];
+  function fasciaPer(n) { return n === 0 ? "0" : n <= 2 ? "1-2" : n <= 4 ? "3-4" : "5+"; }
+  // In che versione è un mezzo metro: quella scelta col tasto (riga.prezzi.fascia), se no quella che viene contando gli ingredienti.
+  // -> { id, mano, conta, ignoto }: id null = non si sa ancora (mancano i gusti, o c'è un gusto senza ricetta)
+  function fasciaDi(riga) {
+    var mano = (riga.prezzi || {}).fascia, c = riga.gusti && riga.gusti.length ? contaIngredienti(riga.gusti) : { n: null, ignoto: "gusti" };
+    if (mano && lista().mezzometro[mano]) return { id: mano, mano: true, conta: c.n, ignoto: "" };
+    return { id: c.n === null ? null : fasciaPer(c.n), mano: false, conta: c.n, ignoto: c.ignoto };
+  }
   function contaIngredienti(gusti) {
     var visti = {}, n = 0, ignoto = "";
-    function metti(ing) { if (visti[ing]) return; visti[ing] = 1; if (BASE[ing] || OGGI.aggiunte.pizza[ing] === 0) return; n++; }
+    function metti(ing) { if (visti[ing]) return; visti[ing] = 1; if (BASE[ing] || NON_CONTA[ing] || OGGI.aggiunte.pizza[ing] === 0) return; n++; }
     (gusti || []).forEach(function (g) {
       var r = ricetta(g.n, "pizza"), via = {};
       (g.mod || []).forEach(function (t) { var m = leggiMod(t); if (m.segno === "\u2212") via[m.ing] = 1; });
@@ -180,10 +194,9 @@
   function base(riga, modo) {
     var P = lista();
     if (riga.cat === "mezzometro") {
-      if (!riga.gusti || !riga.gusti.length) return { p: null, cosa: "gusti" };
-      var c = contaIngredienti(riga.gusti);
-      if (c.n === null) return { p: null, cosa: c.ignoto };
-      return { p: daCoppia(P.mezzometro[c.n === 0 ? "0" : c.n <= 2 ? "1-2" : c.n <= 4 ? "3-4" : "5+"], modo), cosa: "" };
+      var f = fasciaDi(riga);
+      if (!f.id) return { p: null, cosa: f.ignoto || "gusti" };
+      return { p: daCoppia(P.mezzometro[f.id], modo), cosa: "" };
     }
     var g = P[riga.cat], v = g ? g[riga.n] : undefined;
     return { p: daCoppia(v, modo), cosa: riga.n };
@@ -192,6 +205,8 @@
   // Aggiunte e impasto di un pezzo -> { p, manca: ["CHEDDAR"] }
   function extra(riga) {
     var p = 0, manca = [], mano = riga.prezzi || {}, paganti = 0;
+    // «una volta che uno mette delle aggiunte non c'è un'implementazione ulteriore di prezzo. Il prezzo di mezzo metro rimane quello» (Dorjan, 31/12/2026)
+    if (riga.cat === "mezzometro") return { p: 0, manca: [] };
     (riga.mod || []).forEach(function (t) {
       var m = leggiMod(t);
       if (m.segno !== "+" || riga.cat === "menu") return;
@@ -372,16 +387,29 @@
   var CLASSICHE = ["ACCIUGHE", "BIANCA", "BUFALA", "CARCIOFI", "CIME DI RAPA", "CIPOLLA", "COTTO", "CRUDO", "DIAVOLA", "FUNGHI", "GORGONZOLA", "MARGHERITA", "MARINARA", "MELANZANE", "NOCI", "OLIVE",
     "PANCETTA", "PATATINE", "PEPERONI", "POMODORINI", "PORCINI", "RADICCHIO", "ROSSA", "RUCOLA", "SALMONE", "SALSICCIA", "SPECK", "SPINACI", "STRACCHINO", "STRIA", "TONNO", "WURSTEL", "ZUCCHINE"];
   var SPECIALI = Object.keys(OGGI.pizza).filter(function (n) { return CLASSICHE.indexOf(n) < 0; });
+  // Le pizze bianche (senza pomodoro), chieste come gruppo a parte da Dorjan il 31/12/2026. Su DISH non hanno una cartella: l'elenco viene dalle ricette
+  // ed è da confermare con lui. Stanno solo qui, non anche fra classiche e speciali: un prodotto ha un tasto solo.
+  var BIANCHE = ["BIANCA", "BOSCAIOLA", "GUSTOSA", "RUSTICA", "STRIA", "VECCHIA MODENA"];
+  function senzaBianche(nomi) { return nomi.filter(function (n) { return BIANCHE.indexOf(n) < 0; }); }
+  // Ogni gruppo ha il suo colore (schermata.css, «g-» più l'id). I mezzi metri hanno un tasto per versione, come su DISH.
   var TASTI = [
-    { id: "classiche", nome: "Classiche", voci: voci("pizza", CLASSICHE) },
-    { id: "speciali", nome: "Speciali", voci: voci("pizza", SPECIALI) },
-    { id: "mezzi", nome: "\u00bd metro", voci: voci("mezzometro", ["1/2 METRO"]).concat(voci("calzone", ["CALZONE", "CALZONE FARCITO"])) },
+    { id: "classiche", nome: "Classiche", voci: voci("pizza", senzaBianche(CLASSICHE)) },
+    { id: "bianche", nome: "Bianche", voci: voci("pizza", BIANCHE) },
+    { id: "speciali", nome: "Speciali", voci: voci("pizza", senzaBianche(SPECIALI)) },
+    { id: "mezzi", nome: "\u00bd metro", voci: FASCE.map(function (f) { return { n: "1/2 METRO", cat: "mezzometro", reparto: REPARTO.mezzometro, fascia: f.id }; }).concat(voci("calzone", ["CALZONE", "CALZONE FARCITO"])) },
     { id: "burger", nome: "Burger", voci: voci("burger", Object.keys(OGGI.burger)) },
     { id: "fritti", nome: "Fritti", voci: voci("fritto", Object.keys(OGGI.fritto)) },
     { id: "piadine", nome: "Piadine", voci: voci("piadina", Object.keys(OGGI.piadina)) },
-    { id: "panini", nome: "Panini e insalate", voci: voci("panino", Object.keys(OGGI.panino)).concat(voci("insalatona", Object.keys(OGGI.insalatona))) },
+    { id: "panini", nome: "Panini", voci: voci("panino", Object.keys(OGGI.panino)) },
+    { id: "insalate", nome: "Insalate", voci: voci("insalatona", Object.keys(OGGI.insalatona)) },
     { id: "bere", nome: "Bere", voci: voci("bevanda", Object.keys(OGGI.bevanda)) }
   ];
+  // in che gruppo sta un prodotto: serve per il colore della riga e per riaprire il gruppo giusto
+  function gruppoDi(n, cat) {
+    for (var i = 0; i < TASTI.length; i++) if (TASTI[i].voci.some(function (v) { return v.n === n && v.cat === cat; })) return TASTI[i].id;
+    return cat === "pizza" ? "speciali" : cat === "mezzometro" || cat === "calzone" ? "mezzi" : cat === "burger" || cat === "menu" ? "burger" : cat === "fritto" ? "fritti" : cat === "piadina" ? "piadine" : cat === "panino" ? "panini" : cat === "insalatona" ? "insalate" : cat === "bevanda" ? "bere" : "";
+  }
+  function pizze() { return TASTI.reduce(function (a, g) { return a.concat(g.voci.filter(function (v) { return v.cat === "pizza"; })); }, []).sort(function (a, b) { return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; }); }
   // Che cosa si può aggiungere, per reparto: gli elenchi dell'anteprima palmare, in testa quello che si aggiunge di più (report DISH gennaio-ottobre 2026)
   var AGGIUNGIBILI = {
     pizza: ["PATATINE", "FUNGHI", "CIPOLLA", "ZOLA", "RUCOLA", "SALSICCIA", "GRANA SCAGLIE", "POMODORINI", "MOZZARELLA", "OLIVE", "COTTO", "SALAME PICCANTE", "WURSTEL", "BUFALA", "STRACCHINO", "PORCINI",
@@ -403,6 +431,8 @@
   D.versione = VERSIONE;
   D.prezzoRiga = prezzoRiga; D.conto = conto; D.daPezzi = daPezzi; D.pezziDa = pezziDa; D.componiMenu = componiMenu;
   D.aggiunta = aggiunta; D.ricetta = ricetta; D.leggiMod = leggiMod; D.contaIngredienti = contaIngredienti;
+  D.fasce = FASCE; D.fasciaDi = fasciaDi; D.fasciaPer = fasciaPer; D.gruppoDi = gruppoDi; D.pizze = pizze; D.bianche = BIANCHE;
+  D.prezzoFascia = function (id, modo) { return daCoppia(lista().mezzometro[id], modo); };
   D.prezzoTasto = function (n, cat, modo) { return cat === "mezzometro" ? daCoppia(lista().mezzometro["0"], modo) : daCoppia((lista()[cat] || {})[n], modo); };
   D.prezzoMenu = function (nome, burger, modo) { return prezzoMenu(nome, burger, modo).prezzo; };
   D.tasti = TASTI; D.aggiungibili = AGGIUNGIBILI; D.cotture = COTTURE; D.reparto = REPARTO;

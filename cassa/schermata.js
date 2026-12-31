@@ -858,7 +858,9 @@
     cerca: "<svg viewBox='0 0 24 24'><circle cx='10.5' cy='10.5' r='6.5' fill='none' stroke='currentColor' stroke-width='2.4'/><path d='M15.5 15.5 21 21' stroke='currentColor' stroke-width='2.8' stroke-linecap='round'/></svg>",
     via: "<svg viewBox='0 0 24 24'><path d='M8.5 5H21v14H8.5L2.5 12z' fill='none' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/><path d='m11.5 9 6 6m0-6-6 6' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg>",
     soldi: "<svg viewBox='0 0 24 24'><rect x='2' y='6' width='20' height='12' rx='2' fill='none' stroke='currentColor' stroke-width='2'/><circle cx='12' cy='12' r='2.8' fill='currentColor'/><path d='M5.5 9.5v5m13-5v5' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg>",
-    carta: "<svg viewBox='0 0 24 24'><rect x='2' y='5' width='20' height='14' rx='2.5' fill='none' stroke='currentColor' stroke-width='2'/><path d='M2 10h20' stroke='currentColor' stroke-width='3.4'/><path d='M6 15h4' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg>"
+    carta: "<svg viewBox='0 0 24 24'><rect x='2' y='5' width='20' height='14' rx='2.5' fill='none' stroke='currentColor' stroke-width='2'/><path d='M2 10h20' stroke='currentColor' stroke-width='3.4'/><path d='M6 15h4' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg>",
+    cestino: "<svg viewBox='0 0 24 24'><path d='M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+    piu: "<svg viewBox='0 0 24 24'><path d='M12 5v14M5 12h14' fill='none' stroke='currentColor' stroke-width='2.8' stroke-linecap='round'/></svg>"
   };
   function ico(n) { return h("i", { cl: "ico", html: ICO[n], "aria-hidden": "true" }); }
 
@@ -1015,7 +1017,7 @@
   function accendiOrecchio() {
     function no() { S.orecchio = { ok: false, messaggio: S.orecchio.ok ? "Il microfono non parte." : S.orecchio.messaggio }; disegna(); }
     // lo stesso orecchio del diario (quello nuovo, dal 30/12): senza «leggero» ascolterebbe con quello vecchio
-    try { Promise.resolve(orecchio().accendi({ lati: true, leggero: { peso: 1.6, larghezza: 6, spinta: 1.6, letture: 1 } })).catch(no); } catch (e) { no(); }
+    try { Promise.resolve(orecchio().accendi({ lati: true, banco: "tasto", leggero: { peso: 1.6, larghezza: 6, spinta: 1.6, letture: 1 } })).catch(no); } catch (e) { no(); }
   }
   var latiCambiati = false;
   function rifaiAscolto() { if (!latiCambiati || S.aperti.some(function (l) { return l.voce.viva; })) return; latiCambiati = false; try { orecchio().spegni(); } catch (e) { /* era già spento */ } accendiOrecchio(); }
@@ -1026,7 +1028,7 @@
   function zitto(l) { var id = l ? l.voce.id : S.ascolto; try { root.DodiOrecchio.finisci(id); if (F && F.orecchio !== root.DodiOrecchio) F.orecchio.finisci(id); } catch (e) { /* si era già fermato */ } if (l) l.voce.viva = false; if (id) smette(id); else S.ascolto = null; }
   var buttati = {};                                  // ordini che lei ha cancellato: se la voce ci torna sopra non si riaprono
   function inizio(e) {
-    var l = S.vista === "ordine" ? attivo() : null, tel = e.fonte === "telefono", suo = perVoce(e.id);
+    var l = S.vista === "ordine" ? attivo() : null, tel = e.fonte === "telefono" || !!e.cavo, suo = perVoce(e.id);      // (e.cavo: c'è una telefonata sul cavo, anche se l'ascolto è partito col tasto)
     if (buttati[e.id]) return;
     S.ascolto = e.id; ascolti[e.id] = 1;
     if (S.aperti.some(function (x) { return (x.passate || []).indexOf(e.id) >= 0 && x.voce.id !== e.id; })) { buttati[e.id] = 1; return; }      // un ascolto vecchio di un ordine che ne ha già uno nuovo
@@ -1034,7 +1036,7 @@
       suo.voce.viva = true; suo.incerto = false; if (!S.vivi[e.id] && S.vista === "elenco") mostra(suo);
       disegna(); return;
     }
-    if (e.fonte === "tasto" && l) U.attacca(l, e.id);                                // il tasto «Ascolta» vale per l'ordine che si sta guardando
+    if (e.fonte === "tasto" && l) { U.attacca(l, e.id); if (e.cavo && !l.modifica && eVuoto(l)) { l.canale = "telefono"; if (!l.toc.ora && !l.ora) l.subito = false; } }      // il tasto «Ascolta» vale per l'ordine che si sta guardando
     // un ordine nuovo ancora vuoto prende la prima voce; se però lei ci ha già scritto un nome, quella del telefono è di un altro. Un ordine in sospeso
     // ripreso con un tocco continua solo al banco e solo se riprende subito: due clienti in un ordine sono peggio di due schede
     else if (l && !l.voce.viva && !l.modifica && !(l.cliente.telefono && tel) && (eVuoto(l) ? !tel || !toccato(l) : !tel && l.canale === "banco" && l.ripreso && Date.now() - l.ripreso < 25000)) { U.attacca(l, e.id); l.canale = tel ? "telefono" : "banco"; if (eVuoto(l)) l.subito = !tel; l.ripreso = 0; }
@@ -1074,7 +1076,7 @@
   function usaChiamata(l) { var c = S.chiamata; c.usata = true; ritrovato(c.telefono); l.cliente.telefono = c.telefono; if (c.cliente) mettiCliente(l, c.cliente); }
   function parole(e) {
     var l = perVoce(e.id); if (!l) return;
-    if (!S.vivi[e.id]) canaleDa(l, e.fonte);
+    if (!S.vivi[e.id]) { canaleDa(l, e.fonte); if (e.cavo && l.canale !== "telefono" && !l.modifica) { l.canale = "telefono"; if (!l.toc.ora && !l.ora) l.subito = false; } }
     U.senti(l, e.testo, { adesso: Date.now(), ora: adesso(), tasto: !!e.fonte || /^tasto/.test(String(e.id)) });      // (quello vero il saluto l'ha già tolto)
     if (e.nomiIncerti) l.nomiIncerti = e.nomiIncerti;
     l.ripetuto = !!e.ripetuto;
@@ -1262,6 +1264,13 @@
     l.pezzi.filter(U.siVede).forEach(function (s) {
       var r = c.pezzi.filter(function (x) { return x.id === s.id; })[0]; if (!r) return;
       U.domande(l, s, r).forEach(function (d) { metti(s.id, d); });
+      // La versione del mezzo metro l'ha scelta lei col tasto «½ metro da 21», ma gli ingredienti ne dicono un'altra: lo dice la riga («7 ingredienti: è da 23?»)
+      // e fra i quattro tasti delle versioni quello giusto diventa giallo. Si risponde lì: tocca il giallo, o ritocca quello acceso per dire «resta così».
+      // Niente riquadro con le risposte sopra gli ingredienti: comparendo mentre lei tocca avrebbe spostato i tasti sotto il dito.
+      if (r.cat === "mezzometro") {
+        var fz = P.fasciaDi(r), giusta = fz.mano && fz.conta !== null ? P.fasciaPer(fz.conta) : null;
+        if (giusta && giusta !== fz.id && (r.prezzi || {}).fasciaOk !== giusta) metti(s.id, { tipo: "fascia", giusta: giusta, testo: (fz.conta === 1 ? "1 ingrediente" : fz.conta + " ingredienti") + ": \u00e8 da " + soldi(P.prezzoFascia(giusta, l.modo)) + "?", risposte: [] });
+      }
       var p = c.per[s.id]; if (!p || p.prezzo !== null || /quale|gusti|che pizza|naturale o|limone o/.test(r.dubbio)) return;
       p.cosa.forEach(function (x) {
         if (x === "gusti") return;
@@ -1311,11 +1320,22 @@
     if (u && u.conNota && !l.nota && !l.allergiaVista) return { tipo: "chiedi", testo: "L'altra volta c'era una nota: allergie?", fai: "campo", id: "nota" };
     var fo = c.pezzi.length ? U.forseAnche(l) : [];
     if (fo.length) return { tipo: "proponi", testo: "Ha detto anche " + fo.slice(0, 2).map(function (x) { return bello(x.n).toLowerCase(); }).join(" e ") + "?", fai: "forse" };
-    var soli = c.pezzi.filter(function (r) { return r.cat === "burger" && R.burger.indexOf(r.n) >= 0 && c.per[r.id].fuori > 0; })[0], combo = c.menu.filter(function (m) { return m.nome === "MENU COMBO" && !m.dubbio; }).length, x;
-    if (soli) { x = P.prezzoMenu("MENU COMBO", soli.n, l.modo) - P.prezzoTasto(soli.n, "burger", l.modo); return { tipo: "proponi", testo: "Con le patate \u00e8 men\u00f9: " + piuEuro(x), fai: "proposta", id: "patate" }; }
-    if (combo) { x = P.prezzoMenu("MENU COMPLETO BIBITA", "DODI BURGER", l.modo) - P.prezzoMenu("MENU COMBO", "DODI BURGER", l.modo); return { tipo: "proponi", testo: "Con una bibita \u00e8 completo: " + piuEuro(x), fai: "gruppo", id: "bere" }; }
-    if (c.pezzi.length && !c.pezzi.some(function (r) { return r.cat === "bevanda"; })) return { tipo: "proponi", testo: "Da bere?", fai: "gruppo", id: "bere" };
     return null;
+  }
+  // Quello che la ragazza può proporre al cliente. Dorjan, 31/12/2026: «bisogna che nella schermata alla ragazza escano fuori anche le domande, tipo se
+  // vuole qualcosa da bere, se insieme ai panini vuole dei fritti. Dobbiamo incentivare l'upselling». Fino a tre tasti, col colore del gruppo che aprono.
+  // Una proposta già toccata non torna (l.proposte): l'ha già chiesto.
+  function proposte(l, c) {
+    var R = (root.DodiLingua || {}).MENU_REGOLE || { burger: [] }, out = [], viste = l.proposte || {}, x;
+    function ha(cat) { return c.pezzi.some(function (r) { return r.cat === cat; }); }
+    function metti(id, testo, fai, g, dato) { if (!viste[id]) out.push({ id: id, testo: testo, fai: fai, g: g, dato: dato }); }
+    if (!c.pezzi.length) return out;
+    var soli = c.pezzi.filter(function (r) { return r.cat === "burger" && R.burger.indexOf(r.n) >= 0 && c.per[r.id].fuori > 0; })[0], combo = c.menu.filter(function (m) { return m.nome === "MENU COMBO" && !m.dubbio; }).length;
+    if (soli) { x = P.prezzoMenu("MENU COMBO", soli.n, l.modo) - P.prezzoTasto(soli.n, "burger", l.modo); metti("patate", "Con le patate \u00e8 men\u00f9: " + piuEuro(x), "proposta", "fritti", "patate"); }
+    else if ((ha("burger") || ha("panino") || ha("piadina")) && !ha("fritto")) metti("fritti", "Fritti?", "gruppo", "fritti", "fritti");
+    if (combo) { x = P.prezzoMenu("MENU COMPLETO BIBITA", "DODI BURGER", l.modo) - P.prezzoMenu("MENU COMBO", "DODI BURGER", l.modo); metti("completo", "Con una bibita \u00e8 completo: " + piuEuro(x), "gruppo", "bere", "bere"); }
+    else if (!ha("bevanda")) metti("bere", "Da bere?", "gruppo", "bere", "bere");
+    return out.slice(0, 3);
   }
   function conto(l) { var c = U.conto(l); c.modo = l.modo; return c; }
 
@@ -1332,6 +1352,8 @@
     var rit = daRitirare(), tardi = rit.filter(function (o) { return ritardo(o) > 0; }).length;
     return h("header", { cl: "cima" },
       B("elenco", "scheda" + (S.vista === "elenco" || S.vista === "ritiro" ? " qui" : ""), { k: "elenco" }, h("b", {}, "Da ritirare"), h("span", { cl: "conta" }, String(rit.length)), tardi ? h("span", { cl: "conta tardi" }, tardi + " in ritardo") : null),
+      // chiesto da Dorjan il 31/12/2026: «voglio un tasto con scritto nuovo ordine» anche quando ce n'è già uno aperto. Sta sempre qui, non si sposta
+      doc.documentElement.className === "stretto" ? null : B("nuovo", "scheda nuovoOrdine", { k: "nuovo", "aria-label": "Nuovo ordine" }, ico("piu"), h("b", {}, "Nuovo ordine")),
       h("div", { cl: "aperti", k: "aperti" }, S.aperti.map(function (l) {
         var qui = S.vista === "ordine" && l.id === S.attivo, vis = l.pezzi.filter(U.siVede).length;
         var w = l.canale === "scritto", min = w && l.messaggio && !l.modifica ? Math.floor((Date.now() - l.messaggio.quando) / 60000) : 0;      // chi ha scritto aspetta una risposta: dopo un po' si dicono i minuti, dopo otto in rosso
@@ -1354,7 +1376,7 @@
   function vElenco() {
     var tutti = daRitirare(), tardi = tutti.filter(function (o) { return ritardo(o) > 0; }), ore = {}, ordine = [];
     tutti.filter(function (o) { return ritardo(o) <= 0; }).forEach(function (o) { var t = o.ora || "subito"; if (!ore[t]) { ore[t] = []; ordine.push(t); } ore[t].push(o); });
-    if (!tutti.length) return h("main", { cl: "elenco vuoto", k: "elenco" }, h("p", { cl: "grande-t" }, "Nessuno da ritirare"), h("p", {}, S.orecchio.ok ? "Quando rispondi \u00abDodi, buonasera\u00bb l'ordine si apre da solo." : "Il microfono \u00e8 fermo: tocca \u00abNuovo ordine\u00bb e scrivi coi tasti."));
+    if (!tutti.length) return h("main", { cl: "elenco vuoto", k: "elenco" }, h("p", { cl: "grande-t" }, "Nessuno da ritirare"), h("p", {}, S.orecchio.ok ? "Al telefono l'ordine si apre con \u00abDodi, buonasera\u00bb. Al banco tocca \u00abAscolta\u00bb o \u00abNuovo ordine\u00bb." : "Il microfono \u00e8 fermo: tocca \u00abNuovo ordine\u00bb e scrivi coi tasti."));
     if (S.imp.elenco === "fila") return h("main", { cl: "elenco", k: "elenco" }, h("div", { cl: "carte" }, tardi.map(function (o) { return carta(o, true); }), ordine.map(function (t) { return ore[t].map(function (o) { return carta(o, false); }); })));
     return h("main", { cl: "elenco", k: "elenco" },
       tardi.length ? h("section", { cl: "scaffale tardi", k: "tardi" }, h("h2", {}, "In ritardo"), h("div", { cl: "carte" }, tardi.map(function (o) { return carta(o, true); }))) : null,
@@ -1380,7 +1402,8 @@
       campo("nome", (l.cliente.nome ? nomeIncerto(l) ? "giallo" : "" : "manca") + posto("nome"), nomeIncerto(l) ? "Il nome \u00e8 giusto?" : sc && l.cliente.telefono ? telefono(l.cliente.telefono) : l.modo === "sala" ? "Nome o tavolo" : "Nome", l.cliente.nome || "\u2013", sn ? "Ho sentito " + sn : persi ? plurale(persi, "ritiro mancato", "ritiri mancati") : ""),
       terzo,
       campo("ora", (l.ora || l.subito ? "" : "manca") + (g ? " giallo" : "") + posto("ora"), g ? g.testo + (g.proponi ? " \u00b7 proponi " + g.proponi : "") : "Ritiro", l.ora || (l.subito ? "Appena pronto" : "\u2013"), so ? "Ho sentito " + so : libera ? "prima libera " + libera : ""),
-      h("div", { cl: "modi", k: "modi" }, [["asporto", "Asporto"], ["sala", "Sala"], ["consegna", "Consegna"]].map(function (m) { return B("modo", "scelta" + (l.modo === m[0] ? " qui" : ""), { "data-id": m[0], k: m[0], "aria-pressed": String(l.modo === m[0]) }, m[1]); })));
+      // «tira via il tasto sala dallo schermo. Facciamo solo asporto, consegna»: la sala resta sul suo palmare con DISH (Dorjan, 31/12/2026)
+      h("div", { cl: "modi", k: "modi" }, (S.imp.sala === "si" || l.modo === "sala" ? [["asporto", "Asporto"], ["sala", "Sala"], ["consegna", "Consegna"]] : [["asporto", "Asporto"], ["consegna", "Consegna"]]).map(function (m) { return B("modo", "scelta" + (l.modo === m[0] ? " qui" : ""), { "data-id": m[0], k: m[0], "aria-pressed": String(l.modo === m[0]) }, m[1]); })));
   }
   function breve(righe) {                            // «2 Margherita, 1 Diavola + funghi»
     return P.pezziDa(righe).pezzi.map(letta).map(function (r) { return r.qta + " " + nome(r) + (r.gusti ? " " + r.gusti.map(function (g) { return g.n.toLowerCase(); }).join("/") : "") + r.mod.map(function (t) { return " " + U.belloMod(t); }).join(""); }).join(", ");
@@ -1390,7 +1413,7 @@
     if (s.tolta) { var x = U.vista(l, s); return B("rimetti", "riga tolta", { k: s.id, "data-id": s.id }, h("span", { cl: "qta" }, String(x.qta)), h("span", { cl: "cosa" }, h("b", {}, nome(x))), h("span", { cl: "euro" }, "tolta")); }
     var r = c.pezzi.filter(function (y) { return y.id === s.id; })[0], p = prezzoDi(c, r), gg = (g[s.id] || []).filter(function (d) { return d.tipo !== "prezzo"; }), qui = S.panno.tipo === "riga" && S.panno.id === s.id, nuova = s.visto === undefined;
     if (nuova) s.visto = Date.now();
-    return B("riga", "riga" + (qui ? " qui" : "") + (gg.length ? " giallo" : "") + (Date.now() - s.visto < 900 && s.v ? " nuova" : ""), { k: s.id, "data-id": s.id, "aria-pressed": String(qui) },
+    return B("riga", "riga g-" + P.gruppoDi(letta(r).n, r.cat) + (qui ? " qui" : "") + (gg.length ? " giallo" : "") + (Date.now() - s.visto < 900 && s.v ? " nuova" : ""), { k: s.id, "data-id": s.id, "aria-pressed": String(qui) },
       h("span", { cl: "qta" }, String(r.qta)),
       h("span", { cl: "cosa" }, h("b", {}, nome(r)), mods(r), gg.length ? h("span", { cl: "domanda" }, gg[0].testo + (gg.length > 1 ? "  (+" + (gg.length - 1) + ")" : "")) : null),
       h("span", { cl: "euro" + (p.euro === null && !p.dentro ? " senza" : "") }, p.dentro ? "" : euro(p.euro), p.sotto ? h("small", {}, p.sotto) : null));
@@ -1419,12 +1442,15 @@
   function chiudiPanno(testo) { return B("fatto", "tasto chiaro", { k: "fatto" }, testo || "Fatto"); }
   function gruppi() {
     return h("div", { cl: "gruppi", k: "gruppi" }, B("cerca", "tasto" + (S.panno.tipo === "cerca" ? " qui" : ""), { k: "cerca", "aria-label": "Cerca" }, ico("cerca")),
-      P.tasti.map(function (g) { return B("gruppo", "tasto" + (S.panno.tipo === "tasti" && S.panno.gruppo === g.id ? " qui" : ""), { k: g.id, "data-id": g.id }, g.nome); }), S.panno.cambia ? null : B("fatto", "tasto soloStretto", { k: "fine" }, "Fatto"));
+      P.tasti.map(function (g) { return B("gruppo", "tasto g-" + g.id + (S.panno.tipo === "tasti" && S.panno.gruppo === g.id ? " qui" : ""), { k: g.id, "data-id": g.id }, g.nome); }), S.panno.cambia ? null : B("fatto", "tasto soloStretto", { k: "fine" }, "Fatto"));
   }
   var VENDUTI = {}; "MARGHERITA SALSICCIA DIAVOLA COTTO WURSTEL BUFALA PATATINE TONNO CRUDO PANCETTA FUNGHI MARINARA PORCINI CIPOLLA ROSSA STRIA SPECK GORGONZOLA".split(" ").concat(["NAPOLI", "4 STAGIONI", "VERDURE GRIGLIATE", "4 FORMAGGI", "VECCHIA MODENA", "CAPRICCIOSA", "ZOLA E SALAMINO", "REGINA MARGHERITA", "GAGLIARDA", "AMATRICE", "MAGISTRALE", "BOSCAIOLA", "BIZZARRA", "5 STAGIONI", "PORCELLONE"]).forEach(function (n, i) { VENDUTI[n] = i + 1; });
+  function soldi(x) { return x === null || x === undefined ? "?" : Math.round(x * 100) % 100 ? euro(x) : String(Math.round(x)); }      // 16, 19, 21,50
   function voceTasto(l, v) {
     var fin = S.finiti.indexOf(v.n) >= 0 || (P.ricetta(v.n, v.cat) || []).some(function (x) { return S.finiti.indexOf(x) >= 0; });
-    return B("prodotto", "tasto voce" + (fin ? " finito" : ""), { k: v.cat + v.n, "data-n": v.n, "data-cat": v.cat }, h("b", {}, acapo(v.cat === "pizza" || v.cat === "piadina" && v.n !== "PIADINA" ? bello(v.n) : nome(v))), h("small", {}, fin ? "finito" : euro(P.prezzoTasto(v.n, v.cat, l.modo)) + (v.cat === "mezzometro" ? " +" : "")));
+    var f = v.fascia ? P.fasce.filter(function (x) { return x.id === v.fascia; })[0] : null;
+    return B("prodotto", "tasto voce g-" + P.gruppoDi(v.n, v.cat) + (fin ? " finito" : ""), { k: v.cat + v.n + (v.fascia || ""), "data-n": v.n, "data-cat": v.cat, "data-fascia": v.fascia || null },
+      h("b", {}, f ? "\u00bd metro da " + soldi(P.prezzoFascia(f.id, l.modo)) : acapo(v.cat === "pizza" || v.cat === "piadina" && v.n !== "PIADINA" ? bello(v.n) : nome(v))), f ? h("small", {}, f.nome) : fin ? h("small", {}, "finito") : null);
   }
   function griglia(l, voci) {
     if (S.imp.tasti === "venduti") voci = voci.map(function (v, i) { return { v: v, i: i }; }).sort(function (a, b) { return (VENDUTI[a.v.n] || 99) - (VENDUTI[b.v.n] || 99) || a.i - b.i; }).map(function (x) { return x.v; });
@@ -1477,41 +1503,58 @@
   }
   function cambiando(l, p) { var s = U.trova(l, p.cambia); return h("div", { cl: "titolo", k: "cambio" }, h("h3", {}, "Al posto di " + (s ? nome(U.vista(l, s)) : "") + ":"), B("riga", "tasto chiaro", { k: "annulla", "data-id": p.cambia }, "Lascia")); }
 
-  // la correzione di una riga
+  // La correzione di una riga (rifatta il 31/12/2026: «c'è troppa confusione nei tasti… se lo schiaccia gli apre tutta una serie di menu, di modifiche o
+  // di aggiunte»). In alto il prodotto coi tasti grossi. Sotto ogni cosa ha il suo posto e il suo colore: blu la cottura, rosso quello che si toglie
+  // (a sinistra), verde quello che si aggiunge (a destra). Niente prezzi sui tasti: il prezzo si vede sulla riga.
   function correggi(l, c, s, guai) {
     var r = c.pezzi.filter(function (x) { return x.id === s.id; })[0], p = S.panno, cat = r.cat, gi = cat === "mezzometro" ? Math.min(p.gusto || 0, (r.gusti || []).length) : -1, gu = gi >= 0 ? (r.gusti || [])[gi] : null;
     var ric = P.ricetta(gu ? gu.n : r.n, gu ? "pizza" : cat) || [], mm = gu ? gu.mod : r.mod, per = {}, corpo = [];
     mm.forEach(function (t) { per[U.chiaveMod(t)] = t; });
     function ing(n, dentro) {
-      var t = per[n], via = t && t.charAt(0) === "\u2212", si = t && !via, a = P.aggiunta(n, cat);
-      return B("ingr", "tasto ing" + (via ? " via" : si ? " qui" : ""), { k: (dentro ? "d" : "a") + n, "data-id": n, "aria-pressed": String(!!t) }, h("b", {}, acapo((via ? "\u2212 " : "") + (si ? t.toLowerCase() : n.toLowerCase()))), !dentro && !si && a !== null && a > 0 && cat !== "mezzometro" ? h("small", {}, "+" + euro(a)) : null);
+      var t = per[n], via = t && t.charAt(0) === "\u2212", si = t && !via;
+      return B("ingr", "tasto ing" + (via ? " via" : si ? " qui" : ""), { k: (dentro ? "d" : "a") + n, "data-id": n, "aria-pressed": String(!!t) }, h("b", {}, acapo((via ? "\u2212 " : "") + (si ? t.toLowerCase() : n.toLowerCase()))));
     }
     var sopra = [testaRiga(l, r)];
-    if (guai.length) sopra.push(h("div", { cl: "chiedi", k: "chiedi" }, h("p", {}, guai[0].testo), guai[0].risposte.length ? h("div", { cl: "risposte" }, guai[0].risposte.map(function (x) { return B("risposta", "tasto", { k: x[0], "data-id": x[0] }, x[1]); })) : null));
+    var dom = guai.filter(function (x) { return x.tipo !== "fascia"; }), dubF = guai.filter(function (x) { return x.tipo === "fascia"; })[0];
+    if (dom.length) sopra.push(h("div", { cl: "chiedi", k: "chiedi" }, h("p", {}, dom[0].testo), dom[0].risposte.length ? h("div", { cl: "risposte" }, dom[0].risposte.map(function (x) { return B("risposta", "tasto", { k: x[0], "data-id": x[0] }, x[1]); })) : null));
     function finale(k) { return sopra.concat([h("div", { cl: "scorre", k: "sc" + s.id + (k || "") }, corpo)]); }
     function vicini(titolo) {
       var voci = P.tasti.reduce(function (a, x) { return a.concat(x.voci); }, []).filter(function (v) { return v.cat === cat && v.n !== r.n; });
-      corpo.push(titolo ? h("h4", { k: "h3" }, titolo) : null, h("div", { cl: "griglia", k: "vic" }, voci.map(function (v) { return B("vicino", "tasto voce", { k: v.n, "data-n": v.n, "data-cat": v.cat }, h("b", {}, acapo(cat === "bevanda" || cat === "burger" || cat === "fritto" ? nome(v) : bello(v.n)))); })));
+      corpo.push(titolo ? h("div", { cl: "eti cambio", k: "h3" }, titolo) : null, h("div", { cl: "griglia", k: "vic" }, voci.map(function (v) { return B("vicino", "tasto voce g-" + P.gruppoDi(v.n, v.cat), { k: v.n, "data-n": v.n, "data-cat": v.cat }, h("b", {}, acapo(cat === "bevanda" || cat === "burger" || cat === "fritto" ? nome(v) : bello(v.n)))); })));
     }
     if (U.GENERICI[r.n] && r.n !== "PIADINA") { vicini(""); return finale("g"); }                  // «una birra»: quale?
     if (cat === "mezzometro") {
-      sopra.push(h("div", { cl: "tre gusti", k: "gusti" }, [0, 1, 2].map(function (i) { var x = (r.gusti || [])[i]; return i > (r.gusti || []).length ? null : B("gusto", "scelta" + (i === gi ? " qui" : ""), { k: String(i), "data-id": String(i) }, (i + 1) + "\u00b0 " + (x ? bello(x.n) : "+")); })));
-      if (!gu || p.pizze) { corpo.push(h("div", { cl: "griglia", k: "pz" + gi }, (gu ? [B("gustoVia", "tasto voce", { k: "via" }, h("b", {}, "Togli gusto"))] : []).concat(P.tasti[0].voci.concat(P.tasti[1].voci).map(function (v) { return B("gustoPizza", "tasto voce" + (gu && gu.n === v.n ? " qui" : ""), { k: v.n, "data-id": v.n }, h("b", {}, acapo(bello(v.n)))); })))); return finale("p" + gi); }
-      corpo.push(h("div", { cl: "griglia", k: "camb" }, B("gustoCambia", "tasto voce", { k: "gc" }, h("b", {}, "Cambia gusto"))));
+      var fsc = P.fasciaDi(r);
+      sopra.push(h("div", { cl: "rigaMezzo", k: "gusti" }, h("div", { cl: "tre gusti", k: "g" }, [0, 1, 2].map(function (i) { var x = (r.gusti || [])[i]; return i > (r.gusti || []).length ? null : B("gusto", "scelta" + (i === gi ? " qui" : ""), { k: String(i), "data-id": String(i) }, (i + 1) + "\u00b0 " + (x ? bello(x.n) : "+")); }),
+        gu && !p.pizze ? B("gustoCambia", "scelta cambiaGusto", { k: "gc" }, "Cambia gusto") : null),
+        // le quattro versioni di DISH. Accesa quella che vale adesso (scelta col tasto, o contata dagli ingredienti). Stanno qui e non nella testata: là, con «Solo uno» e «Sposta», non ci stavano
+        h("div", { cl: "fasce", k: "fasce" }, P.fasce.map(function (x) { return B("fascia", "scelta" + (fsc.id === x.id ? " qui" : dubF && dubF.giusta === x.id ? " dubbio" : ""), { k: x.id, "data-id": x.id, "aria-pressed": String(fsc.id === x.id), "aria-label": "Mezzo metro da " + soldi(P.prezzoFascia(x.id, l.modo)) + ", " + x.nome }, soldi(P.prezzoFascia(x.id, l.modo))); }))));
+      if (!gu || p.pizze) { corpo.push(h("div", { cl: "griglia", k: "pz" + gi }, (gu ? [B("gustoVia", "tasto voce elimina", { k: "via" }, h("b", {}, "Togli gusto"))] : []).concat(P.pizze().map(function (v) { return B("gustoPizza", "tasto voce g-" + P.gruppoDi(v.n, "pizza") + (gu && gu.n === v.n ? " qui" : ""), { k: v.n, "data-id": v.n }, h("b", {}, acapo(bello(v.n)))); })))); return finale("p" + gi); }
     }
-    var cot = P.cotture[cat]; if (cot) corpo.push(h("div", { cl: "griglia fitta", k: "cot" }, cot.map(function (t) { var x = (P._listini[P.inUso].impasto || {})[t]; return B("cottura", "tasto ing" + (r.note.indexOf(t) >= 0 ? " qui" : ""), { k: t, "data-id": t, "aria-pressed": String(r.note.indexOf(t) >= 0) }, h("b", {}, t.toLowerCase()), x && cat !== "burger" ? h("small", {}, piuEuro(x)) : null); })));
-    if (ric.length) corpo.push(h("h4", { k: "h1" }, "Dentro: tocca per togliere"), h("div", { cl: "griglia fitta", k: "den" }, ric.map(function (n) { return ing(n, true); })));
+    var cot = P.cotture[cat];
+    if (cot) corpo.push(h("div", { cl: "striscia come", k: "cot" }, h("span", { cl: "eti" }, "Cottura"),
+      h("div", { cl: "griglia fitta" }, cot.map(function (t) { return B("cottura", "tasto ing" + (r.note.indexOf(t) >= 0 ? " qui" : ""), { k: t, "data-id": t, "aria-pressed": String(r.note.indexOf(t) >= 0) }, h("b", {}, t.toLowerCase())); }))));
     var agg = P.aggiungibili[cat];
     if (agg) {
-      var altri = Object.keys(per).filter(function (n) { return ric.indexOf(n) < 0 && agg.indexOf(n) < 0; });
-      corpo.push(h("div", { cl: "comeAgg", k: "h2" }, h("h4", {}, "Aggiungi"), [["", "normale"], ["doppia", "doppia"], ["poca", "poca"], ["parte", "a parte"]].map(function (x) { return B("come", "scelta" + ((p.come || "") === x[0] ? " qui" : ""), { k: "c" + x[0], "data-id": x[0] }, x[1]); })),
-        h("div", { cl: "griglia fitta", k: "agg" }, altri.concat(agg.filter(function (n) { return ric.indexOf(n) < 0; })).map(function (n) { return ing(n, false); })));
-    } else vicini("Cambia in");                      // bibite, fritti: i vicini di tasto, per cambiare con un tocco solo
+      var altri = Object.keys(per).filter(function (n) { return ric.indexOf(n) < 0 && agg.indexOf(n) < 0; }), lista = altri.concat(agg.filter(function (n) { return ric.indexOf(n) < 0; }));
+      corpo.push(h("div", { cl: "dueCol" + (ric.length ? "" : " sola"), k: "ta" + (gi >= 0 ? gi : "") },
+        ric.length ? h("div", { cl: "col togli", k: "togli" }, h("div", { cl: "eti" }, "\u2212 Togli"), h("div", { cl: "griglia" }, ric.map(function (n) { return ing(n, true); }))) : null,
+        h("div", { cl: "col aggiungi", k: "agg" }, h("div", { cl: "eti" }, h("span", {}, "+ Aggiungi"),
+          [["doppia", "doppia"], ["poca", "poca"], ["parte", "a parte"]].map(function (x) { return B("come", "scelta piccola2" + ((p.come || "") === x[0] ? " qui" : ""), { k: "c" + x[0], "data-id": x[0], "aria-pressed": String((p.come || "") === x[0]) }, x[1]); })),
+          h("div", { cl: "griglia" }, lista.map(function (n) { return ing(n, false); })))));
+    } else {
+      if (ric.length) corpo.push(h("div", { cl: "striscia togli", k: "den" }, h("span", { cl: "eti" }, "\u2212 Togli"), h("div", { cl: "griglia fitta" }, ric.map(function (n) { return ing(n, true); }))));
+      vicini("Cambia in");                           // bibite, fritti: i vicini di tasto, per cambiare con un tocco solo
+    }
     return finale(gi >= 0 ? "g" + gi : "");
   }
   function testaRiga(l, r) {
-    return h("div", { cl: "titolo dellaRiga", k: "titolo" }, B("quanti", "tasto stretto", { k: "-", "data-id": "-1", "aria-label": "Uno in meno" }, "\u2212"), h("b", { cl: "n" }, String(r.qta)), B("quanti", "tasto stretto", { k: "+", "data-id": "1", "aria-label": "Uno in pi\u00f9" }, "+"),
-      h("h3", {}, acapo(nome(r))), r.qta > 1 ? B("dividi", "tasto", { k: "dividi" }, /^(burger|panino|calzone|mezzometro)$/.test(r.cat) ? "Solo uno" : "Solo una") : null, B("togli", "tasto", { k: "togli" }, "Togli"), B("cambia", "tasto", { k: "cambia" }, "Cambia"), l.modifica ? null : B("sposta", "tasto", { k: "sposta" }, "Sposta"), chiudiPanno());
+    var f = r.cat === "mezzometro", altri = S.aperti.some(function (x) { return x !== l && !x.modifica; });
+    return h("div", { cl: "titolo dellaRiga g-" + P.gruppoDi(letta(r).n, r.cat), k: "titolo" }, B("quanti", "tasto stretto", { k: "-", "data-id": "-1", "aria-label": "Uno in meno" }, "\u2212"), h("b", { cl: "n" }, String(r.qta)), B("quanti", "tasto stretto", { k: "+", "data-id": "1", "aria-label": "Uno in pi\u00f9" }, "+"),
+      h("h3", {}, acapo(nome(r))),
+      r.qta > 1 ? B("dividi", "tasto", { k: "dividi" }, /^(burger|panino|calzone|mezzometro)$/.test(r.cat) ? "Solo uno" : "Solo una") : null,
+      f ? null : B("cambia", "tasto", { k: "cambia" }, "Cambia"), l.modifica || !altri ? null : B("sposta", "tasto", { k: "sposta" }, "Sposta"),
+      B("togli", "tasto elimina", { k: "togli", "aria-label": "Elimina questa voce" }, ico("cestino"), h("span", {}, "Elimina")), chiudiPanno());
   }
 
   // ----- si paga -----
@@ -1557,7 +1600,7 @@
   function vProva() {
     var gu = root.DodiPonte.finto || {}, fg = F.guasti;
     function due_(nome_, valore, voci) { return h("div", { cl: "gusto2", k: nome_ }, h("span", {}, nome_), h("div", { cl: "tre" }, voci.map(function (v) { return B("imposta", "scelta" + (valore === v[1] ? " qui" : ""), { k: String(v[1]), "data-id": v[0], "data-v": String(v[1]) }, v[2]); }))); }
-    return h("main", { cl: "provare", k: "prova" }, h("section", {}, h("h2", {}, "Telefonate finte"), h("div", { cl: "telefonate" }, F.telefonate.map(function (t) { return B("recita", "carta", { k: t.id, "data-id": t.id }, h("span", { cl: "chi" }, h("b", {}, t.titolo), h("span", { cl: "sotto" }, t.guarda))); })),
+    return h("main", { cl: "provare", k: "prova" }, h("section", {}, h("h2", {}, "Telefonate finte"), h("div", { cl: "telefonate" }, F.telefonate.filter(function (t) { return t.id !== "sala" || S.imp.sala === "si"; }).map(function (t) { return B("recita", "carta", { k: t.id, "data-id": t.id }, h("span", { cl: "chi" }, h("b", {}, t.titolo), h("span", { cl: "sotto" }, t.guarda))); })),
         W() ? [h("h2", { k: "hw" }, "Messaggi finti su WhatsApp"), h("div", { cl: "telefonate", k: "mw" }, F.messaggi.map(function (t) { return B("scrive", "carta", { k: t.id, "data-id": t.id }, h("span", { cl: "chi" }, h("b", {}, t.titolo), h("span", { cl: "sotto" }, t.guarda))); }))] : null),
       h("section", { cl: "altro" }, h("h2", {}, "Quando va male"),
         due_("Stampanti", gu.guasto || "", [["guasto", "", "vanno"], ["guasto", "carta", "senza carta"], ["guasto", "spenta", "spente"], ["guasto", "incerto", "non rispondono"]]),
@@ -1571,7 +1614,8 @@
   }
 
   // ----- in basso: una riga di avvisi e il tasto grande, sempre lì -----
-  function avviso(a, sotto) {
+  function avviso(a, sotto, prop) {
+    if (!a && prop && prop.length) return h("div", { cl: "avviso proposte", k: "avviso" }, h("div", { cl: "chips" }, prop.map(function (x) { return B("proponi", "tasto chip g-" + x.g, { k: x.id, "data-id": x.id }, x.testo); })), sotto ? h("span", { cl: "sentito" }, sotto) : null);
     if (!a) return h("div", { cl: "avviso", k: "avviso" }, sotto ? h("span", { cl: "sentito" }, sotto) : null);
     return B(a.fai || "nulla", "avviso " + a.tipo + (a.testo.length > 75 ? " lungo" : ""), { k: "avviso", "data-id": a.id || "" }, h("b", {}, a.testo), sotto ? h("span", { cl: "sentito" }, sotto) : null);
   }
@@ -1603,11 +1647,12 @@
   function ascolta(l) { var v = l ? l.voce.viva : !!S.ascolto; return B("ascolta", "tasto ascolta" + (v ? " vivo" : ""), { k: "ascolta" }, ico("voce"), h("span", {}, v ? "Basta" : "Ascolta")); }
   function fondo(l, c, g) {
     if (S.vista === "ordine" && l) {
-      var a = S.avviso && S.avviso.tipo !== "bene" ? S.avviso : avvisoFisso(), sotto = l.voce.viva && l.voce.testo ? "\u2026" + l.voce.testo.replace(/ ?\| ?/g, ", ").split(" ").slice(-9).join(" ") : "";
-      if (!a || a.tipo !== "errore" && a.fai !== "novita" && !(a.tipo === "chiedi" && l.voce.viva && !S.orecchio.ok && Date.now() - (S.orecchio.da || 0) < 20000)) a = (forse(l) ? { tipo: "chiedi", testo: "Era un ordine? Se no, \u00abCancella\u00bb." } : null) || rigaSotto(l, c) || (a && a.tipo !== "bene" ? a : null);
+      var prop = proposte(l, c), a = S.avviso && S.avviso.tipo !== "bene" ? S.avviso : avvisoFisso(), sotto = l.voce.viva && l.voce.testo ? "\u2026" + l.voce.testo.replace(/ ?\| ?/g, ", ").split(" ").slice(-9).join(" ") : "";
+      if (!a || a.tipo !== "errore" && a.fai !== "novita" && !(a.tipo === "chiedi" && l.voce.viva && !S.orecchio.ok && Date.now() - (S.orecchio.da || 0) < 20000)) a = (forse(l) ? { tipo: "chiedi", testo: "Era un ordine? Se no, \u00abElimina ordine\u00bb." } : null) || rigaSotto(l, c) || (prop.length ? null : a && a.tipo !== "bene" ? a : null);
       var m = mancano(l, c, g), vuoto = eVuoto(l);
-      return h("footer", { cl: "fondo", k: "fondo" }, ascolta(l), B("campo", "tasto", { k: "nota", "data-id": "nota" }, "Nota"), B("butta", "tasto" + (S.sicuro === "butta" ? " sicuro" : ""), { k: "butta" }, S.sicuro === "butta" ? "Tocca ancora" : l.modifica ? "Lascia com'era" : "Cancella"),
-        avviso(a, sotto), B("conferma", "grande" + (vuoto ? " spento" : ""), { k: "grande", "aria-disabled": String(vuoto) }, h("span", {}, h("b", {}, l.rilegge ? "Rileggo\u2026" : l.modifica ? "Stampa la modifica" : l.canale === "scritto" && S.imp.risposta !== "no" ? "Conferma e rispondi" : "Conferma e stampa"), m && !vuoto ? h("small", {}, m) : null), h("b", { cl: "tot" }, vuoto ? "" : c.manca.length ? euro(c.totale) + " +?" : euro(c.totale))));
+      // «rendi possibile anche eliminare tutto l'ordine con un tasto» (Dorjan, 31/12/2026): c'era già («Cancella»), ma non si capiva. Ora dice cosa fa
+      return h("footer", { cl: "fondo", k: "fondo" }, ascolta(l), B("campo", "tasto", { k: "nota", "data-id": "nota" }, "Nota"), B("butta", "tasto elimina" + (S.sicuro === "butta" ? " sicuro" : ""), { k: "butta", "aria-label": "Elimina tutto l'ordine" }, S.sicuro === "butta" ? h("span", {}, "Tocca ancora") : l.modifica ? h("span", {}, "Lascia com'era") : [ico("cestino"), h("span", {}, "Elimina ordine")]),
+        avviso(a, sotto, a ? null : prop), B("conferma", "grande" + (vuoto ? " spento" : ""), { k: "grande", "aria-disabled": String(vuoto) }, h("span", {}, h("b", {}, l.rilegge ? "Rileggo\u2026" : l.modifica ? "Stampa la modifica" : l.canale === "scritto" && S.imp.risposta !== "no" ? "Conferma e rispondi" : "Conferma e stampa"), m && !vuoto ? h("small", {}, m) : null), h("b", { cl: "tot" }, vuoto ? "" : c.manca.length ? euro(c.totale) + " +?" : euro(c.totale))));
     }
     if (S.vista === "ritiro") {
       var o = S.ordini[S.ritiro], inc = o.scontrino && o.scontrino.incerto, err = o.erroreScontrino ? { tipo: "errore", testo: o.erroreScontrino, fai: /DISH|spenti|collegat|scelta/i.test(o.erroreScontrino) ? "daDish" : null } : S.avviso && S.avviso.tipo !== "bene" ? S.avviso : S.subito ? { tipo: "bene", testo: o.stampando ? "La comanda sta uscendo\u2026" : "Comanda uscita. Paga adesso?" } : null, aspetta = Date.now() < soldiDa;
@@ -1633,7 +1678,7 @@
     doc.body.className = "v-" + S.vista + " lato-" + S.lato + (cartaFinta ? " conCarta" + (cartaFinta.children.length ? "" : " senzaCarta") : "");
     figli(radice, [cima(), corpo, fondo(l, c, g)]);
     if (S.vista === "ordine") {                      // la riga nuova si deve vedere, ma se lei sta correggendo non si muove niente
-      var f = radice.querySelector(".righe"), n = f.children.length; if (n > ultimeRighe && S.panno.tipo !== "riga" && l.voce.viva) f.parentNode.scrollTop = f.parentNode.scrollHeight; ultimeRighe = n;
+      var f = radice.querySelector(".righe"), n = f.children.length; if (n > ultimeRighe && S.panno.tipo !== "riga" && (l.voce.viva || ultimeRighe > 0)) f.parentNode.scrollTop = f.parentNode.scrollHeight; ultimeRighe = n;
       var q = S.panno.tipo === "riga" ? S.panno.id : null, e = q && q !== ultimaScelta ? f.querySelector(".riga.qui") : null; ultimaScelta = q;
       if (e) { var pa = f.parentNode, su = e.offsetTop - pa.offsetTop, giu = su + e.offsetHeight; if (su < pa.scrollTop) pa.scrollTop = su; else if (giu > pa.scrollTop + pa.clientHeight) pa.scrollTop = giu - pa.clientHeight; }
     } else { ultimeRighe = 0; ultimaScelta = null; }
@@ -1652,7 +1697,8 @@
     },
     elenco: function () { var l = attivo(); if (S.vista === "ordine" && l) { if ((eVuoto(l) && !l.voce.viva) || forse(l)) butta(l, forse(l)); else { l.ripreso = 0; if (l.modifica && firmaTutto(l) === l.firmata) butta(l); } } S.subito = false; S.ritiro = null; S.attivo = null; vai("elenco"); },
     aperto: function (d) { var l = S.aperti.filter(function (x) { return x.id === d.id; })[0]; if (!l) return; if (S.attivo === l.id && S.vista === "ordine") return; l.ripreso = l.voce.viva ? 0 : Date.now(); mostra(l); },
-    nuovo: function () { mostra(apri({ canale: "banco" })); },
+    // «Nuovo ordine» si scrive coi tasti e non ascolta (per dettarlo c'è «Ascolta»). Quello che c'era resta in alto, in sospeso; se era vuoto sparisce
+    nuovo: function () { var l = S.vista === "ordine" ? attivo() : null; if (l && eVuoto(l) && !l.voce.viva && !toccato(l)) return tuttiTasti(); mostra(apri({ canale: "banco" })); },
     finiti: function () { if (S.vista === "finiti") return tornaA(); S.primaDi = S.vista === "ordine" ? "ordine" : "elenco"; vai("finiti"); }, sera: function () { vai("sera"); }, prova: function () { vai("prova"); },
     ascolta: function () {
       var l = S.vista === "ordine" ? attivo() : null, r; if (l ? l.voce.viva : S.ascolto) return zitto(l);
@@ -1675,8 +1721,8 @@
     togli: function () { U.mano.togli(attivo(), S.panno.id); tuttiTasti(); }, cambia: function () { var l = attivo(), r = U.vista(l, U.trova(l, S.panno.id)), gr = P.tasti.filter(function (g) { return g.voci.some(function (v) { return v.n === r.n && v.cat === r.cat; }); })[0]; panno("tasti", { gruppo: gr ? gr.id : "classiche", cambia: S.panno.id }); },
     gruppo: function (d) { panno("tasti", { gruppo: d.id, cambia: S.panno.cambia }); }, cerca: function () { panno("cerca", { testo: "", cambia: S.panno.cambia }); },
     prodotto: function (d) {
-      var l = attivo(), v = { n: d.n, cat: d.cat, reparto: P.reparto[d.cat] }, p = S.panno;
-      if (p.cambia) { var id = p.cambia; U.mano.prodotto(l, id, v); if (v.cat === "mezzometro") panno("riga", { id: id }); else tuttiTasti(); return; }
+      var l = attivo(), v = { n: d.n, cat: d.cat, reparto: P.reparto[d.cat] }, p = S.panno; if (d.fascia) v.prezzi = { fascia: d.fascia };      // il mezzo metro nasce con la versione del suo tasto
+      if (p.cambia) { var id = p.cambia; U.mano.prodotto(l, id, v); if (d.fascia) U.mano.prezzo(l, id, "fascia", d.fascia); if (v.cat === "mezzometro") panno("riga", { id: id }); else tuttiTasti(); return; }
       var s = U.mano.aggiungi(l, v); if (v.cat === "mezzometro") panno("riga", { id: s.id }); else if (p.tipo === "cerca") p.testo = "";
     },
     vicino: function (d) { U.mano.prodotto(attivo(), S.panno.id, { n: d.n, cat: d.cat, reparto: P.reparto[d.cat] }); tuttiTasti(); },
@@ -1687,17 +1733,30 @@
       if (nuovo.charAt(0) === "+") r.dubbio.split("; ").forEach(function (x) { var m = /^([A-Z ]+): quale\?$/.exec(x); if (m && m[1] !== d.id) U.mano.mod(l, s.id, "", m[1]); });
       p.come = "";
     },
-    come: function (d) { S.panno.come = d.id; }, cottura: function (d) { var l = attivo(), s = U.trova(l, S.panno.id); U.mano.nota(l, s.id, d.id, U.vista(l, s).note.indexOf(d.id) < 0); },
+    come: function (d) { S.panno.come = S.panno.come === d.id ? "" : d.id; }, cottura: function (d) { var l = attivo(), s = U.trova(l, S.panno.id); U.mano.nota(l, s.id, d.id, U.vista(l, s).note.indexOf(d.id) < 0); },
     gusto: function (d) { S.panno.gusto = +d.id; S.panno.pizze = false; }, gustoCambia: function () { S.panno.pizze = true; }, gustoVia: function () { U.mano.gusto(attivo(), S.panno.id, S.panno.gusto || 0, ""); S.panno.pizze = false; S.panno.gusto = 0; },
     gustoPizza: function (d) { var l = attivo(), p = S.panno, i = p.gusto || 0, r; U.mano.gusto(l, p.id, i, d.id); r = U.vista(l, U.trova(l, p.id)); if (!p.pizze && r.gusti.length < 3) p.gusto = r.gusti.length; p.pizze = false; },
     risposta: function (d) {
       var l = attivo(), c = conto(l), g = guaiDi(l, c)[S.panno.id] || [], x = g[0], id = S.panno.id; if (!x) return;
       if (x.tipo === "prezzo") { if (d.id === "altro") return panno("prezzo", { riga: id, ing: x.ing, n: U.vista(l, U.trova(l, id)).n, testo: "" }); U.mano.prezzo(l, id, x.ing, +d.id); }
-      else if (x.tipo === "menu") { if (d.id !== "no") return panno("tasti", { gruppo: d.id }); l.menuNo = l.chiesti.join(); } else U.mano.risposta(l, id, x, d.id);
+      else if (x.tipo === "menu") { if (d.id !== "no") return panno("tasti", { gruppo: d.id }); l.menuNo = l.chiesti.join(); }
+      else if (x.tipo === "fascia") return;                                              // si risponde sui tasti delle versioni
+      else U.mano.risposta(l, id, x, d.id);
       var s = U.trova(l, id); if (!s || !U.siVede(s) || !(guaiDi(l, conto(l))[id] || []).length) tuttiTasti();
     },
     campo: function (d) { var l = attivo(); if (d.id === "nome") l.nomeVisto = l.cliente.nome; if (S.panno.tipo === d.id) return tuttiTasti(); panno(d.id, { testo: d.id === "nota" ? l.nota : "" }); if (d.id === "nota") l.allergiaVista = true; },
-    modo: function (d) { var l = attivo(); l.modo = d.id; l.toc.modo = true; if (d.id === "sala" && !l.ora) l.subito = true; if (d.id === "consegna" && l.consegna === null) panno("consegna", { testo: "" }); },
+    // da Consegna ad Asporto il riquadro del costo si chiude da solo (Dorjan, 31/12/2026: «mi rimane la schermata col costo della consegna, devo scrivere fatto»)
+    modo: function (d) { var l = attivo(); l.modo = d.id; l.toc.modo = true; if (d.id === "sala" && !l.ora) l.subito = true; if (d.id === "consegna" && l.consegna === null) panno("consegna", { testo: "" }); else if (d.id !== "consegna" && S.panno.tipo === "consegna") tuttiTasti(); },
+    // una proposta toccata: fa quello che deve (apre il gruppo, o mette le patate) e non torna più
+    proponi: function (d) { var l = attivo(), x = proposte(l, conto(l)).filter(function (y) { return y.id === d.id; })[0]; if (!x) return; l.proposte = l.proposte || {}; l.proposte[x.id] = 1; FAI[x.fai]({ id: x.dato }); },
+    // Un tocco su una delle quattro versioni. Quella che viene dal conto degli ingredienti: il prezzo torna a seguire gli ingredienti. Un'altra: vale quella,
+    // e non si chiede più niente finché gli ingredienti non cambiano versione (lei l'ha scelta guardando i gusti: è una risposta, non una svista).
+    fascia: function (d) {
+      var l = attivo(), s = U.trova(l, S.panno.id); if (!s) return;
+      var f = P.fasciaDi(U.vista(l, s)), daConto = f.conta === null || f.conta === undefined ? "" : P.fasciaPer(f.conta);
+      if (daConto === d.id) { U.mano.prezzo(l, s.id, "fascia", ""); U.mano.prezzo(l, s.id, "fasciaOk", ""); }
+      else { U.mano.prezzo(l, s.id, "fascia", d.id); U.mano.prezzo(l, s.id, "fasciaOk", daConto); }
+    },
     ora: function (d) { U.mano.ora(attivo(), d.id); tuttiTasti(); }, subito: function () { U.mano.ora(attivo(), ""); tuttiTasti(); },
     ora5: function (d) { var l = attivo(); U.mano.ora(l, oraDi(minuti(l.ora || primaLibera(0, l) || "20:00") + +d.id)); }, capienza: function (d) { S.imp.capienza = Math.max(1, S.imp.capienza + +d.id); scriviImp(); },
     solito: function () { ilSolito(attivo()); }, conosciuto: function (d) { var l = attivo(), c = (l.candidati || []).filter(function (x) { return x.id === d.id; })[0]; if (c) mettiCliente(l, c); tuttiTasti(); },
@@ -1784,7 +1843,7 @@
   function tocco(ev) {
     var e = ev.target; while (e && e !== doc && !(e.getAttribute && e.getAttribute("data-fai"))) e = e.parentNode;
     if (!e || e === doc) return;
-    var fai = e.getAttribute("data-fai"), d = { id: e.getAttribute("data-id") || "", n: e.getAttribute("data-n"), cat: e.getAttribute("data-cat"), v: e.getAttribute("data-v") };
+    var fai = e.getAttribute("data-fai"), d = { id: e.getAttribute("data-id") || "", n: e.getAttribute("data-n"), cat: e.getAttribute("data-cat"), v: e.getAttribute("data-v"), fascia: e.getAttribute("data-fascia") || "" };
     // il secondo colpo di un doppio tocco non deve cadere sulla schermata che è appena comparsa
     if (Date.now() - cambioVista < ATTESA.vista || (Date.now() - cambioTasti < ATTESA.tasti && fai !== "lettera" && fai !== "quanti")) return;      // (chi scrive in fretta non perde la prima lettera)
     if (usaVero() && root.DodiOrecchio.ripara) root.DodiOrecchio.ripara();           // Chrome fa partire il suono solo dopo un tocco

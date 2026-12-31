@@ -259,7 +259,7 @@
     return pulitore;
   }
   function creaAscolto(secondo) {
-  var VERSIONE = "orecchio-5";
+  var VERSIONE = "orecchio-6";
 
   // =====================================================================================================================
   // 1. LE FRASI — si cambiano qui. Ogni parola deve essere conosciuta dal modello: lo controlla cassa/prove/orecchio-lingua.test.js
@@ -416,6 +416,10 @@
     riapre: 20,            // chi ricomincia entro 20 secondi riapre lo stesso ordine…
     cavoFermo: 4,          // il cavo del telefono dice «telefonata finita»: se entro 4 secondi non riprende, l'ordine aperto si chiude a quel momento
     cavoVera: 3,           // …ma solo se la telefonata è durata almeno 3 secondi: uno squillo, o il telefono che si sveglia un attimo, non chiude l'ordine di chi è al banco
+    cavoApre: 4,           // …e se dopo 4 secondi di telefonata la frase della ragazza non ha aperto niente (non detta, o non capita), l'ordine lo apre il cavo (cassa, 31/12/2026)
+    // L'ordine aperto col tasto «Ascolta», alla cassa (banco: "tasto"): smette da solo quando il cliente ha finito. Prima restava in ascolto fino a 7 minuti, e scriveva
+    // le chiacchiere di chi passava («+ crostini», 31/12/2026). Se smette troppo presto si tocca di nuovo «Ascolta»: l'ordine è lo stesso
+    tasto: { silenzio: 12, silenzioPoi: 6, senzaUtili: 20, vuoto: 30, dopoSaluto: 4 },
     riapreSaluto: 10,      // …10, se si erano già salutati
     attesaDebole: 14,      // «dimmi pure»: l'ordine deve arrivare entro 14 secondi
     finestra: 15,          // senza frase (solo diario): le parole del menu si contano su 15 secondi
@@ -536,9 +540,9 @@
     }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=18");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=34");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=37");
     // l'orecchio grande c'è solo nell'app nuova; se questi due non arrivano si va avanti col piccolo
-    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=2").then(function () { return caricaPezzo("voce/prova/vicino.js?v=13"); }).catch(function () {}); });
+    if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=2").then(function () { return caricaPezzo("voce/prova/vicino.js?v=14"); }).catch(function () {}); });
     if (opz.leggero && !w.DodiLeggero) c = c.then(function () { return caricaPezzo("voce/prova/leggero.js?v=4").catch(function () {}); });
     return c.then(function () { L = w.DodiLingua; C = w.DodiCervello; if (!L || !C) throw new Error("mancano lingua.js o cervello.js"); });
   }
@@ -682,7 +686,7 @@
   // =====================================================================================================================
   // 5. L'AUDIO DIVISO IN PEZZI (da voce/prova/index.html, con una differenza: qui il nastro dura tutta la sera, quindi si butta la coda)
   // =====================================================================================================================
-  var nastro = null, cavo = { su: false, giu: null, da: 0 };
+  var nastro = null, cavo = { su: false, giu: null, da: 0, fine: null, aperta: -1 };
   function nuovoNastro() {
     return { lista: [], aperto: null, chiusure: [], arrivati: 0, ultimaVoce: -1e9, fineUltimo: 0, cand: -1, audio: [], liv: [], ultimaFine: -1, giri: 0, n: 0, forzati: 0,
       scaldo: null, daScaldare: true, tagliaOra: 0, ultimaTenuta: null, ultimoOrecchio: null, entrati: 0, timbri: [], ore: [] };
@@ -1486,7 +1490,7 @@
       if (!attesa || (t.e > attesa.e && !(t.frase.saluto && !attesa.frase.saluto && t.e - attesa.e < N.attesaDebole))) attesa = { frase: t.frase, s: t.s, e: t.e, c: t.c, liv: t.liv, punti: 0 };
     }
     // chi ricomincia subito dopo aver chiuso riapre lo stesso ordine
-    if (chiuso && finita && f.s >= chiuso.fine - 0.5 && f.s - chiuso.fine <= (chiuso.ord.motivo === "saluto" ? N.riapreSaluto : chiuso.riapre) && !(attesa && attesa.e > chiuso.fine)) {
+    if (chiuso && finita && f.s >= chiuso.fine - 0.5 && f.s - chiuso.fine <= (chiuso.ord.motivo === "saluto" ? N.riapreSaluto : chiuso.riapre) && !(attesa && attesa.e > chiuso.fine) && !(opz.banco === "tasto" && chiuso.ord.come === "tasto")) {
       if (((punti(pp) >= 1 && sicurezzaDi(pp) >= 0.9) || loCompleta(pp)) && livelloDi(pp) >= chiuso.ord.vicino - N.lontano && !eUnAltro(f, pp)) { riapri(f); return; }
     }
     if (attesa && f.e > attesa.e) {
@@ -1516,12 +1520,21 @@
   var senza = [], precedente = null;
 
   function apri(d) {
-    ord = { id: d.id || nuovoId(), fonte: d.fonte, daFrase: d.frase ? d.frase.dove : "", sicurezza: d.sicurezza, frase: d.frase ? d.frase.t : "", come: d.come, da: d.da, inizio: d.inizio, vicino: d.liv == null ? -120 : d.liv, lei: d.come === "frase" && d.liv != null ? d.liv : -120, leiVera: d.come === "frase" && d.liv != null ? d.liv : -120, c: d.c, ultimoUtile: d.da, saluto: null, poi: null,
+    // Col cavo del telefono si sa quando c'è una telefonata: quello che si sente in quel momento è il telefono, comunque sia nato l'ordine (31/12/2026: una telefonata
+    // aperta dalle «parole del menu» era finita nel diario come «banco»). Col tasto resta «tasto»: la schermata lo sa da «cavo».
+    var inChiamata = nellaTelefonata(d.da), fonte = inChiamata && d.come !== "tasto" ? "telefono" : d.fonte;
+    // Alla cassa (accendi({ banco: "tasto" })) un ordine al banco parte solo col tasto «Ascolta». L'ha deciso Dorjan il 31/12/2026: «Non deve scrivere l'ordine, il banco,
+    // finché non gli do io un via». Il telefono si apre ancora con la frase della ragazza, o dal cavo.
+    if (opz.banco === "tasto" && d.come !== "tasto" && fonte !== "telefono") { attesa = null; senza = []; return false; }
+    if (inChiamata) cavo.aperta = cavo.da;
+    ord = { id: d.id || nuovoId(), fonte: fonte, colCavo: inChiamata, daFrase: inChiamata ? "telefono" : d.frase ? d.frase.dove : "", sicurezza: d.sicurezza, frase: d.frase ? d.frase.t : "", come: d.come, da: d.da, inizio: d.inizio, vicino: d.liv == null ? -120 : d.liv, lei: d.come === "frase" && d.liv != null ? d.liv : -120, leiVera: d.come === "frase" && d.liv != null ? d.liv : -120, c: d.c, ultimoUtile: d.da, saluto: null, poi: null,
       parole: [], riaperto: 0, ritardoMax: 0, conRighe: false, apertoA: adesso() };
     ord.parole = parole.filter(function (q) { return (q.s + q.e) / 2 > d.da; });
     archivia(); attesa = null; senza = []; ultimoTesto = ""; nastro.daScaldare = true;
-    avvisa("inizio", { id: ord.id, fonte: ord.fonte, sicurezza: arr(ord.sicurezza, 2), riaperto: false, frase: ord.frase });
+    if (inChiamata && !cavo.su && cavo.giu == null && cavo.fine != null) ord.cavoFine = cavo.fine;      // capito in ritardo: la telefonata è già finita, l'ordine arriva fin lì
+    avvisa("inizio", { id: ord.id, fonte: ord.fonte, sicurezza: arr(ord.sicurezza, 2), riaperto: false, frase: ord.frase, cavo: inChiamata || (d.come === "tasto" && cavo.su) });
     guardaDentro();
+    return true;
   }
   // l'ordine chiuso non può più riprendere: nel diario diventa un episodio
   function archivia() { if (chiuso && opz.diario) diarioChiudi(chiuso.ord); chiuso = null; }
@@ -1548,7 +1561,7 @@
   var PARLA = "metri metro mezzi mezzo pizza pizze burger hamburger patatine menu piadina piadine panino panini ora ore quarto quarti mezza minuti persone bambini".split(" ");
   function siParlaDiPizze(pp) { return pp.some(function (q) { return q.c >= 0.6 && (PARLA.indexOf(q.p) >= 0 || T.nudi[q.p] || (T.numeri[q.p] >= 2)); }); }
   function utile(f) {
-    var pp = f.parole, c = sicurezzaDi(pp), aperto = ord.come === "frase" || ord.come === "tasto";
+    var pp = f.parole, c = sicurezzaDi(pp), aperto = ord.come === "frase" || ord.come === "tasto" || ord.come === "cavo";
     if (c < (aperto ? N.sicuraFrase : N.sicuraDentro)) return false;
     if (ord.vicino > -110 && livelloDi(pp) < ord.vicino - (ord.daFrase === "telefono" ? quantoLontano(pp) : N.lontano) && !vicinoComunque(pp)) return false;
     if (soloRumore(f, chiOrdina(inFrasi(ord.parole)))) return false;
@@ -1787,14 +1800,14 @@
     }
     ultimoDisegno = ora; ultimoTesto = t;
     fonteDalSuono();
-    avvisa("parole", { id: ord.id, testo: t, definitivo: !!definitivo, fonte: ord.fonte, sicurezza: arr(ord.sicurezza, 2), nomiIncerti: nomiIncerti(ord.parole), ripetuto: !!(ord.ripetute || ord.daLei) });
+    avvisa("parole", { id: ord.id, testo: t, definitivo: !!definitivo, fonte: ord.fonte, sicurezza: arr(ord.sicurezza, 2), nomiIncerti: nomiIncerti(ord.parole), ripetuto: !!(ord.ripetute || ord.daLei), cavo: !!ord.colCavo });
   }
   // I nomi scritti ma poco sicuri. Un cognome che l'orecchio non conosce diventa quello più vicino che sa («Costi» → «conti»): sotto 0,9 di sicurezza stanno
   // 6 nomi sbagliati su 10 e solo 1 giusto su 10 (307 giusti e 209 sbagliati, voci finte, 29/12). La schermata li mostra in giallo
   function nomiIncerti(pp) { var o = []; pp.forEach(function (q) { if (q.c < 0.9 && T.nomi[piana(q.w)] && o.indexOf(q.w) < 0) o.push(q.w); }); return o; }
   // il suono conferma o corregge quello che dice la frase
   function fonteDalSuono() {
-    if (ord.come === "tasto") return;
+    if (ord.come === "tasto" || ord.colCavo) return;
     var con = 0, manca = 0;
     inFrasi(ord.parole).forEach(function (f) { if (f.s < ord.da || sicurezzaDi(f.parole) < 0.7) return; var x = timbroDi(f.parole); if (x === "telefono") manca += f.e - f.s; else if (x) con += f.e - f.s; });
     if (con + manca < 1.5) return;
@@ -1820,8 +1833,19 @@
     if (nastro.lista.length && nastro.lista[0].finito && nastro.lista[0].forte) assembla();
     if (attesa && fronte() - attesa.e > N.attesaDebole) attesa = null;
     if (chiuso && fronte() - chiuso.fine > chiuso.riapre + 6) archivia();
-    if (cavo.giu != null && adesso() - cavo.giu >= N.cavoFermo) { var giu = cavo.giu, suo = ord || (chiuso && chiuso.ord); cavo.giu = null; if (suo && suo.cavoFine == null && delCavo(suo, giu)) suo.cavoFine = giu; }
+    if (cavo.giu != null && adesso() - cavo.giu >= N.cavoFermo) { var giu = cavo.giu, suo = ord || (chiuso && chiuso.ord); cavo.giu = null; cavo.fine = giu; if (suo && suo.cavoFine == null && delCavo(suo, giu)) suo.cavoFine = giu; }
+    // Arriva una telefonata mentre è aperto un ordine nato prima (al banco): da quel momento l'app passa all'orecchio il telefono e non più la sala, quindi quell'ordine
+    // si ferma lì. Solo se la telefonata è vera (N.cavoVera): uno squillo non ferma niente
+    if (ord && !ord.colCavo && ord.cavoFine == null && cavo.su && adesso() - cavo.da >= N.cavoVera) {
+      if (ord.da >= cavo.da - 3) { ord.colCavo = true; cavo.aperta = cavo.da; if (ord.come !== "tasto") ord.fonte = "telefono"; }      // (la frase della ragazza è arrivata un attimo prima del cavo: è la stessa telefonata)
+      else { ord.cavoFine = cavo.da; ord.cavoPerche = "arriva una telefonata"; }
+    }
     if (ord) { ord.ritardoMax = Math.max(ord.ritardoMax, ritardo()); controllaFine(); }
+    // La telefonata dura da N.cavoApre secondi e nessun ordine si è aperto: lo apre il cavo, dall'inizio della telefonata. Una volta sola per telefonata: se poi l'ordine
+    // viene chiuso o cancellato non si riapre da solo. (cavoApre: false lo spegne)
+    // Si aspetta che l'orecchio abbia sentito davvero quei 4 secondi (fronte): se è in ritardo, la frase può ancora arrivare.
+    var finC = cavo.su ? adesso() : cavo.giu != null ? cavo.giu : cavo.fine;
+    if (opz.cavoApre !== false && !ord && cavo.aperta !== cavo.da && finC != null && finC - cavo.da >= N.cavoApre && fronte() - cavo.da >= N.cavoApre) { cavo.aperta = cavo.da; apri({ fonte: "telefono", sicurezza: 0.9, frase: null, da: Math.max(0, cavo.da - 0.2), inizio: cavo.da, come: "cavo" }); }
     if (opz.diario) diarioTic();
     // nessun ordine, nessuno che parla, niente in coda: è il momento di rifare gli orecchi nati da più di 45 minuti
     if (!ord && !attesa && !nastro.aperto && !nastro.chiusure.length && !nastro.scaldo) orecchi.forEach(function (o) { if (!o.coda.length && nastro.arrivati - o.natoA > N.ricrea * HZ) ricrea(o); });
@@ -1834,7 +1858,7 @@
     return !!ord.tuttoS;
   }
   function pazienza() {
-    if (!ord || ord.come !== "frase" || ord.daFrase !== "telefono") return N;
+    if (!ord || (ord.come !== "frase" && ord.come !== "cavo") || ord.daFrase !== "telefono") return N;
     if (ord.provato !== ultimoTesto) {
       ord.provato = ultimoTesto; ord.manca = "tutto";
       try { var r = C.capisci(ultimoTesto || "", {}); if (r.righe.length && r.oraTesto) ord.manca = r.nome ? "" : "nome"; } catch (e) {}
@@ -1842,11 +1866,24 @@
     return ord.manca === "tutto" ? N.telefono : ord.manca === "nome" ? N.soloNome : N;
   }
   function controllaFine() {
-    if (!ord || ord.come === "tasto") { if (ord && adesso() - ord.da > N.massimo) chiudi("silenzio", "troppo lungo"); return; }
+    if (!ord) return;
     var fr = fronte(), voce = Math.max(nastro.ultimaVoce / HZ, ord.da), zitto = Math.max(0, fr - voce), utile2 = Math.max(ord.ultimoUtile, ord.da), fermo = fr - utile2;
     // Il cavo del telefono ha detto che la telefonata è finita: quello che il microfono sente dopo è la sala, non il cliente (31/12/2026: a telefonata chiusa una chiacchiera
     // ha aggiunto una pizza a un ordine giusto). Si aspetta solo che l'orecchio abbia finito di sentire fino a quel momento
-    if (ord.cavoFine != null) { if (fr - ord.cavoFine >= 0.8 || adesso() - ord.cavoFine > 20) chiudi("telefonata", "", ord.cavoFine); return; }
+    if (ord.cavoFine != null) { if (fr - ord.cavoFine >= 0.8 || adesso() - ord.cavoFine > 20) chiudi("telefonata", ord.cavoPerche || "", ord.cavoFine); return; }
+    // Finché il cavo dice che la telefonata c'è, l'ordine non si chiude per il silenzio: il cliente pensa, la ragazza scrive. Finisce quando riattaccano
+    if (ord.colCavo && cavo.su) { if (adesso() - ord.da > N.massimo) chiudi("silenzio", "troppo lungo"); return; }
+    if (ord.come === "tasto") {
+      if (adesso() - ord.da > N.massimo) return chiudi("silenzio", "troppo lungo");
+      if (opz.banco !== "tasto") return;                 // (fuori dalla cassa resta com'era: finché non si tocca «Basta»)
+      var Tt = N.tasto;
+      if (ord.saluto != null && ord.saluto >= utile2 - 3 && fr - ord.saluto >= Tt.dopoSaluto) return chiudi("saluto", "", ord.saluto);
+      if (ord.conRighe) {
+        if (zitto >= (ord.poi != null && ord.poi >= utile2 - 1 ? Tt.silenzioPoi : Tt.silenzio)) return chiudi("silenzio", "", codaDi(utile2));
+        if (fermo >= Tt.senzaUtili) return chiudi("silenzio", "si parla d'altro", codaDi(utile2));
+      } else if (fr - ord.da >= Tt.vuoto && fermo >= Tt.silenzio) return chiudi("silenzio", "nessun ordine", utile2);
+      return;
+    }
     if (ord.salutoVero != null && fr - ord.salutoVero >= 0.8) return chiudi("saluto", "", ord.salutoVero);
     // salutati: si chiude dopo 2 secondi, anche se in sala si continua a parlare (chi ricomincia davvero riapre)
     if (ord.saluto != null && ord.saluto >= utile2 - 3 && fr - ord.saluto >= N.dopoSaluto) return chiudi("saluto", "", ord.saluto);
@@ -1953,7 +1990,7 @@
     var c = C.capisci(o.testo || "", {}), dubbi = [];
     // nessuna frase sentita bene parlava di prodotti (una domanda, uno sbaglio di numero): quello che sembra un ordine è solo un dubbio
     // (se però l'ha aperto la ragazza, c'è l'ora e si sono salutati o c'è il nome, un ordine c'è stato per davvero)
-    var intero = o.come === "frase" && !!c.ora && (o.motivo === "saluto" || !!c.nome);
+    var intero = (o.come === "frase" || o.come === "cavo") && !!c.ora && (o.motivo === "saluto" || o.motivo === "telefonata" || !!c.nome);
     if (!o.conRighe && !intero && o.come !== "tasto" && c.righe.length) { dubbi.push("forse: " + c.righe.map(function (r) { return r.qta + " " + r.n; }).join(", ")); c = { righe: [], nonCapito: [], avvisi: c.avvisi, ora: "", oraTesto: "", nome: "" }; }
     c.righe.map(C.vera || function (r) { return r; }).forEach(function (r) { if (r.dubbio) dubbi.push(r.n + ": " + r.dubbio); });
     if (c.nonCapito.length) dubbi.push("sentito e non messo: " + c.nonCapito.join(", "));
@@ -2215,7 +2252,7 @@
       M.ingressi().then(function (lista) { var usb = !!M.usb(lista); if (!mic || (usb === mic.usb && mic.sicuro && flusso && flusso.getAudioTracks()[0] && flusso.getAudioTracks()[0].readyState === "live" && mic.zittoDa == null)) return; if (!usb && mic.usb) mic.caduto = "il cavo del microfono si è staccato"; riapriMicrofono(orologio()); });
     }, 700);
   }
-  function azzeraAscolto() { cavo = { su: false, giu: null, da: 0 }; nastro = nuovoNastro(); rumore = -60; storia = []; ord = chiuso = attesa = ritiro = null; parole = []; senza = []; precedente = null; visto = -1; ultimoCampione = 0; nMucchio = 0; alzatoPrima = null; if (pul) pul.nAvanzo = 0; resto = new Float32Array(0); restoPos = 0; }
+  function azzeraAscolto() { cavo = { su: false, giu: null, da: 0, fine: null, aperta: -1 }; nastro = nuovoNastro(); rumore = -60; storia = []; ord = chiuso = attesa = ritiro = null; parole = []; senza = []; precedente = null; visto = -1; ultimoCampione = 0; nMucchio = 0; alzatoPrima = null; if (pul) pul.nAvanzo = 0; resto = new Float32Array(0); restoPos = 0; }
   function spegni() {
     if (!acceso) return;
     if (ord) chiudi("tasto", "spento");
@@ -2247,7 +2284,7 @@
     if (ord) chiudi("tasto", "un altro ordine");
     var t = adesso();
     archivia();
-    apri({ id: extra && extra.id, fonte: "tasto", sicurezza: 1, frase: null, da: t - 0.3, inizio: t, come: "tasto" });
+    apri({ id: extra && extra.id, fonte: "tasto", sicurezza: 1, frase: null, da: cavo.su ? Math.max(cavo.da - 0.2, t - 8) : t - 0.3, inizio: t, come: "tasto" });
     return ord.id;
   }
   function finisci() { if (ord) chiudi("tasto", ""); }
@@ -2256,12 +2293,16 @@
   // (il telefono ogni tanto si ferma un attimo) non chiude niente. Senza cavo non cambia niente: nessuno chiama questa funzione.
   function telefonata(inCorso) {
     if (!acceso || !nastro) return;
-    if (inCorso) { if (!cavo.su && cavo.giu == null) cavo.da = adesso(); cavo.su = true; cavo.giu = null; return; }      // se riprende entro N.cavoFermo è sempre la stessa telefonata
+    if (inCorso) { if (!cavo.su && cavo.giu == null) { cavo.da = adesso(); cavo.fine = null; } cavo.su = true; cavo.giu = null; return; }      // se riprende entro N.cavoFermo è sempre la stessa telefonata
     if (cavo.su) { cavo.su = false; cavo.giu = Math.max(0, adesso() - 0.3); }
   }
   // L'ordine è di questa telefonata: è nato mentre c'era (o un attimo prima: la frase della ragazza), e la telefonata è durata abbastanza da non essere uno squillo.
   // L'ordine di chi era già al banco quando è squillato il telefono non lo chiude il cavo: finisce come sempre.
-  function delCavo(o, giu) { return !!o && o.come !== "tasto" && giu - cavo.da >= N.cavoVera && o.da <= giu && o.da >= cavo.da - 3; }
+  // In quel momento del nastro c'era una telefonata sul cavo? L'orecchio capisce in ritardo (sulla cassa anche di qualche secondo): conta quando una cosa è stata detta,
+  // non quando è stata capita. Tre secondi prima dell'inizio valgono ancora: la frase della ragazza può arrivare un attimo prima del cavo.
+  // Uno squillo (meno di N.cavoVera secondi) non è una telefonata.
+  function nellaTelefonata(t) { var fine = cavo.su ? Infinity : cavo.giu != null ? cavo.giu : cavo.fine; return fine != null && (cavo.su ? adesso() : fine) - cavo.da >= N.cavoVera && t >= cavo.da - 3 && t <= fine; }
+  function delCavo(o, giu) { return !!o && (o.come !== "tasto" || !!o.colCavo) && giu - cavo.da >= N.cavoVera && o.da <= giu && o.da >= cavo.da - 3; }
 
   return {
     VERSIONE: VERSIONE, AVVISO: AVVISO, FRASI: FRASI, SALUTI: SALUTI, DOMANDE: DOMANDE, NUMERI: N,

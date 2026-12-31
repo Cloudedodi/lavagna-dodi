@@ -37,7 +37,37 @@ L.VOCI.forEach(function (v) {
 
 var casi = [], perTipo = {};
 function caso(tipo, frase, attesa, dubbio) { casi.push({ tipo: tipo, frase: frase, attesa: attesa, dubbio: dubbio || "" }); }
-function senza(v, mods, punto) { return "1 " + riga(v) + " [" + mods.join(", ") + "]" + (punto ? " ?" : "") + " | - | -"; }
+// La regola di Dorjan del 29/12/2026 («margherita con la salsiccia vale come una salsiccia»), rifatta qui a mano per controllare quella scritta in lingua.js
+var SUA = { "ZOLA": "GORGONZOLA", "SALAME PICCANTE": "DIAVOLA" };
+("COTTO CRUDO SALSICCIA WURSTEL PATATINE FUNGHI TONNO CIPOLLA BUFALA SPECK PANCETTA ACCIUGHE CARCIOFI MELANZANE NOCI OLIVE POMODORINI PORCINI PEPERONI RADICCHIO RUCOLA SALMONE SPINACI STRACCHINO " +
+  "ZUCCHINE").split(" ").concat("CIME DI RAPA", "VERDURE GRIGLIATE").forEach(function (x) { SUA[x] = x; });
+// «Si parte sempre dal più caro, secondo gli ingredienti» (Dorjan, 29/12/2026, ore 12:09). Qui la regola è rifatta in un altro modo: si scrive la pizza in tutti i modi
+// possibili, si fa il conto di ognuno coi prezzi messi a mano, e si prende quello che parte dalla pizza più cara. A pari prezzo l'ingrediente che in aggiunta costa di più,
+// poi il primo detto. Chi ha detto il nome di una pizza lo ritrova, se il conto non cambia.
+var PIZZA = { "SALMONE": 8.5, "CRUDO": 8.5, "SPECK": 8.5, "CIPOLLA": 7, "ZOLA E NOCI": 8.5, "ZOLA E SALAMINO": 8.5, "CIME DI RAPA E ACCIUGHE": 8.5 }, INPIU = { "SALMONE": 2.5, "CRUDO": 1.5, "SPECK": 1.5, "BUFALA": 1.5 };
+"BUFALA|CIME DI RAPA|PORCINI|TONNO|VERDURE GRIGLIATE|COTTO|DIAVOLA|PANCETTA|SALSICCIA|WURSTEL".split("|").forEach(function (x) { PIZZA[x] = 8; });
+"CIME DI RAPA|PORCINI|TONNO|VERDURE GRIGLIATE".split("|").forEach(function (x) { INPIU[x] = 1; });
+var DI_CHI = { "ZOLA E NOCI": "ZOLA|NOCI", "ZOLA E SALAMINO": "ZOLA|SALAME PICCANTE", "CIME DI RAPA E ACCIUGHE": "CIME DI RAPA|ACCIUGHE" }; Object.keys(SUA).forEach(function (i) { DI_CHI[SUA[i]] = i; if (!PIZZA[SUA[i]]) PIZZA[SUA[i]] = 7.5; if (!INPIU[i]) INPIU[i] = 0.5; });
+function leggi(t) { var m = /^(\+ )?(?:(DOPPI[AOEI]|POC[AO]|POCH[EI]|TANT[AOEI]) )?(.+?)(?: (A PARTE|FUORI COTTURA|IN COTTURA))?$/.exec(t); return t.indexOf(MENO) === 0 ? { t: t, ing: "" } : { t: t, piu: !!m[1], ing: m[3], doppia: /^DOPPI/.test(m[2] || ""), nota: !!(m[2] || m[4]) }; }
+function conRegola(n, mods) {
+  var base = n === "MARGHERITA" || n === "BIANCA", mio = DI_CHI[n], nudi = mods.map(leggi), migliore = null;
+  if (!base && (!mio || mio.indexOf("|") > 0 || n === "BUFALA" || !mods.length || mods.indexOf(MENO + " " + mio) >= 0)) return { n: n, mods: mods };
+  if (!base) { var k = nudi.findIndex(function (x) { return x.ing === mio; }), suo = k >= 0 ? nudi.splice(k, 1)[0].t.replace(/^\+ /, "") : mio; nudi.unshift(leggi("+ " + suo)); }      // la pizza detta diventa la prima aggiunta
+  var su = nudi.filter(function (x) { return x.piu && SUA[x.ing]; }).map(function (x) { return x.ing; });
+  Object.keys(DI_CHI).forEach(function (p, ordine) {
+    var suoi = DI_CHI[p].split("|"); if (!suoi.every(function (i) { return su.indexOf(i) >= 0; }) || (!base && p === "BUFALA")) return;
+    var usati = {}, resto = [];
+    nudi.forEach(function (x) { if (x.piu && suoi.indexOf(x.ing) >= 0 && !usati[x.ing]) { usati[x.ing] = 1; if (x.doppia) resto.push(x.t); else if (x.nota) resto.push(x.t.slice(2)); } else resto.push(x.t); });
+    var q = { n: p, mods: resto, euro: PIZZA[p], piu: suoi.length > 1 ? 9 : INPIU[suoi[0]], quando: su.indexOf(suoi[0]), conto: PIZZA[p] + su.reduce(function (t, i) { return t + (suoi.indexOf(i) < 0 ? INPIU[i] : 0); }, 0) };
+    if (base && p === "BUFALA" && mods.indexOf(MENO + " MOZZARELLA") >= 0) q.euro = 99;
+    if (p === n) q.detta = true;
+    if (!migliore || q.euro > migliore.euro || (q.euro === migliore.euro && (q.piu > migliore.piu || (q.piu === migliore.piu && (q.detta || (!migliore.detta && q.quando < migliore.quando)))))) migliore = q;
+  });
+  if (!migliore || migliore.n === n) return { n: n, mods: mods };
+  if (!base && migliore.conto === PIZZA[n] + su.reduce(function (t, i) { return t + (i === mio ? 0 : INPIU[i]); }, 0)) return { n: n, mods: mods };
+  return { n: migliore.n, mods: migliore.mods.filter(function (t) { return !(migliore.n === "BUFALA" && t === MENO + " MOZZARELLA"); }) };
+}
+function senza(v, mods, punto) { var x = conRegola(riga(v), mods); return "1 " + x.n + (x.mods.length ? " [" + x.mods.join(", ") + "]" : "") + (punto ? " ?" : "") + " | - | -"; }
 
 prodotti.forEach(function (v) {
   var p = detto(v), ric = v.c, propria = v.ing && !v.ingTardi ? (v.agg || v.n) : null;
@@ -87,14 +117,17 @@ prodotti.forEach(function (v) {
       caso("con X doppia", p + " con " + m + " " + quanto.doppia[g], senza(v, [doppia]));
       caso("con il X a parte", p + " con " + ilm + " a parte", senza(v, [X + " A PARTE"]));
       // aggiungere una cosa che c'è già: resta scritta, con la domanda
+      // (la piadina Crudo si ordina anche dicendo che cosa c'è dentro, «crudo e stracchino»: non è un'aggiunta da pagare, 30/12/2026)
+      if (v.cat === "piadina" && v.n === "CRUDO") caso("con X (c'è già)", p + " con " + m, senza(v, [], true)); else
       caso("con X (c'è già)", p + " con " + m, senza(v, ["+ " + X], true), X + ": c'è già");
       caso("più X", p + " più " + m, senza(v, ["+ " + X]));
     });
   });
   // ---- 2. togliere una cosa che non c'è: resta scritta, con la domanda ----
-  var fuori = AGGIUNTE.filter(function (a) { return ric.indexOf(a.n) < 0; });
+  var fuori = AGGIUNTE.filter(function (a) { return ric.indexOf(a.n) < 0 && a.n !== v.n; });      // (le verdure grigliate sulla verdure grigliate non le chiede nessuno)
   alcuni(fuori, 6).forEach(function (a) {
-    caso("senza Y (non c'è)", p + " senza " + a.t, senza(v, [MENO + " " + a.n], true), a.n + ": non c'è");
+    if (a.n === "SALE" || a.n === "OLIO") { caso("senza sale, senza olio", p + " senza " + a.t, senza(v, [MENO + " " + a.n])); return; }      // (ci sono sempre: nessuna domanda)
+    caso("senza Y (non c'è)", p + " senza " + a.t, senza(v, [MENO + " " + a.n], a.n !== "BASILICO"), a.n !== "BASILICO" ? a.n + ": non c'è" : undefined);      // il basilico si mette anche se nella ricetta non c'è scritto: non si chiede (30/12/2026)
   });
   // ---- 3. aggiungere ----
   alcuni(fuori, 8).forEach(function (a) {
@@ -137,7 +170,7 @@ prodotti.forEach(function (v) {
       caso("cambia il X con il Y", p + " cambia " + ilm + " con " + ila, prima);
       caso("sostituisci il X col Y", p + " sostituisci " + ilm + " col " + a.t, prima);
       caso("con il Y al posto del X", p + " con " + ila + " al posto " + delm, dopo);
-      if (!(v.n === "FUNGHI" && a.t === "porcini")) caso("Y al posto del X", p + " " + a.t + " al posto " + delm, dopo); // «una funghi porcini» è un'altra pizza
+      if (!(v.n === "FUNGHI" && a.t === "porcini") && !(v.n === "CIME DI RAPA" && a.t === "acciughe")) caso("Y al posto del X", p + " " + a.t + " al posto " + delm, dopo); // «una funghi porcini» è un'altra pizza
       caso("con Y invece del X", p + " con " + a.t + " invece " + delm, dopo);
       caso("con Y senza X", p + " con " + a.t + " senza " + m, dopo);
     });

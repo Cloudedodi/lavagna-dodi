@@ -175,12 +175,12 @@
 
   // «|» è una pausa. Dentro c'è anche la ragazza che chiede, come la sente il microfono
   F.telefonate = [
-    { id: "insieme", insieme: true, titolo: "Due ragazze insieme: telefono e banco", guarda: "Due ordini si scrivono da soli. La coca \u00e8 finita in quello del banco ma era del telefono: toccala, poi \u00abSposta\u00bb.",
+    { id: "insieme", insieme: true, titolo: "Due ragazze insieme: telefono e banco", guarda: "Al banco ha toccato \u00abAscolta\u00bb. Due ordini si scrivono insieme. La coca \u00e8 finita in quello del banco ma era del telefono: toccala, poi \u00abSposta\u00bb.",
       parti: [{ fonte: "telefono", lato: "sinistra", nomiIncerti: ["conti"], testo: "dodi buonasera | vorrei due capricciose e una boscaiola | per che ora | per le otto trenta | a che nome | a nome conti | sono ventotto e cinquanta | va bene grazie ciao" },
         { fonte: "banco", lato: "destra", testo: "dimmi pure | cosa c'\u00e8 nella gustosa | pancetta friarielli e stracchino | allora una gustosa e due margherite | e una coca cola | per che ora | tra una mezz'ora | a nome marta | perfetto grazie" }] },
     { id: "semplice", titolo: "Telefono, facile", guarda: "Tre tocchi: Conferma, il nome, Contanti.",
       parti: [{ fonte: "telefono", testo: "dodi buonasera | si buonasera vorrei due margherite e una capricciosa senza prosciutto | per che ora | per le otto e mezza | a che nome | a nome marco | va bene grazie ciao" }] },
-    { id: "banco", titolo: "Al banco: burger, patate e coca", guarda: "Diventa men\u00f9 completo da solo. Si paga subito.",
+    { id: "banco", titolo: "Al banco, dopo \u00abAscolta\u00bb: burger, patate e coca", guarda: "Diventa men\u00f9 completo da solo. Si paga subito.",
       parti: [{ fonte: "banco", testo: "dimmi pure | ciao un dodi burger senza cipolla | con patatine fritte e una coca | altro | no basta cos\u00ec | il nome | tommaso | perfetto" }] },
     { id: "modifiche", titolo: "Telefono, tante modifiche", guarda: "Alle 20:15 il forno \u00e8 pieno: propone 20:30.",
       parti: [{ fonte: "telefono", testo: "dodi buonasera | allora una capricciosa senza carciofi con salsiccia | una tonno e cipolla ben cotta | una margherita con doppia mozzarella | e una diavola tagliata | per le otto e un quarto | alle otto e un quarto siamo pieni | va bene per le otto e mezza | s\u00ec | a nome elena | grazie arrivederci" }] },
@@ -194,7 +194,7 @@
       parti: [{ fonte: "telefono", testo: "dodi buonasera | una salsiccia con friarielli e una margherita | per le nove meno un quarto | a nome chiara | ciao" }] },
     { id: "chiacchiere", titolo: "Chiacchiere in mezzo", guarda: "In comanda va solo l'ordine.",
       parti: [{ fonte: "telefono", testo: "dodi buonasera | ciao come va tutto bene | s\u00ec grazie e tu | qui piove da ieri | allora volevo tre margherite | ma hai visto la partita | no guarda lasciamo stare | e un chicken burger con anelli di cipolla | va bene | per le otto e mezza | a nome davide | ciao grazie buona serata" }] },
-    { id: "due", titolo: "Uno al banco e squilla il telefono", guarda: "Quello al banco resta in alto, in sospeso.",
+    { id: "due", titolo: "Uno al banco e squilla il telefono", guarda: "Al banco ha toccato \u00abAscolta\u00bb. Quando squilla, quello al banco resta in alto, in sospeso.",
       parti: [{ fonte: "banco", interrotta: true, testo: "dimmi pure | un chicken burger | e delle patatine fritte" }, { fonte: "telefono", testo: "dodi buonasera | una quattro formaggi e una napoli | per le nove | a nome stefano | grazie ciao" }] },
     { id: "sbaglia", titolo: "La voce capisce male", guarda: "Voleva due margherite, non marinare, e la coca non l'ha sentita: correggi mentre parla.",
       parti: [{ fonte: "telefono", testo: "dodi buonasera | due marinare | e una napoli senza acciughe | poi un dodi burger con patatine fritte | per le otto e mezza | a nome federica | allora ripeto due margherite una napoli senza acciughe un dodi burger con patatine fritte e una coca | s\u00ec giusto | grazie" }] },

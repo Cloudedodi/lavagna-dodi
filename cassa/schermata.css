@@ -1,7 +1,8 @@
 /* Cassa Dodi — come si vede la schermata.
    Tutte le misure sono in rem: la pagina decide quanto vale 1rem dalla grandezza dello schermo (misura() in schermata.js). A 1280×720 è 16 px, a 1920×1080
    è 24 px: i tasti da 4rem sono sempre da 64 px in su. In verticale (telefono, palmare) cambia la disposizione: vedi «.stretto» in fondo.
-   Colori: solo per i problemi. Giallo = c'è da chiedere, rosso = in ritardo o guasto, arancione = il tasto grande, crema = quello che è scelto.
+   Colori dei problemi: giallo = c'è da chiedere, rosso = in ritardo o guasto, arancione = il tasto grande, crema = quello che è scelto.
+   Colori del menu (chiesti da Dorjan il 31/12/2026): ogni gruppo di prodotti ha il suo, vedi in fondo «i colori del menu».
    Niente «gap» nei flex e niente min()/clamp(): Android 9 può avere un motore vecchio. */
 :root{color-scheme:dark;--bg:#16120f;--riq:#221c18;--riq2:#2c2420;--riga:#3a302a;--tx:#f6efe8;--mu:#b3a497;--ar:#e8572a;--ve:#3fb86b;--gi:#f0b33a;--ro:#e5484d;--nero:#16120f}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -18,11 +19,12 @@ small{font-size:.875rem;font-weight:400}
 main{overflow:hidden;padding:0 .75rem}
 
 /* ---------- in cima ---------- */
-.cima{display:grid;grid-auto-flow:column;grid-template-columns:auto minmax(0,1fr);grid-gap:.4rem;padding:.25rem .75rem;align-items:stretch}
+.cima{display:grid;grid-auto-flow:column;grid-template-columns:auto auto minmax(0,1fr);grid-gap:.4rem;padding:.25rem .75rem;align-items:stretch}
 .scheda{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:4rem;padding:0 1rem;background:var(--riq);text-align:left;position:relative}
 .scheda b{font-size:1.2rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .scheda.qui{background:var(--tx);color:var(--nero)}.scheda.qui .sotto,.scheda.qui .conta{color:#6a5c50}
-.cima>.scheda:first-child{flex-direction:row;align-items:center;justify-content:flex-start;min-width:13.5rem}
+.cima>.scheda:first-child{flex-direction:row;align-items:center;justify-content:flex-start;min-width:11.5rem}
+.nuovoOrdine{flex-direction:row;align-items:center;background:var(--riq2);padding:0 1rem 0 .8rem}.nuovoOrdine .ico{width:1.35rem;height:1.35rem;margin-right:.45rem;color:var(--ar)}
 .conta{margin-left:.6rem;font-size:1.2rem;color:var(--mu);white-space:nowrap}
 .conta.tardi{color:var(--ro);font-weight:700}.scheda.qui .conta.tardi{background:var(--ro);color:#fff;padding:.2rem .55rem;border-radius:.4rem;font-size:1.05rem}
 .aperti{display:flex;overflow:hidden}
@@ -75,7 +77,7 @@ main{overflow:hidden;padding:0 .75rem}
 .grande-t{color:var(--tx);font-size:2.6rem;font-weight:800;line-height:1.1;padding:0 1rem .6rem}
 
 /* ---------- l'ordine ---------- */
-.ordine{display:grid;grid-template-columns:minmax(0,33rem) minmax(0,1fr);grid-template-rows:4.1rem minmax(0,1fr);grid-gap:.4rem .75rem}
+.ordine{display:grid;grid-template-columns:minmax(0,30rem) minmax(0,1fr);grid-template-rows:4.1rem minmax(0,1fr);grid-gap:.4rem .75rem}
 .testa{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.15fr);grid-gap:.5rem}
 .campo{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;background:var(--riq);padding:.2rem 1rem;position:relative}
 .campo b{font-size:1.6rem;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -86,10 +88,13 @@ main{overflow:hidden;padding:0 .75rem}
 .modi,.tre{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--riq);border-radius:.6rem;overflow:hidden}
 .scelta{min-height:4rem;font-weight:600;font-size:1.15rem;color:var(--mu);border-radius:0;padding:0 .4rem}.scelta.qui{background:var(--tx);color:var(--nero);border-radius:.6rem}
 .foglio{background:var(--riq);border-radius:.6rem;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.riga{display:grid;grid-template-columns:3.4rem minmax(0,1fr) auto;width:100%;min-height:4rem;text-align:left;border-radius:0;border-bottom:1px solid var(--riga);padding:.5rem 0;align-items:center}
+.riga{display:grid;grid-template-columns:3.4rem minmax(0,1fr) auto;width:100%;min-height:4rem;text-align:left;border-radius:0;border-bottom:1px solid var(--riga);border-left:.5rem solid var(--g,transparent);padding:.5rem 0;align-items:center}
+.riga[data-fai=riga]{grid-template-columns:3rem minmax(0,1fr) auto 2.5rem}
+.riga[data-fai=riga]::after{content:"";width:1.5rem;height:1.5rem;margin-right:.8rem;opacity:.6;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 20l1-4.5L16.5 4a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L8.5 19z' fill='none' stroke='%23f6efe8' stroke-width='2' stroke-linejoin='round'/></svg>") center/contain no-repeat}
+.riga.qui[data-fai=riga]::after,.riga.giallo[data-fai=riga]::after{filter:invert(1);opacity:.75}
 .qta{font-size:1.9rem;font-weight:800;text-align:center;letter-spacing:-.03em;line-height:1}
 .cosa b{font-weight:700}.cosa>b{display:block;font-size:1.45rem;line-height:1.15}
-.riga .euro{padding:0 1rem 0 .7rem;font-size:1.3rem;font-weight:600;text-align:right;line-height:1.1}.riga .euro small{display:block;color:var(--mu);font-size:.95rem;margin-top:.12rem}.euro.senza{color:var(--gi);font-weight:700}
+.riga .euro{padding:0 .6rem 0 .7rem;font-size:1.3rem;font-weight:600;text-align:right;line-height:1.1}.riga .euro small{display:block;color:var(--mu);font-size:.95rem;margin-top:.12rem}.euro.senza{color:var(--gi);font-weight:700}
 .mods{display:block;font-size:1.15rem;color:var(--tx);line-height:1.4}
 .mod{display:inline-block;margin-right:.8rem;white-space:nowrap}
 .mod b{display:inline-block;min-width:1.25rem;margin-right:.3rem;border-radius:.25rem;text-align:center;line-height:1.2rem;box-shadow:inset 0 0 0 .1rem var(--tx)}
@@ -111,14 +116,14 @@ main{overflow:hidden;padding:0 .75rem}
 /* ---------- a destra: tasti e correzioni ---------- */
 .banco{display:flex;flex-direction:column;overflow:hidden}
 .banco>*{flex:none;margin-bottom:.35rem}.banco>*:last-child{margin-bottom:0}.banco>.griglia,.banco>.scorre{flex:0 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.gruppi{display:grid;grid-template-columns:4rem repeat(8,minmax(0,1fr));grid-gap:.35rem}.gruppi .tasto{font-family:"Roboto Condensed","sans-serif-condensed","Arial Narrow",Roboto,system-ui,sans-serif;font-size:1rem;letter-spacing:-.01em;padding:0;display:flex;align-items:center;justify-content:center;background:var(--riq)}.gruppi .tasto.qui{background:var(--tx)}.gruppi .tasto.soloStretto{display:none}
-.griglia{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(4rem,auto);grid-gap:.3rem}
+.gruppi{display:grid;grid-template-columns:4rem repeat(10,minmax(0,1fr));grid-gap:.3rem}.gruppi .tasto{font-family:"Roboto Condensed","sans-serif-condensed","Arial Narrow",Roboto,system-ui,sans-serif;font-size:1rem;letter-spacing:-.01em;padding:0;display:flex;align-items:center;justify-content:center;background:var(--riq)}.gruppi .tasto.qui{background:var(--tx)}.gruppi .tasto.soloStretto{display:none}
+.griglia{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(4rem,auto);grid-gap:.3rem}
 .griglia.fitta{grid-template-columns:repeat(7,minmax(0,1fr))}.scorre>.griglia{margin-bottom:.45rem}.griglia.larghi{grid-template-columns:repeat(2,1fr)}
-.voce{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;padding:.3rem .65rem;font-size:1.08rem}
+.voce{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;padding:.3rem .55rem;font-size:1.05rem}
 .voce b,.ing b{font-weight:600;display:block;max-width:100%;overflow-wrap:break-word}.voce small{color:var(--mu);margin-top:.15rem}.voce.qui small{color:#6a5c50}
 .voce.finito b,.ing.via b{text-decoration:line-through;text-decoration-thickness:.12rem}.voce.finito{color:var(--mu)}.voce.finito small{color:var(--gi)}
 .ing{font-size:1.02rem;line-height:1.1;padding:.25rem .3rem;display:flex;flex-direction:column;align-items:center;justify-content:center}.ing b:first-letter{text-transform:uppercase}.ing small{color:var(--mu);margin-top:.1rem}.ing.qui small{color:#6a5c50}
-.ing.via{background:none;box-shadow:inset 0 0 0 .12rem var(--tx)}
+.ing.via{background:#b3262b;color:#fff}
 h3{font-size:1.45rem;font-weight:700;line-height:1.1}h4{font-size:1rem;font-weight:500;color:var(--mu);padding:.1rem .1rem .3rem}
 .titolo{display:flex;align-items:center;min-height:4rem}.titolo>*{margin-right:.45rem}.titolo>*:last-child{margin-right:0}.titolo h3{flex:1 1 0;padding-left:.5rem}.dellaRiga h3{font-size:1.32rem}
 .titolo .tasto{flex:none;padding:0 1.1rem}.dellaRiga .tasto{padding:0 .85rem}.titolo .stretto{width:4rem;padding:0;font-size:1.8rem}.titolo .n{font-size:2rem;font-weight:800;min-width:2.6rem;text-align:center}
@@ -170,6 +175,7 @@ h2{font-size:1.5rem;font-weight:700}
 .stretto main{padding:0 .6rem}
 .stretto .cima{grid-auto-flow:row;grid-template-columns:repeat(10,minmax(0,1fr));grid-gap:.35rem;padding:.5rem .6rem .35rem}.stretto .cima>*{grid-column:span 5}.stretto .cima>.scheda:first-child{grid-column:span 7;min-width:0;padding:0 .7rem}.stretto .cima>.scheda:first-child .conta{margin-left:.45rem}.stretto .cima .conta.tardi{font-size:.95rem}.stretto .cima>[data-fai=finiti]{grid-column:span 3}
 .stretto .aperti{order:9;grid-column:1/-1!important;overflow-x:auto}.stretto .aperti:empty{display:none}.stretto .aperti .scheda{flex:1 1 auto;padding:0 .8rem}.stretto .aperti .scheda:last-child{margin-right:0}.stretto .piccola{align-items:center;padding:0 .5rem}
+.stretto .cima>[data-fai=nuovo]{display:none}.stretto .cima{grid-template-columns:repeat(10,minmax(0,1fr))}
 /* mentre si fa un ordine restano solo gli ordini aperti, e mentre si corregge sparisce anche la testata: lo spazio serve ai tasti */
 .stretto .v-ordine .piccola,.stretto .v-ordine .cima .conta.tardi{display:none}.stretto .v-ordine .cima{grid-template-columns:auto minmax(0,1fr)}.stretto .v-ordine .cima>.scheda:first-child,.stretto .v-ordine .aperti{order:0;grid-column:auto!important}
 .stretto .lato-banco .testa,.stretto .v-ordine.lato-banco .fondo .tasto{display:none}
@@ -192,3 +198,44 @@ h2{font-size:1.5rem;font-weight:700}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* finestra bassa e stretta (il Mac di Dorjan, il cantiere): i nomi dei gruppi restano interi */
 @media (max-width:1270px){html:not(.stretto) .gruppi .tasto{font-size:.88rem}html:not(.stretto) .modi .scelta{font-size:.95rem;padding:0}}
+
+/* ---------- i colori del menu (Dorjan, 31/12/2026: «devono essere di facile intuizione») ----------
+   Rosso pomodoro le classiche, bianco le bianche, viola le speciali, verde acqua i mezzi metri, marrone i burger, giallo i fritti, arancione le piadine,
+   color pane i panini, verde le insalate, azzurro il bere. Lo stesso colore sta sul tasto del gruppo, sui tasti dei prodotti e sul bordo della riga. */
+.g-classiche{--g:#b8372a;--gt:#fff}.g-bianche{--g:#efe6d2;--gt:#1c1612}.g-speciali{--g:#7648c0;--gt:#fff}.g-mezzi{--g:#177a6d;--gt:#fff}
+.g-burger{--g:#86562f;--gt:#fff}.g-fritti{--g:#f0c23c;--gt:#1c1612}.g-piadine{--g:#e07b35;--gt:#1c1612}.g-panini{--g:#c9a268;--gt:#1c1612}
+.g-insalate{--g:#2b7d42;--gt:#fff}.g-bere{--g:#2a70ba;--gt:#fff}
+.gruppi .tasto[class*="g-"]{background:var(--g);color:var(--gt);font-size:.88rem;font-weight:700;letter-spacing:-.02em;filter:brightness(.74) saturate(.9)}
+.gruppi .tasto.qui[class*="g-"]{background:var(--g);color:var(--gt);filter:none;box-shadow:inset 0 0 0 .2rem #fff}
+.voce[class*="g-"]{background:var(--g);color:var(--gt)}.voce[class*="g-"] small{color:inherit;opacity:.85}
+.voce.finito[class*="g-"]{background:var(--riq2);color:var(--mu)}
+.voce.qui[class*="g-"]{background:var(--g);color:var(--gt);box-shadow:inset 0 0 0 .22rem #fff}
+.voce.elimina{background:none}
+
+/* ---------- la correzione di una riga: ogni cosa col suo colore ---------- */
+.dellaRiga{border-left:.5rem solid var(--g,transparent);padding-left:.35rem}
+.rigaMezzo{display:flex;align-items:stretch;margin-bottom:.45rem}.rigaMezzo .tre.gusti{flex:1 1 0;min-width:0;margin:0 .45rem 0 0}
+.fasce{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:4rem;background:var(--riq);border-radius:.6rem;overflow:hidden}
+.stretto .rigaMezzo{flex-wrap:wrap}.stretto .rigaMezzo .tre.gusti{flex:1 0 100%;margin:0 0 .3rem}.stretto .fasce{flex:1 0 100%;grid-auto-columns:1fr}
+.fasce .scelta{padding:0;font-size:1.3rem;font-weight:700;color:var(--tx)}.fasce .scelta.qui{color:var(--nero)}.fasce .scelta.dubbio{background:var(--gi);color:var(--nero);border-radius:.6rem}
+.elimina{display:flex;align-items:center;justify-content:center;color:#ff9a9d;box-shadow:inset 0 0 0 .12rem #7d3033}
+.elimina .ico{width:1.35rem;height:1.35rem;margin-right:.35rem}.elimina.sicuro{box-shadow:none;color:#fff}
+.eti{display:flex;align-items:center;justify-content:center;text-align:center;border-radius:.6rem;font-size:1rem;font-weight:800;padding:0 .4rem;background:var(--riq);color:var(--mu)}
+.striscia{display:grid;grid-template-columns:5.4rem minmax(0,1fr);grid-gap:.35rem;margin-bottom:.45rem}
+.striscia .eti{background:none;border-radius:0;justify-content:flex-start;padding:0 0 0 .6rem;font-size:.9rem;letter-spacing:.05em;text-transform:uppercase;border-left:.3rem solid var(--mu)}
+.striscia.come .eti{border-left-color:#2a70ba;color:#9fcdff}.striscia.togli .eti{border-left-color:#b3262b;color:#ffb3b6}
+.col.togli .eti{background:#5c1f23;color:#ffcfd1}.col.aggiungi .eti{background:#1c4a2b;color:#cdf5d9}
+.ing.via b{text-decoration:none}
+.dueCol{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,5fr);grid-gap:.6rem;align-items:start;margin-bottom:.45rem}.dueCol.sola{grid-template-columns:minmax(0,1fr)}
+.col .eti{min-height:4rem;justify-content:flex-start;padding:0 0 0 .8rem;margin-bottom:.35rem;overflow:hidden}.col .eti span{flex:1 1 0;text-align:left}
+.col.togli .griglia{grid-template-columns:repeat(2,minmax(0,1fr))}.col.aggiungi .griglia{grid-template-columns:repeat(5,minmax(0,1fr))}.dueCol.sola .col.aggiungi .griglia{grid-template-columns:repeat(7,minmax(0,1fr))}
+.piccola2{flex:none;align-self:stretch;min-height:4rem;min-width:4.8rem;margin-left:.2rem;border-radius:0;font-size:1.05rem;font-weight:700;padding:0 .6rem;background:rgba(0,0,0,.3);color:#cdf5d9}.piccola2.qui{background:var(--tx);color:var(--nero)}
+.striscia.come .ing.qui{background:#2a70ba;color:#fff}.col.aggiungi .ing.qui,.col.togli .ing.qui,.striscia.togli .ing.qui{background:#2b7d42;color:#fff}
+.eti.cambio{justify-content:flex-start;min-height:2.4rem;padding:0 .8rem;margin-bottom:.35rem}
+.tre.gusti .cambiaGusto{color:var(--mu);font-size:1rem}
+
+/* ---------- le proposte da fare al cliente, in basso ---------- */
+.avviso.proposte{padding:0;align-items:stretch}
+.chips{flex:1 1 auto;display:flex;align-items:stretch;min-height:3rem}
+.chip{flex:0 1 auto;min-height:0;padding:0 1.1rem;margin-right:.45rem;font-size:1.2rem;font-weight:700;background:var(--g);color:var(--gt)}
+.avviso.proposte .sentito{padding:.1rem .4rem 0}
