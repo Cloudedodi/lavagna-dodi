@@ -39,6 +39,8 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
 #sente p{margin:10px 0 0}
 @media (max-width:900px){#sente{position:static;width:auto;max-height:none;margin-top:18px}}
 #tocca{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5;display:none;background:rgba(22,18,15,.94);color:var(--tx);font-weight:800;font-size:clamp(34px,6vw,72px);padding:40px;text-align:center}
+#staccato{position:fixed;top:0;left:0;right:0;z-index:4;display:none;background:var(--ko);color:#fff;font-weight:800;font-size:clamp(30px,4.4vw,64px);line-height:1.1;padding:18px clamp(18px,4vw,64px);text-align:left}
+#staccato small{display:block;font-size:clamp(18px,2vw,28px);font-weight:700;margin-top:8px}
 @media (max-height:640px){#barra{margin-bottom:12px}#conti{min-height:84px}#patto{margin-top:8px}main{padding-top:10px;padding-bottom:8px}#messaggio{min-height:1.4em}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -57,6 +59,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
 </main>
 <footer><button id="principale" type="button">Comincia</button><button id="copia" type="button">Copia il diario</button></footer>
 <button id="tocca" type="button">Tocca lo schermo per ricominciare ad ascoltare</button>
+<button id="staccato" type="button" role="alert">Microfono staccato<small id="staccatoT">Rimetti il cavo del microfono nella cassa: smetto di suonare da sola. Tocca qui e sto zitta 10 minuti.</small></button>
 <script src="orecchio.js?v=5b63a590"></script>
 <script>
 /* Il diario della serata. La pagina resta aperta e scrive solo testo: quando, telefonata o banco, che ordine ha capito, che cosa non era chiaro.
@@ -69,7 +72,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   var URL_API = "https://mwebwmxmtxsgeoktmhkc.supabase.co/rest/v1/rpc/", FUNZIONE = "cassa_filo";
   var CHIAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13ZWJ3bXhtdHhzZ2Vva3RtaGtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMjcxNjIsImV4cCI6MjEwNjYwMzE2Mn0.dpHkU74-N-_tFRhBT4PT54IAaiedBtCoCyfX_tGPQm8";
   var GIORNI = 30, PREFISSO = "dodi-diario-", VIVO = "dodi-diario-vivo", APERTA = "dodi-diario-aperta";
-  var PAGINA = "diario-46";
+  var PAGINA = "diario-46b";
   /* Con le voci vere del locale l'orecchio è meno sicuro che con quelle finte: il 28/12, primo giorno, 3 ordini presi e nessuno segnato. Nel diario conviene
      segnare anche quelli dubbi («forse»): qui non stampa niente nessuno. La cassa usa i numeri di orecchio.js, più severi. */
   var LARGO = { sicura: 0.6, sicuraDentro: 0.65, sicuraSenza: 0.7, sicuraCliente: 0.7, fraseForte: 0.6, fraseDebole: 0.55, puntiDebole: 0.4, puntiCliente: 1, puntiSenzaFrase: 1.4, lontano: 18 };
@@ -245,7 +248,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
       }
       var rotti = (m.rotti || 0) + (m.altro && m.altro.rotti || 0); if (rotti > rottiDetti) scrivi("serata", ora, { che: "orecchio rotto, ne accendo un altro", quanti: rotti, orecchi: m.orecchi }); rottiDetti = rotti;
       var mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
-      scrivi("battito", ora, { ok: stato.ok, livello: Math.round(livelli.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, livelli.length)), rumore: m.rumore, ritardo: ritardoMax, ascoltati: m.ascoltati, lavoro: m.lavoro, buttati: m.buttati, rifatti: m.rifatti, rotti: (m.rotti || 0) + (m.altro && m.altro.rotti || 0), memoria: mem, pulizia: m.pulizia, velocita: m.velocita, orecchi: m.orecchi, errore: m.errore || "", suono: sal, lati: m.lati, due: m.inDue || undefined, divisi: m.divisi || undefined, insieme: m.insieme, altro: m.altro, frasi: [frasi.tutte, frasi.bene, frasi.menu], modo: nativo("modo"), grande: window.DodiGrande || window.DodiLeggero ? O.grande() : undefined, foglio: nativo("foglio").slice(0, 3000) });
+      scrivi("battito", ora, { ok: stato.ok, livello: Math.round(livelli.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, livelli.length)), rumore: m.rumore, ritardo: ritardoMax, ascoltati: m.ascoltati, lavoro: m.lavoro, buttati: m.buttati, rifatti: m.rifatti, rotti: (m.rotti || 0) + (m.altro && m.altro.rotti || 0), memoria: mem, pulizia: m.pulizia, velocita: m.velocita, orecchi: m.orecchi, errore: m.errore || "", suono: sal, lati: m.lati, due: m.inDue || undefined, divisi: m.divisi || undefined, insieme: m.insieme, altro: m.altro, frasi: [frasi.tutte, frasi.bene, frasi.menu], modo: nativo("modo"), avviso: guardia.attiva ? Math.round((ora - guardia.dal) / 1000) : undefined, grande: window.DodiGrande || window.DodiLeggero ? O.grande() : undefined, foglio: nativo("foglio").slice(0, 3000) });
       ritardoMax = 0; manda();
       if (giornoDi(ora) !== Q.giorno && !inOrdine) { Q = apriQuaderno(giornoDi(ora)); scrivi("serata", ora, { che: "continua dal giorno prima" }); }
     }
@@ -283,6 +286,64 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   function riposa() { try { if (blocco) blocco.release(); } catch (e) {} blocco = null; try { if (suono) suono.pause(); } catch (e) {} try { if (video) video.pause(); } catch (e) {} }
 
   function nativo(che) { try { return window.DodiNativo && window.DodiNativo[che] ? String(window.DodiNativo[che]()) : ""; } catch (e) { return ""; } }
+
+  // ---------- il microfono Amazon staccato: la cassa lo dice forte ----------
+  // Il 30/12/2026 il cavo è rimasto staccato dalle 19:24 alle 20:53: la cassa ascoltava dal microfono di dentro, che sente male, e nessuno se n'è accorto.
+  // Adesso dopo 20 secondi compare una fascia rossa e la cassa suona tre note: ogni mezzo minuto per 5 minuti, poi ogni 2. Smette da sola quando il cavo torna.
+  // Vale solo sugli apparecchi dove il microfono Amazon si è visto almeno una volta, mai mentre qualcuno sta ordinando (il suono entrerebbe nell'ascolto).
+  // Indirizzi per le prove: ?avvisomic=0 lo toglie · ?avvisosvelto=1 fa tutti i tempi dieci volte più corti.
+  /*GUARDIA-INIZIO*/
+  // Senza pagina e senza suono, così si prova da sola: ogni secondo le si dice che ora è e come sta il microfono, e lei risponde che cosa fare.
+  function fabbricaGuardia(T) {
+    var G = { da: 0, attiva: false, dal: 0, suonato: 0, colpi: 0, zitta: 0 };
+    G.passo = function (ora, c) {      // c: { modo, accesa, pronto: da quanti millisecondi l'orecchio ascolta (0 = non ancora), inOrdine }
+      var staccato = !!c.accesa && c.modo === "C" && c.pronto >= T.pronto;
+      if (!staccato) {
+        G.da = 0; if (!G.attiva) return null;
+        G.attiva = false; return { che: "fine", secondi: Math.round((ora - G.dal) / 1000), colpi: G.colpi, tornato: !!c.accesa && c.modo !== "C" && c.modo !== "" };
+      }
+      if (!G.da) G.da = ora;
+      if (!G.attiva) { if (ora - G.da < T.attesa) return null; G.attiva = true; G.dal = G.da; G.colpi = 0; G.suonato = 0; G.zitta = 0; return { che: "inizio", dal: G.da }; }
+      if (ora < G.zitta || c.inOrdine) return null;
+      if (ora - G.suonato < (ora - G.dal < T.fitto ? T.passo : T.rado)) return null;
+      G.suonato = ora; G.colpi++; return { che: "suona", colpi: G.colpi };
+    };
+    G.zitto = function (ora) { if (G.attiva) G.zitta = ora + T.zitto; return G.attiva; };
+    return G;
+  }
+  /*GUARDIA-FINE*/
+  var SVELTO = param("avvisosvelto") === "1" ? 10 : 1;
+  var guardia = fabbricaGuardia({ pronto: 60000 / SVELTO, attesa: 20000 / SVELTO, passo: 30000 / SVELTO, rado: 120000 / SVELTO, fitto: 300000 / SVELTO, zitto: 600000 / SVELTO });
+  var campana = null, micFuori = leggi("dodi-mic-fuori") === "1";
+  function suonaCampana() {
+    try {
+      if (!campana) {      // tre note (re, la, re), meno di un secondo: fatte qui, senza file
+        var hz = 16000, note = [[1175, 0.18], [0, 0.07], [880, 0.18], [0, 0.07], [1175, 0.28]], n = 0; note.forEach(function (x) { n += Math.round(x[1] * hz); });
+        var b = new Uint8Array(44 + n * 2), v = new DataView(b.buffer), t = function (p, s) { for (var k = 0; k < s.length; k++) b[p + k] = s.charCodeAt(k); }, p = 44;
+        t(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); t(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, hz, true); v.setUint32(28, hz * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); t(36, "data"); v.setUint32(40, n * 2, true);
+        note.forEach(function (x) { var m = Math.round(x[1] * hz), orlo = Math.round(0.008 * hz); for (var k = 0; k < m; k++, p += 2) { var a = x[0] ? Math.min(1, k / orlo, (m - 1 - k) / orlo) : 0, w = 2 * Math.PI * x[0] * k / hz; v.setInt16(p, Math.round(29000 * a * (0.8 * Math.sin(w) + 0.2 * Math.sin(3 * w))), true); } });
+        campana = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" }))); campana.volume = 1;
+      }
+      campana.currentTime = 0; campana.play().catch(function () {});
+    } catch (e) {}
+  }
+  function disegnaStaccato() {
+    var b = $("staccato"); b.style.display = guardia.attiva ? "block" : "none";
+    $("staccatoT").textContent = guardia.attiva && Date.now() < guardia.zitta ? "Sto zitta fino alle " + oraDi(guardia.zitta) + ". Rimetti il cavo del microfono nella cassa." : "Rimetti il cavo del microfono nella cassa: smetto di suonare da sola. Tocca qui e sto zitta 10 minuti.";
+  }
+  setInterval(function () {
+    if (FINTA || param("avvisomic") === "0") return;
+    var ora = Date.now(), m = nativo("modo");
+    if (!micFuori && /^[ADE]$/.test(m)) { micFuori = true; metti("dodi-mic-fuori", "1"); }
+    var f = guardia.passo(ora, { modo: micFuori ? m : "", accesa: accesa, pronto: accesa && inizioAscolto ? ora - inizioAscolto : 0, inOrdine: inOrdine });
+    if (!f) { if (guardia.attiva) disegnaStaccato(); return; }
+    if (f.che === "suona") { suonaCampana(); return; }
+    if (!Q) return;
+    if (f.che === "inizio") scrivi("serata", f.dal, { che: "microfono staccato: avviso" });
+    else { scrivi("serata", ora, { che: f.tornato ? "microfono tornato" : "avviso del microfono spento", secondi: f.secondi, colpi: f.colpi }); try { if (campana) campana.pause(); } catch (e) {} }
+    disegnaStaccato(); manda();
+  }, 1000);
+  $("staccato").addEventListener("click", function () { if (!guardia.zitto(Date.now())) return; scrivi("serata", Date.now(), { che: "avviso del microfono: zitto per 10 minuti" }); disegnaStaccato(); });
 
   // ---------- i due lati del microfono: li legge l'orecchio, qui si dice solo se sono uguali o diversi ----------
   setInterval(function () {
@@ -405,7 +466,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     } else { metti(APERTA, null); disegna(); }
   } else disegna();
   window.addEventListener("pagehide", function () { if (accesa && !FINTA) metti(VIVO, String(Date.now())); });
-  window.__diario = { quaderno: function () { return Q; }, racconto: racconto, perCopia: perCopia, stato: function () { return stato; }, rete: rete };
+  window.__diario = { quaderno: function () { return Q; }, racconto: racconto, perCopia: perCopia, stato: function () { return stato; }, rete: rete, guardia: guardia };
 })();
 </script>
 </body>
