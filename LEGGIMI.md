@@ -31,6 +31,7 @@ Messa online il 28/12/2026 col sì di Dorjan. `app/index.html` è la pagina per 
 - **Stampanti.** Cerca le stampanti nella rete, stampa una riga di prova sulla Epson TM-m30 e chiede alla Epson FP-81 II RT come sta. Dentro non c'è nessun comando che apra, stampi o chiuda uno scontrino.
 - Sorgenti e prove stanno nella pagina privata «Cassa Dodi · cantiere» (`dev/microfono/` e `cassa/android/`), non qui. La chiave che firma l'app non va mai messa in questo repository, che è pubblico.
 - Quando arriva la versione definitiva, questa cartella si toglie o si aggiorna: un'app nuova si installa sopra solo se è firmata con la stessa chiave.
+- **Prova del cavo Pixel** (dal 31/12/2026, col sì di Dorjan): `app/cavo-pixel-prova.apk` (package `it.dodi.cavo`, Android 6 o più) è un'app a parte, non tocca `it.dodi.microfono`. Serve a vedere se la cassa, dal cavo USB, riesce a sentire la telefonata del telefono degli ordini (porta di servizio «Debug USB» del telefono). Non chiede internet e non registra le voci. Dentro ci sono `scrcpy-server` 5.2 di Genymobile (licenza Apache 2.0) e una copia adattata di AdbLib (BSD a 3 clausole): le licenze stanno in `assets/LICENZE.txt` dentro l'app. Finita la prova si toglie.
 
 ## Cassa nuova (cartella `cassa/`)
 Per ora c'è solo l'ascolto: `orecchio.js` (`window.DodiOrecchio`: apre l'ordine con la frase della ragazza e lo chiude col saluto, usando `voce/`) e `diario.html`. Gli altri pezzi arrivano quando sono provati. Prove e rapporti stanno nella pagina privata «Cassa Dodi · cantiere».
