@@ -1014,7 +1014,8 @@
   // ---------- l'orecchio ----------
   function accendiOrecchio() {
     function no() { S.orecchio = { ok: false, messaggio: S.orecchio.ok ? "Il microfono non parte." : S.orecchio.messaggio }; disegna(); }
-    try { Promise.resolve(orecchio().accendi({ lati: true })).catch(no); } catch (e) { no(); }
+    // lo stesso orecchio del diario (quello nuovo, dal 30/12): senza «leggero» ascolterebbe con quello vecchio
+    try { Promise.resolve(orecchio().accendi({ lati: true, leggero: { peso: 1.6, larghezza: 6, spinta: 1.6, letture: 1 } })).catch(no); } catch (e) { no(); }
   }
   var latiCambiati = false;
   function rifaiAscolto() { if (!latiCambiati || S.aperti.some(function (l) { return l.voce.viva; })) return; latiCambiati = false; try { orecchio().spegni(); } catch (e) { /* era già spento */ } accendiOrecchio(); }
