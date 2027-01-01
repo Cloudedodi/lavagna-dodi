@@ -670,7 +670,7 @@ var CASI = [
   // ===================== LA CASSIERA CHE RIPETE (l'agente sente anche lei) =====================
   ["una capricciosa senza carciofi | sì | una capricciosa senza carciofi | ok | e due margherite | due margherite | a nome rossi", "1 CAPRICCIOSA [\u2212 CARCIOFI]; 2 MARGHERITA | - | Rossi"],
   ["due margherite | due margherite sì | poi una diavola | una diavola ok", "2 MARGHERITA; 1 DIAVOLA | - | -"],
-  ["una capricciosa senza carciofi | una capricciosa", "1 CAPRICCIOSA [\u2212 CARCIOFI]; 1 CAPRICCIOSA ? | - | -", "ripetuta"],
+  ["una capricciosa senza carciofi | una capricciosa", "1 CAPRICCIOSA [\u2212 CARCIOFI] | - | -"],      // (fino al cervello 37 restavano due, con la domanda «ripetuta: è un'altra?»)
   ["due margherite e una diavola | due margherite e una diavola | per le otto", "2 MARGHERITA; 1 DIAVOLA | 20:00 | -"],
   ["una capricciosa senza carciofi e due margherite | allora ricapitolo una capricciosa senza carciofi e due margherite | sì giusto", "1 CAPRICCIOSA [\u2212 CARCIOFI]; 2 MARGHERITA | - | -"],
   ["due margherite | ricapitolando due margherite a nome rossi per le otto", "2 MARGHERITA | 20:00 | Rossi"],
@@ -694,13 +694,14 @@ var CASI = [
   ["una diavola una diavola no la diavola no una capricciosa", "1 CAPRICCIOSA | - | -"],
   ["una diavola una diavola | no da diavola no | una capricciosa", "1 CAPRICCIOSA | - | -"],
   ["una margherita e una diavola | la diavola no una capricciosa", "1 MARGHERITA; 1 CAPRICCIOSA | - | -"],
-  // non si sa se è la cassiera che ripete o un'altra persona che la vuole: restano tutte e due, con la domanda
-  ["una margherita | una margherita", "1 MARGHERITA; 1 MARGHERITA ? | - | -", "ripetuta"],
-  ["una margherita una margherita una diavola", "1 MARGHERITA; 1 MARGHERITA ?; 1 DIAVOLA | - | -", "ripetuta"],
-  ["una coca cola | una coca cola | una fanta", "1 COCA COLA; 1 COCA COLA ?; 1 FANTA | - | -", "ripetuta"],
-  // la cassiera ha detto «sì» in mezzo: quella dopo è un'altra
-  ["una margherita | sì | una margherita", "1 MARGHERITA; 1 MARGHERITA ? | - | -"],
-  ["una margherita | sì | una margherita | sì | una diavola", "1 MARGHERITA; 1 MARGHERITA ?; 1 DIAVOLA | - | -"],
+  // Dorjan, 31/12/2026: «quando la ragazza ripete l'ordine il sistema non lo legge come un secondo prodotto». Un prodotto solo ridetto subito dopo è lei che lo ripete: ne resta uno,
+  // senza domanda (fino al cervello 37 restavano due, con «ripetuta: è un'altra?»). Anche dette di fila senza pausa: sulla cassa, mentre parlano, il testo arriva senza pause
+  ["una margherita | una margherita", "1 MARGHERITA | - | -"],
+  ["una margherita una margherita una diavola", "1 MARGHERITA; 1 DIAVOLA | - | -"],
+  ["una coca cola | una coca cola | una fanta", "1 COCA COLA; 1 FANTA | - | -"],
+  // anche se la cassiera ha detto «sì» in mezzo
+  ["una margherita | sì | una margherita", "1 MARGHERITA | - | -"],
+  ["una margherita | sì | una margherita | sì | una diavola", "1 MARGHERITA; 1 DIAVOLA | - | -"],
   ["una margherita e una diavola | e una margherita e una diavola", "1 MARGHERITA; 1 DIAVOLA; 1 MARGHERITA; 1 DIAVOLA | - | -"],
   ["due margherite | altre due margherite", "2 MARGHERITA; 2 MARGHERITA | - | -"],
   ["una margherita | poi una margherita", "1 MARGHERITA; 1 MARGHERITA | - | -"],
@@ -1260,7 +1261,80 @@ var CASI = [
   ["un mezzo metro margherita e diavola | e un mezzo metro","1 1/2 METRO [1° MARGHERITA, 2° DIAVOLA] | - | -"],
   // (telefonata vera del 29/12/2026, coi nomi tolti: due mezzi metri, il secondo a due gusti. Ne uscivano quattro: «l'altra metà» è l'altra metà dello stesso
   //  mezzo metro, e «mezzo metro margherita» detto senza «un» è il primo dei due)
-  ["due mezzi metri | ok dimmi pure | allora mezzo metro margherita sì | l'altro mezzo metro metà crudo e rucola | e l'altra metà salsiccia patatine | una sprite | verso le otto","1 1/2 METRO [1° MARGHERITA]; 1 1/2 METRO [1° CRUDO, 1° + RUCOLA, 2° SALSICCIA, 2° + PATATINE]; 1 SPRITE | 20:00 | -"]
+  ["due mezzi metri | ok dimmi pure | allora mezzo metro margherita sì | l'altro mezzo metro metà crudo e rucola | e l'altra metà salsiccia patatine | una sprite | verso le otto","1 1/2 METRO [1° MARGHERITA]; 1 1/2 METRO [1° CRUDO, 1° + RUCOLA, 2° SALSICCIA, 2° + PATATINE]; 1 SPRITE | 20:00 | -"],
+  // --- GIRO 4 (Dorjan, 31/12/2026 ore 21:19): «il cliente dice 1 margherita e la ragazza ripete "sì una margherita"»: non è un secondo prodotto ---
+  ["una margherita | sì una margherita","1 MARGHERITA | - | -"],
+  ["una margherita sì una margherita","1 MARGHERITA | - | -"],
+  ["una margherita una margherita","1 MARGHERITA | - | -"],
+  ["una margherita | allora una margherita","1 MARGHERITA | - | -"],
+  ["una margherita | sei una margherita","1 MARGHERITA | - | -"],                     // il «sì» sentito male
+  ["una margherita | c'è una margherita","1 MARGHERITA | - | -"],
+  ["una margherita | eh una margherita","1 MARGHERITA | - | -"],
+  ["una margherita | una margherita va bene","1 MARGHERITA | - | -"],
+  ["un dodi burger | un dodi burger","1 DODI BURGER | - | -"],
+  ["una patatine fritte | una patatine","1 PATATE FRITTE | - | -"],
+  ["una coca | una coca","1 COCA COLA | - | -"],
+  ["una margherita | ok | una margherita | e una diavola","1 MARGHERITA; 1 DIAVOLA | - | -"],
+  ["una margherita e una diavola | una diavola","1 MARGHERITA; 1 DIAVOLA | - | -"],
+  ["una margherita e una diavola | una margherita | una diavola","1 MARGHERITA; 1 DIAVOLA | - | -"],
+  ["una margherita e una diavola | sì | una margherita | e una diavola","1 MARGHERITA; 1 DIAVOLA | - | -"],
+  ["una margherita ben cotta | una margherita","1 MARGHERITA [BEN COTTA] | - | -"],
+  ["vorrei una margherita ok una margherita poi","1 MARGHERITA | - | -"],
+  // come arriva dalla cassa mentre parlano: tutto di fila, senza pause
+  ["pizzeria dodi buonasera buonasera volevo ordinare una margherita sì una margherita","1 MARGHERITA | - | -"],
+  ["pizzeria dodi buonasera buonasera volevo ordinare una margherita sì una margherita ben cotta","1 MARGHERITA [BEN COTTA] | - | -"],
+  ["buonasera una margherita una margherita e una coca cola e una coca cola basta così","1 MARGHERITA; 1 COCA COLA | - | -"],
+  ["ciao una diavola sì una diavola e una capricciosa senza funghi una capricciosa senza funghi","1 DIAVOLA; 1 CAPRICCIOSA [\u2212 FUNGHI] | - | -"],
+  ["una margherita e una margherita","1 MARGHERITA; 1 MARGHERITA | - | -"],
+  ["una coca e una fanta e una fanta","1 COCA COLA; 1 FANTA | - | -"],
+  ["buonasera una margherita una margherita e una coca cola e una coca","1 MARGHERITA; 1 COCA COLA | - | -"],              // la parola non ancora finita: non deve comparire una seconda coca
+  ["una patatine fritte sì una patatine","1 PATATE FRITTE | - | -"],
+  ["una coca cola e una coca zero","1 COCA COLA; 1 COCA ZERO | - | -"],
+  ["due margherite due margherite una diavola","2 MARGHERITA; 1 DIAVOLA | - | -"],
+  ["una margherita sì una margherita e una coca","1 MARGHERITA; 1 COCA COLA | - | -"],
+  ["una margherita sì una margherita una diavola","1 MARGHERITA; 1 DIAVOLA | - | -"],
+  ["una margherita | sì una margherita | e una coca | sì una coca | per le otto | per le otto","1 MARGHERITA; 1 COCA COLA | 20:00 | -"],
+  // quello che il cliente dice subito dopo va sulla riga vera, non su quella ripetuta (prima nascevano due pizze)
+  ["una margherita | sì una margherita | ben cotta","1 MARGHERITA [BEN COTTA] | - | -"],
+  ["una margherita | una margherita | ben cotta","1 MARGHERITA [BEN COTTA] | - | -"],
+  ["una margherita | sì | una margherita | ben cotta","1 MARGHERITA [BEN COTTA] | - | -"],
+  ["una margherita sì una margherita | ben cotta","1 MARGHERITA [BEN COTTA] | - | -"],
+  ["un dodi burger | sì un dodi burger | al sangue","1 DODI BURGER [AL SANGUE] | - | -"],
+  ["una margherita | sì una margherita | senza mozzarella","1 MARGHERITA [\u2212 MOZZARELLA] | - | -"],
+  ["una margherita | sì una margherita | anzi una diavola","1 DIAVOLA | - | -"],
+  ["una margherita | una margherita | no scusa una diavola","1 DIAVOLA | - | -"],
+  // anche l'aggiunta ridetta da lei non ne fa nascere una terza
+  ["una margherita | e un'altra margherita | sì un'altra margherita | per le otto","1 MARGHERITA; 1 MARGHERITA | 20:00 | -"],
+  ["una margherita | sì una margherita | e un'altra margherita senza mozzarella | un'altra margherita senza mozzarella | per le otto","1 MARGHERITA; 1 MARGHERITA [\u2212 MOZZARELLA] | 20:00 | -"],
+  ["una margherita sì una margherita e un'altra margherita sì un'altra margherita","1 MARGHERITA; 1 MARGHERITA | - | -"],
+  ["una margherita | e una diavola | sì e una diavola","1 MARGHERITA; 1 DIAVOLA | - | -"],
+  ["una margherita | sì e una diavola","1 MARGHERITA; 1 DIAVOLA | - | -"],
+  ["una margherita | un'altra margherita | e un'altra margherita","1 MARGHERITA; 1 MARGHERITA; 1 MARGHERITA | - | -"],
+  // chi ne vuole un'altra lo dice: restano due
+  ["una margherita | anche una margherita","1 MARGHERITA; 1 MARGHERITA | - | -"],
+  ["una margherita | sì | e un'altra margherita","1 MARGHERITA; 1 MARGHERITA | - | -"],
+  ["una margherita | io una margherita","1 MARGHERITA; 1 MARGHERITA | - | -"],
+  ["una margherita | anch'io una margherita","1 MARGHERITA; 1 MARGHERITA | - | -"],
+  ["una margherita | una margherita anche per me","1 MARGHERITA; 1 MARGHERITA | - | -"],
+  ["una margherita | mettimi una margherita","1 MARGHERITA; 1 MARGHERITA ? | - | -", "ripetuta"],
+  ["una margherita | anzi due","2 MARGHERITA | - | -"],
+  ["una margherita | ne facciamo due","2 MARGHERITA | - | -"],
+  // anche dentro una telefonata lunga: con la «e» o con «per me» davanti solo alla seconda è un'aggiunta (fino al cervello 37 spariva in silenzio)
+  ["buonasera | una margherita | e una margherita | per le otto","1 MARGHERITA; 1 MARGHERITA | 20:00 | -"],
+  ["buonasera | una margherita | per me una margherita | per le otto","1 MARGHERITA; 1 MARGHERITA | 20:00 | -"],
+  ["buonasera | sì e una napoli | e una napoli | per le otto","1 NAPOLI | 20:00 | -"],
+  ["buonasera | una margherita | una margherita | per le otto","1 MARGHERITA | 20:00 | -"],
+  // se poi la ragazza rilegge un numero più alto e il conto torna con quelle ripetute, erano in più davvero: la riga prende il suo numero (prima il «due» spariva)
+  ["una margherita | una margherita | allora due margherite giusto","2 MARGHERITA | - | -"],
+  ["una margherita | sì una margherita | allora due margherite giusto","2 MARGHERITA | - | -"],
+  ["una margherita | una margherita | una diavola | allora due margherite e una diavola giusto","2 MARGHERITA; 1 DIAVOLA | - | -"],
+  ["una margherita una margherita e una capricciosa | due margherite e una capricciosa | sì | per le otto","2 MARGHERITA; 1 CAPRICCIOSA | 20:00 | -"],
+  ["buonasera | una margherita | una margherita | e una capricciosa | due margherite e una capricciosa | sì | per le otto","2 MARGHERITA; 1 CAPRICCIOSA | 20:00 | -"],
+  ["una margherita | una margherita | allora tre margherite giusto","1 MARGHERITA ? | - | -", "nel riepilogo 3"],                          // il conto non torna nemmeno così: si chiede
+  // di fila, ma la seconda continua: sono due pizze diverse, non una ripetizione
+  ["una salsiccia una salsiccia e cipolla e una salsiccia e funghi","1 SALSICCIA; 1 SALSICCIA [+ CIPOLLA]; 1 SALSICCIA [+ FUNGHI] | - | -"],
+  ["due margherite | due margherite | allora quattro margherite giusto","4 MARGHERITA | - | -"],
+  ["una margherita | una margherita | allora una margherita giusto","1 MARGHERITA | - | -"],
 ];
 
 var giuste = 0, sbagliate = [];

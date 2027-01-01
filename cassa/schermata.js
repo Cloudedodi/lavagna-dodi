@@ -194,7 +194,8 @@
     });
   }
   function alMod(s, k) { s.al.mod = s.al.mod || {}; s.al.mod[k] = s.v ? s.v.mod.filter(function (t) { return chiaveMod(t) === k; })[0] || "" : ""; }
-  var ESCLUSE = [["BEN COTTA", "POCO COTTA"], ["BEN COTTO", "POCO COTTO", "AL SANGUE", "COTTURA MEDIA"], ["ALTA", "SOTTILE", "TIRATA"]];
+  // Tirata e alta si possono volere insieme («magari uno vuole la pizza tirata e alta anche», Dorjan, 31/12/2026, sera): la sottile esclude l'una e l'altra
+  var ESCLUSE = [["BEN COTTA", "POCO COTTA"], ["BEN COTTO", "POCO COTTO", "AL SANGUE", "COTTURA MEDIA"], ["ALTA", "SOTTILE"], ["TIRATA", "SOTTILE"]];
   var mano = {
     qta: function (l, id, q) {
       var s = trova(l, id); if (!s) return;
@@ -860,7 +861,8 @@
     soldi: "<svg viewBox='0 0 24 24'><rect x='2' y='6' width='20' height='12' rx='2' fill='none' stroke='currentColor' stroke-width='2'/><circle cx='12' cy='12' r='2.8' fill='currentColor'/><path d='M5.5 9.5v5m13-5v5' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg>",
     carta: "<svg viewBox='0 0 24 24'><rect x='2' y='5' width='20' height='14' rx='2.5' fill='none' stroke='currentColor' stroke-width='2'/><path d='M2 10h20' stroke='currentColor' stroke-width='3.4'/><path d='M6 15h4' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg>",
     cestino: "<svg viewBox='0 0 24 24'><path d='M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>",
-    piu: "<svg viewBox='0 0 24 24'><path d='M12 5v14M5 12h14' fill='none' stroke='currentColor' stroke-width='2.8' stroke-linecap='round'/></svg>"
+    piu: "<svg viewBox='0 0 24 24'><path d='M12 5v14M5 12h14' fill='none' stroke='currentColor' stroke-width='2.8' stroke-linecap='round'/></svg>",
+    spunta: "<svg viewBox='0 0 24 24'><path d='M4.5 12.5l5 5L19.5 7' fill='none' stroke='currentColor' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/></svg>"
   };
   function ico(n) { return h("i", { cl: "ico", html: ICO[n], "aria-hidden": "true" }); }
 
@@ -1016,8 +1018,9 @@
   // ---------- l'orecchio ----------
   function accendiOrecchio() {
     function no() { S.orecchio = { ok: false, messaggio: S.orecchio.ok ? "Il microfono non parte." : S.orecchio.messaggio }; disegna(); }
-    // lo stesso orecchio del diario (quello nuovo, dal 30/12): senza «leggero» ascolterebbe con quello vecchio
-    try { Promise.resolve(orecchio().accendi({ lati: true, banco: "tasto", leggero: { peso: 1.6, larghezza: 6, spinta: 1.6, letture: 1 } })).catch(no); } catch (e) { no(); }
+    // lo stesso orecchio del diario (quello nuovo, dal 30/12): senza «leggero» ascolterebbe con quello vecchio.
+    // cavoSubito: col cavo l'ordine si apre quattro decimi dopo che è cominciata la telefonata, senza aspettare di capire «Dodi, buonasera» (Dorjan, 31/12/2026, sera)
+    try { Promise.resolve(orecchio().accendi({ lati: true, banco: "tasto", cavoSubito: 0.4, leggero: { peso: 1.6, larghezza: 6, spinta: 1.6, letture: 1 } })).catch(no); } catch (e) { no(); }
   }
   var latiCambiati = false;
   function rifaiAscolto() { if (!latiCambiati || S.aperti.some(function (l) { return l.voce.viva; })) return; latiCambiati = false; try { orecchio().spegni(); } catch (e) { /* era già spento */ } accendiOrecchio(); }
@@ -1338,12 +1341,32 @@
     return out.slice(0, 3);
   }
   function conto(l) { var c = U.conto(l); c.modo = l.modo; return c; }
+  // Il menù battuto a mano (Dorjan, 31/12/2026, sera: «oltre ai burger ho bisogno che sotto ci sia il menu combo e il menu con bibita»). I tasti non mettono
+  // una riga «menù»: mettono i pezzi che mancano (il burger se non ce n'è già uno fuori menù, il fritto, la bibita) e il prezzo lo fa il conto, come sempre.
+  // Col menù vanno solo questi quattro fritti: «niente alette e nuggets, quindi non dare la possibilità alla cassiera di selezionarli nel menù».
+  var MENU_FRITTI = ["PATATE FRITTE", "ANELLI DI CIPOLLA", "CROCCHETTE DI PATATE", "MOZZARELLINE FRITTE"];
+  function menuFatti(c) { var m = c.menu.filter(function (x) { return x.burger && x.fritto; }); return { tutti: m.length, bere: m.filter(function (x) { return x.bevanda; }).length }; }
+  function passoMenu(c, p) {                           // -> "burger" | "fritto" | "bibita" | "" (fatto)
+    var R = (root.DodiLingua || {}).MENU_REGOLE || { burger: [] }, f = menuFatti(c);
+    if (f.tutti <= p.da) return c.pezzi.some(function (r) { return r.cat === "burger" && R.burger.indexOf(r.n) >= 0 && c.per[r.id].fuori > 0; }) ? "fritto" : "burger";
+    return p.quale === "bibita" && f.bere <= p.daBere ? "bibita" : "";
+  }
+  // La voce eliminata non resta nell'elenco. Per dieci secondi in basso c'è scritto cosa è stato tolto: un tocco lì la rimette com'era (un dito sbagliato capita)
+  var orologioTolta = null;
+  function tolta(r, id) {
+    clearTimeout(orologioTolta); S.avviso = { tipo: "tolta", testo: "Tolta: " + r.qta + " " + nome(r) + ". Tocca qui per rimetterla.", fai: "rimetti", id: id };
+    orologioTolta = setTimeout(function () { if (S.avviso && S.avviso.fai === "rimetti") { S.avviso = null; disegna(); } }, 10000);
+  }
 
   // ---------- pezzi di schermata ----------
+  // Ogni burger ha la sua salsa (Dorjan, 31/12/2026, sera: «per ogni burger voglio la propria salsa»). Dentro resta SALSA, come la scrive il cervello e come
+  // esce sulla comanda: qui cambia solo quello che legge la ragazza. Del Classic e del Veggie il nome non si sa: resta «salsa».
+  var SALSE = { "DODI BURGER": "SALSA MA CHE TO' DICO A FA'", "BURGERREDOLO": "SALSA SANGUE DI DRAGO", "CHICKEN BURGER": "SALSA CHICKEN FILL" }, SALSA_SOLA = /\bSALSA\b(?! (?:BARBECUE|PICCANTE))/;
   function mods(r, corto) {
     var o = []; r = letta(r);
+    var pz = r.cat === "pizza" || r.cat === "calzone", sal = r.cat === "burger" ? SALSE[r.n] : null;
     (r.gusti || []).forEach(function (g, i) { o.push(h("span", { cl: "gusto" }, h("b", {}, (i + 1) + "\u00b0"), " " + bello(g.n), g.mod.map(function (t) { return mod(t); }))); });
-    r.mod.forEach(function (t) { o.push(mod(t === "\u2212 POMODORO" && (r.cat === "pizza" || r.cat === "calzone") ? "BIANCA" : t)); }); r.note.forEach(function (t) { o.push(h("span", { cl: "mod" }, t.toLowerCase())); });
+    r.mod.forEach(function (t) { o.push(mod(pz && t === "\u2212 POMODORO" ? "BIANCA" : pz && t === "+ POMODORO" && (P.ricetta(r.n, r.cat) || []).indexOf("POMODORO") < 0 ? "ROSSA" : sal ? t.replace(SALSA_SOLA, sal) : t)); }); r.note.forEach(function (t) { o.push(h("span", { cl: "mod" }, t.toLowerCase())); });
     return o.length ? h("span", { cl: "mods" + (corto ? " corte" : "") }, o) : null;
   }
   function mod(t) { var m = /^([+\u2212]) (.*)$/.exec(t); return m ? h("span", { cl: "mod" }, h("b", { cl: m[1] === "+" ? "piu" : "meno" }, m[1]), m[2].toLowerCase()) : h("span", { cl: "mod" }, t.toLowerCase()); }
@@ -1410,7 +1433,7 @@
   }
   function rigaOrdine(l, c, s, g) {
     if (s.spostata) return null;                     // è nell'altro ordine
-    if (s.tolta) { var x = U.vista(l, s); return B("rimetti", "riga tolta", { k: s.id, "data-id": s.id }, h("span", { cl: "qta" }, String(x.qta)), h("span", { cl: "cosa" }, h("b", {}, nome(x))), h("span", { cl: "euro" }, "tolta")); }
+    if (s.tolta) return null;                        // «se faccio elimina fai in modo che scompaia del tutto» (Dorjan, 31/12/2026, sera)
     var r = c.pezzi.filter(function (y) { return y.id === s.id; })[0], p = prezzoDi(c, r), gg = (g[s.id] || []).filter(function (d) { return d.tipo !== "prezzo"; }), qui = S.panno.tipo === "riga" && S.panno.id === s.id, nuova = s.visto === undefined;
     if (nuova) s.visto = Date.now();
     return B("riga", "riga g-" + P.gruppoDi(letta(r).n, r.cat) + (qui ? " qui" : "") + (gg.length ? " giallo" : "") + (Date.now() - s.visto < 900 && s.v ? " nuova" : ""), { k: s.id, "data-id": s.id, "aria-pressed": String(qui) },
@@ -1426,14 +1449,14 @@
     return B("chat", "messaggio", { k: "messaggio", "data-id": l.scritto }, h("span", { cl: "sotto" }, "Scritto da " + m.chi + ". Tocca per aprire la chat"), m.testi.slice(-12).map(function (t, i, z) { return h("p", { cl: m.ancora && i === z.length - 1 ? "ultimo" : "" }, t); }), m.avvisi.map(function (t) { return h("p", { cl: "guardaci" }, t); }));
   }
   function vOrdine(l, c, g) {
-    var righe = l.pezzi.filter(function (s) { return !s.eco && !s.divisa; }), orfani = c.menu.filter(function (m) { return m.dubbio && !m.burger && !m.fritto && !m.bevanda; });
+    var righe = l.pezzi.filter(function (s) { return !s.eco && !s.divisa && !s.tolta; }), orfani = c.menu.filter(function (m) { return m.dubbio && !m.burger && !m.fritto && !m.bevanda; });
     return h("main", { cl: "ordine", k: "ordine" }, testa(l, c),
       h("section", { cl: "foglio", k: "foglio-" + l.id }, messaggioDi(l), h("div", { cl: "righe" },
         righe.map(function (s) { return rigaOrdine(l, c, s, g); }),
         orfani.length ? B("gruppo", "riga giallo", { k: "orfani", "data-id": "burger" }, h("span", { cl: "qta" }, String(orfani.length)), h("span", { cl: "cosa" }, h("b", {}, bello(orfani[0].nome).replace("Menu", "Men\u00f9")), h("span", { cl: "domanda" }, "Con che burger e che fritto?")), h("span", { cl: "euro" }, "")) : null,
         l.modo === "consegna" ? B("campo", "riga", { k: "consegna", "data-id": "consegna" }, h("span", { cl: "qta" }, ""), h("span", { cl: "cosa" }, h("b", {}, "Consegna"), h("span", { cl: "mods" }, "costo da scrivere a mano")), h("span", { cl: "euro" + (l.consegna === null ? " senza" : "") }, l.consegna === null ? "quanto?" : euro(l.consegna))) : null,
         l.nota ? B("campo", "riga nota", { k: "nota", "data-id": "nota" }, h("span", { cl: "qta" }, "!"), h("span", { cl: "cosa" }, h("b", {}, l.nota))) : null,
-        !righe.length && l.modo !== "consegna" ? h("p", { cl: "attesa" + (nonSiSente(l) ? " forte" : ""), k: "attesa" }, nonSiSente(l) ? (l.canale === "telefono" ? "Non sento il cliente: metti il vivavoce, oppure ripeti tu l'ordine." : "Non sento il cliente: ripeti tu l'ordine.") : l.voce.viva ? "Ti ascolto\u2026" : "Tocca i prodotti, oppure \u00abAscolta\u00bb.") : null,
+        !righe.length && l.modo !== "consegna" ? h("p", { cl: "attesa" + (nonSiSente(l) ? " forte" : l.voce.viva && l.canale === "telefono" ? " tel" : ""), k: "attesa" }, nonSiSente(l) ? (l.canale === "telefono" ? "Non sento il cliente: metti il vivavoce, oppure ripeti tu l'ordine." : "Non sento il cliente: ripeti tu l'ordine.") : l.voce.viva ? (l.canale === "telefono" ? "Telefonata in corso. Ti ascolto\u2026" : "Ti ascolto\u2026") : "Tocca i prodotti, oppure \u00abAscolta\u00bb.") : null,
         B("lato", "riga soloStretto", { k: "piu", "data-id": "banco" }, h("span", { cl: "qta" }, "+"), h("span", { cl: "cosa" }, h("b", {}, "Aggiungi a mano"))))),
       h("section", { cl: "banco", k: "banco" }, banco(l, c, g)));
   }
@@ -1442,19 +1465,30 @@
   function chiudiPanno(testo) { return B("fatto", "tasto chiaro", { k: "fatto" }, testo || "Fatto"); }
   function gruppi() {
     return h("div", { cl: "gruppi", k: "gruppi" }, B("cerca", "tasto" + (S.panno.tipo === "cerca" ? " qui" : ""), { k: "cerca", "aria-label": "Cerca" }, ico("cerca")),
-      P.tasti.map(function (g) { return B("gruppo", "tasto g-" + g.id + (S.panno.tipo === "tasti" && S.panno.gruppo === g.id ? " qui" : ""), { k: g.id, "data-id": g.id }, g.nome); }), S.panno.cambia ? null : B("fatto", "tasto soloStretto", { k: "fine" }, "Fatto"));
+      P.tasti.map(function (g) { return B("gruppo", "tasto g-" + g.id + ((S.panno.tipo === "tasti" || S.panno.tipo === "menu") && S.panno.gruppo === g.id ? " qui" : ""), { k: g.id, "data-id": g.id }, g.nome); }), S.panno.cambia ? null : B("fatto", "tasto soloStretto", { k: "fine" }, "Fatto"));
   }
   var VENDUTI = {}; "MARGHERITA SALSICCIA DIAVOLA COTTO WURSTEL BUFALA PATATINE TONNO CRUDO PANCETTA FUNGHI MARINARA PORCINI CIPOLLA ROSSA STRIA SPECK GORGONZOLA".split(" ").concat(["NAPOLI", "4 STAGIONI", "VERDURE GRIGLIATE", "4 FORMAGGI", "VECCHIA MODENA", "CAPRICCIOSA", "ZOLA E SALAMINO", "REGINA MARGHERITA", "GAGLIARDA", "AMATRICE", "MAGISTRALE", "BOSCAIOLA", "BIZZARRA", "5 STAGIONI", "PORCELLONE"]).forEach(function (n, i) { VENDUTI[n] = i + 1; });
   function soldi(x) { return x === null || x === undefined ? "?" : Math.round(x * 100) % 100 ? euro(x) : String(Math.round(x)); }      // 16, 19, 21,50
-  function voceTasto(l, v) {
+  // I tasti di un gruppo sfumano dal più acceso al meno acceso (Dorjan, 31/12/2026, sera: «così ogni pizza sembra uguale… teniamo tutto rosso per le pizze
+  // classiche, ma vai a sfumare dal più acceso a meno acceso e fai uguale per tutte le categorie»). Per ogni gruppo il colore del primo tasto e quello
+  // dell'ultimo: in mezzo si mescolano. La scritta resta quella del gruppo (schermata.css, --gt): le prove controllano che si legga su ogni tasto (4,5 a 1).
+  var SFUMA = { classiche: ["#d13f2f", "#7c241c"], bianche: ["#f6efe0", "#b5a88f"], speciali: ["#8a57d6", "#472a78"], mezzi: ["#17806f", "#0e4a43"], burger: ["#9a6234", "#553519"],
+    fritti: ["#f7cf4a", "#b08d24"], piadine: ["#ee8a40", "#c26f2e"], panini: ["#d9b47a", "#9f7d47"], insalate: ["#2c8244", "#174a26"], bere: ["#2d76c4", "#1a4474"] };
+  function sfuma(gruppo, t) {
+    var c = SFUMA[gruppo], o = "#", i, a, b, v;
+    for (i = 1; i < 6; i += 2) { a = parseInt(c[0].substr(i, 2), 16); b = parseInt(c[1].substr(i, 2), 16); v = Math.round(a + (b - a) * t).toString(16); o += v.length < 2 ? "0" + v : v; }
+    return o;
+  }
+  function voceTasto(l, v, t) {
     var fin = S.finiti.indexOf(v.n) >= 0 || (P.ricetta(v.n, v.cat) || []).some(function (x) { return S.finiti.indexOf(x) >= 0; });
     var f = v.fascia ? P.fasce.filter(function (x) { return x.id === v.fascia; })[0] : null;
-    return B("prodotto", "tasto voce g-" + P.gruppoDi(v.n, v.cat) + (fin ? " finito" : ""), { k: v.cat + v.n + (v.fascia || ""), "data-n": v.n, "data-cat": v.cat, "data-fascia": v.fascia || null },
+    var gr = P.gruppoDi(v.n, v.cat);
+    return B("prodotto", "tasto voce g-" + gr + (fin ? " finito" : ""), { k: v.cat + v.n + (v.fascia || ""), "data-n": v.n, "data-cat": v.cat, "data-fascia": v.fascia || null, style: t === undefined || fin || !SFUMA[gr] ? null : "--k:" + sfuma(gr, t) },
       h("b", {}, f ? "\u00bd metro da " + soldi(P.prezzoFascia(f.id, l.modo)) : acapo(v.cat === "pizza" || v.cat === "piadina" && v.n !== "PIADINA" ? bello(v.n) : nome(v))), f ? h("small", {}, f.nome) : fin ? h("small", {}, "finito") : null);
   }
   function griglia(l, voci) {
     if (S.imp.tasti === "venduti") voci = voci.map(function (v, i) { return { v: v, i: i }; }).sort(function (a, b) { return (VENDUTI[a.v.n] || 99) - (VENDUTI[b.v.n] || 99) || a.i - b.i; }).map(function (x) { return x.v; });
-    return h("div", { cl: "griglia", k: "g" + (S.panno.gruppo || "") + S.panno.tipo }, voci.map(function (v) { return voceTasto(l, v); }));
+    return h("div", { cl: "griglia", k: "g" + (S.panno.gruppo || "") + S.panno.tipo }, voci.map(function (v, i) { return voceTasto(l, v, voci.length > 1 ? i / (voci.length - 1) : 0); }));
   }
   function tastiera(ok) {
     return h("div", { cl: "tastiera", k: "tastiera" }, ["QWERTYUIOP", "ASDFGHJKL'", "ZXCVBNM"].map(function (r, i) {
@@ -1494,12 +1528,22 @@
     if (t === "nota") return [h("div", { cl: "titolo", k: "titolo" }, scritto("Nota: esce grande su tutte e due le comande", p.testo, ""), l.nota ? B("notaVia", "tasto", { k: "nv" }, "Togli") : null), h("div", { cl: "trovati", k: "rapide" }, ["Allergia: ", "Celiaco. ", "Senza lattosio. ", "Chiama quando \u00e8 pronto. "].map(function (x) { return B("frase", "tasto", { k: x, "data-id": x }, x.replace(/[.:] $/, "")); })), tastiera("Fatto")];
     if (t === "prezzo" || t === "consegna") return [h("div", { cl: "titolo", k: "titolo" }, scritto(t === "consegna" ? "Costo della consegna" : p.ing ? "Quanto in pi\u00f9 per " + p.ing.toLowerCase() : "Prezzo di " + bello(p.n), p.testo ? p.testo + " \u20ac" : "", ""), B("prezzoOk", "tasto chiaro", { k: "ok" }, "Fatto")), numeri(",")];
     if (t === "manuale") return [h("div", { cl: "titolo", k: "titolo" }, scritto(p.passo === 2 ? "Prezzo" : "Che cos'\u00e8?", p.passo === 2 ? (p.prezzo ? p.prezzo + " \u20ac" : "") : p.testo, ""), h("div", { cl: "tre" }, [["pizzeria", "Pizzeria"], ["cucina", "Cucina"], ["conto", "Solo conto"]].map(function (x) { return B("reparto", "scelta" + (p.reparto === x[0] ? " qui" : ""), { k: x[0], "data-id": x[0] }, x[1]); })), B("manualeOk", "tasto chiaro", { k: "ok" }, p.passo === 2 ? "Fatto" : "Prezzo")), p.passo === 2 ? numeri(",") : tastiera("")];
+    if (t === "menu") {
+      var pm = passoMenu(c, p), RM = (root.DodiLingua || {}).MENU_REGOLE || { burger: [], fritti: [], bibite: [] };
+      if (!pm) { panno("tasti", { gruppo: "burger" }); p = S.panno; t = p.tipo; }
+      else {
+        var sc = pm === "burger" ? RM.burger.map(function (n) { return { n: n, cat: "burger" }; }) : pm === "fritto" ? MENU_FRITTI.filter(function (n) { return RM.fritti.indexOf(n) >= 0; }).map(function (n) { return { n: n, cat: "fritto" }; }) : RM.bibite.map(function (n) { return { n: n, cat: "bevanda" }; });
+        return [gruppi(), h("div", { cl: "titolo", k: "titolo" }, h("h3", {}, (p.quale === "bibita" ? "Men\u00f9 con bibita" : "Men\u00f9 combo") + ": " + (pm === "burger" ? "quale burger?" : pm === "fritto" ? "quale fritto?" : "quale bibita?")), chiudiPanno("Lascia")),
+          h("div", { cl: "griglia", k: "menu" + pm }, sc.map(function (v) { var fin = S.finiti.indexOf(v.n) >= 0; return B("menuScelta", "tasto voce g-" + P.gruppoDi(v.n, v.cat) + (fin ? " finito" : ""), { k: v.n, "data-n": v.n, "data-cat": v.cat }, h("b", {}, acapo(nome(v))), fin ? h("small", {}, "finito") : null); }))];
+      }
+    }
     if (t === "cerca") {
       var q = (p.testo || "").toUpperCase(), voci = []; if (q.length) P.tasti.forEach(function (gr) { gr.voci.forEach(function (v) { var nn = nome(v).toUpperCase(); if (nn.indexOf(q) === 0 || nn.indexOf(" " + q) >= 0 || v.n.indexOf(q) === 0) voci.push(v); }); });
       return [p.cambia ? cambiando(l, p) : gruppi(), h("div", { cl: "titolo", k: "titolo" }, scritto("Cerca", p.testo, "")), h("div", { cl: "trovati voci", k: "voci" }, voci.slice(0, 6).map(function (v) { return voceTasto(l, v); })), tastiera("")];
     }
     var gr = P.tasti.filter(function (x) { return x.id === p.gruppo; })[0] || P.tasti[0], tutte = gr.voci;
-    return [p.cambia ? cambiando(l, p) : null, gruppi(), griglia(l, tutte), !p.cambia && gr.id === "mezzi" ? h("div", { cl: "griglia", k: "man" }, B("manuale", "tasto voce", { k: "manuale" }, h("b", {}, "Fuori men\u00f9"), h("small", {}, "nome e prezzo a mano"))) : null];
+    return [p.cambia ? cambiando(l, p) : null, gruppi(), griglia(l, tutte), !p.cambia && gr.id === "mezzi" ? h("div", { cl: "griglia", k: "man" }, B("manuale", "tasto voce", { k: "manuale" }, h("b", {}, "Fuori men\u00f9"), h("small", {}, "nome e prezzo a mano"))) : null,
+      !p.cambia && gr.id === "burger" ? h("div", { cl: "griglia", k: "menuTasti" }, [["", "Men\u00f9 combo", "burger e fritto"], ["bibita", "Men\u00f9 con bibita", "burger, fritto e bibita"]].map(function (x) { return B("menuMano", "tasto voce menuTasto", { k: "m" + x[0], "data-id": x[0] }, h("b", {}, x[1]), h("small", {}, x[2])); })) : null];
   }
   function cambiando(l, p) { var s = U.trova(l, p.cambia); return h("div", { cl: "titolo", k: "cambio" }, h("h3", {}, "Al posto di " + (s ? nome(U.vista(l, s)) : "") + ":"), B("riga", "tasto chiaro", { k: "annulla", "data-id": p.cambia }, "Lascia")); }
 
@@ -1510,9 +1554,11 @@
     var r = c.pezzi.filter(function (x) { return x.id === s.id; })[0], p = S.panno, cat = r.cat, gi = cat === "mezzometro" ? Math.min(p.gusto || 0, (r.gusti || []).length) : -1, gu = gi >= 0 ? (r.gusti || [])[gi] : null;
     var ric = P.ricetta(gu ? gu.n : r.n, gu ? "pizza" : cat) || [], mm = gu ? gu.mod : r.mod, per = {}, corpo = [];
     mm.forEach(function (t) { per[U.chiaveMod(t)] = t; });
+    var sal = cat === "burger" ? SALSE[r.n] : null;
     function ing(n, dentro) {
-      var t = per[n], via = t && t.charAt(0) === "\u2212", si = t && !via;
-      return B("ingr", "tasto ing" + (via ? " via" : si ? " qui" : ""), { k: (dentro ? "d" : "a") + n, "data-id": n, "aria-pressed": String(!!t) }, h("b", {}, acapo((via ? "\u2212 " : "") + (si ? t.toLowerCase() : n.toLowerCase()))));
+      var t = per[n], via = t && t.charAt(0) === "\u2212", si = t && !via, scritta = si ? t : n;
+      if (sal) scritta = scritta.replace(SALSA_SOLA, sal);
+      return B("ingr", "tasto ing" + (via ? " via" : si ? " qui" : ""), { k: (dentro ? "d" : "a") + n, "data-id": n, "aria-pressed": String(!!t) }, h("b", {}, acapo((via ? "\u2212 " : "") + scritta.toLowerCase())));
     }
     var sopra = [testaRiga(l, r)];
     var dom = guai.filter(function (x) { return x.tipo !== "fascia"; }), dubF = guai.filter(function (x) { return x.tipo === "fascia"; })[0];
@@ -1520,6 +1566,7 @@
     function finale(k) { return sopra.concat([h("div", { cl: "scorre", k: "sc" + s.id + (k || "") }, corpo)]); }
     function vicini(titolo) {
       var voci = P.tasti.reduce(function (a, x) { return a.concat(x.voci); }, []).filter(function (v) { return v.cat === cat && v.n !== r.n; });
+      if (cat === "fritto" && (c.per[r.id] || {}).menu > 0) voci = voci.filter(function (v) { return MENU_FRITTI.indexOf(v.n) >= 0; });      // nel menù niente alette e nuggets
       corpo.push(titolo ? h("div", { cl: "eti cambio", k: "h3" }, titolo) : null, h("div", { cl: "griglia", k: "vic" }, voci.map(function (v) { return B("vicino", "tasto voce g-" + P.gruppoDi(v.n, v.cat), { k: v.n, "data-n": v.n, "data-cat": v.cat }, h("b", {}, acapo(cat === "bevanda" || cat === "burger" || cat === "fritto" ? nome(v) : bello(v.n)))); })));
     }
     if (U.GENERICI[r.n] && r.n !== "PIADINA") { vicini(""); return finale("g"); }                  // «una birra»: quale?
@@ -1531,9 +1578,15 @@
         h("div", { cl: "fasce", k: "fasce" }, P.fasce.map(function (x) { return B("fascia", "scelta" + (fsc.id === x.id ? " qui" : dubF && dubF.giusta === x.id ? " dubbio" : ""), { k: x.id, "data-id": x.id, "aria-pressed": String(fsc.id === x.id), "aria-label": "Mezzo metro da " + soldi(P.prezzoFascia(x.id, l.modo)) + ", " + x.nome }, soldi(P.prezzoFascia(x.id, l.modo))); }))));
       if (!gu || p.pizze) { corpo.push(h("div", { cl: "griglia", k: "pz" + gi }, (gu ? [B("gustoVia", "tasto voce elimina", { k: "via" }, h("b", {}, "Togli gusto"))] : []).concat(P.pizze().map(function (v) { return B("gustoPizza", "tasto voce g-" + P.gruppoDi(v.n, "pizza") + (gu && gu.n === v.n ? " qui" : ""), { k: v.n, "data-id": v.n }, h("b", {}, acapo(bello(v.n)))); })))); return finale("p" + gi); }
     }
-    var cot = P.cotture[cat];
-    if (cot) corpo.push(h("div", { cl: "striscia come", k: "cot" }, h("span", { cl: "eti" }, "Cottura"),
-      h("div", { cl: "griglia fitta" }, cot.map(function (t) { return B("cottura", "tasto ing" + (r.note.indexOf(t) >= 0 ? " qui" : ""), { k: t, "data-id": t, "aria-pressed": String(r.note.indexOf(t) >= 0) }, h("b", {}, t.toLowerCase())); }))));
+    var cot = P.cotture[cat], basi = [];
+    // «Insieme a tirata alta, metti anche l'opzione bianca e rossa… magari vuole una pancetta rossa» (Dorjan, 31/12/2026, sera). Sono il pomodoro tolto o
+    // aggiunto, con un tocco solo. Accesa quella che la pizza è adesso: così «Bianca» e il tasto «Pomodoro» di «Togli» dicono sempre la stessa cosa
+    if (cat === "pizza" || cat === "calzone") {
+      var pom = per["POMODORO"] || "", rossaOra = ric.indexOf("POMODORO") >= 0 ? pom.charAt(0) !== "\u2212" : pom.charAt(0) === "+", biancaOra = ric.length ? !rossaOra : pom.charAt(0) === "\u2212";
+      basi = [["BIANCA", "bianca", biancaOra], ["ROSSA", "rossa", rossaOra]].map(function (x) { return B("base", "tasto ing base " + x[1] + (x[2] ? " qui" : ""), { k: x[0], "data-id": x[0], "aria-pressed": String(x[2]) }, h("b", {}, x[1])); });
+    }
+    if (cot) corpo.push(h("div", { cl: "striscia come", k: "cot" }, h("span", { cl: "eti" }, basi.length ? "Come" : "Cottura"),
+      h("div", { cl: "griglia fitta" + (basi.length ? " nove" : "") }, basi.concat(cot.map(function (t) { return B("cottura", "tasto ing" + (r.note.indexOf(t) >= 0 ? " qui" : ""), { k: t, "data-id": t, "aria-pressed": String(r.note.indexOf(t) >= 0) }, h("b", {}, t.toLowerCase())); })))));
     var agg = P.aggiungibili[cat];
     if (agg) {
       var altri = Object.keys(per).filter(function (n) { return ric.indexOf(n) < 0 && agg.indexOf(n) < 0; }), lista = altri.concat(agg.filter(function (n) { return ric.indexOf(n) < 0; }));
@@ -1550,11 +1603,13 @@
   }
   function testaRiga(l, r) {
     var f = r.cat === "mezzometro", altri = S.aperti.some(function (x) { return x !== l && !x.modifica; });
-    return h("div", { cl: "titolo dellaRiga g-" + P.gruppoDi(letta(r).n, r.cat), k: "titolo" }, B("quanti", "tasto stretto", { k: "-", "data-id": "-1", "aria-label": "Uno in meno" }, "\u2212"), h("b", { cl: "n" }, String(r.qta)), B("quanti", "tasto stretto", { k: "+", "data-id": "1", "aria-label": "Uno in pi\u00f9" }, "+"),
+    // «Il tasto elimina mettilo più vicino, più verso dove si vedono gli ordini che si sta componendo»; «il tasto fatto mettimelo di facile uso» (Dorjan, 31/12/2026, sera)
+    return h("div", { cl: "titolo dellaRiga g-" + P.gruppoDi(letta(r).n, r.cat), k: "titolo" }, B("togli", "tasto elimina", { k: "togli", "aria-label": "Elimina questa voce" }, ico("cestino"), h("span", {}, "Elimina")),
+      B("quanti", "tasto stretto", { k: "-", "data-id": "-1", "aria-label": "Uno in meno" }, "\u2212"), h("b", { cl: "n" }, String(r.qta)), B("quanti", "tasto stretto", { k: "+", "data-id": "1", "aria-label": "Uno in pi\u00f9" }, "+"),
       h("h3", {}, acapo(nome(r))),
       r.qta > 1 ? B("dividi", "tasto", { k: "dividi" }, /^(burger|panino|calzone|mezzometro)$/.test(r.cat) ? "Solo uno" : "Solo una") : null,
       f ? null : B("cambia", "tasto", { k: "cambia" }, "Cambia"), l.modifica || !altri ? null : B("sposta", "tasto", { k: "sposta" }, "Sposta"),
-      B("togli", "tasto elimina", { k: "togli", "aria-label": "Elimina questa voce" }, ico("cestino"), h("span", {}, "Elimina")), chiudiPanno());
+      B("fatto", "tasto fattoRiga", { k: "fatto", "aria-label": "Fatto: torna ai tasti" }, ico("spunta"), h("span", {}, "Fatto")));
   }
 
   // ----- si paga -----
@@ -1648,7 +1703,7 @@
   function fondo(l, c, g) {
     if (S.vista === "ordine" && l) {
       var prop = proposte(l, c), a = S.avviso && S.avviso.tipo !== "bene" ? S.avviso : avvisoFisso(), sotto = l.voce.viva && l.voce.testo ? "\u2026" + l.voce.testo.replace(/ ?\| ?/g, ", ").split(" ").slice(-9).join(" ") : "";
-      if (!a || a.tipo !== "errore" && a.fai !== "novita" && !(a.tipo === "chiedi" && l.voce.viva && !S.orecchio.ok && Date.now() - (S.orecchio.da || 0) < 20000)) a = (forse(l) ? { tipo: "chiedi", testo: "Era un ordine? Se no, \u00abElimina ordine\u00bb." } : null) || rigaSotto(l, c) || (prop.length ? null : a && a.tipo !== "bene" ? a : null);
+      if (!a || a.tipo !== "errore" && a.fai !== "novita" && a.fai !== "rimetti" && !(a.tipo === "chiedi" && l.voce.viva && !S.orecchio.ok && Date.now() - (S.orecchio.da || 0) < 20000)) a = (forse(l) ? { tipo: "chiedi", testo: "Era un ordine? Se no, \u00abElimina ordine\u00bb." } : null) || rigaSotto(l, c) || (prop.length ? null : a && a.tipo !== "bene" ? a : null);
       var m = mancano(l, c, g), vuoto = eVuoto(l);
       // «rendi possibile anche eliminare tutto l'ordine con un tasto» (Dorjan, 31/12/2026): c'era già («Cancella»), ma non si capiva. Ora dice cosa fa
       return h("footer", { cl: "fondo", k: "fondo" }, ascolta(l), B("campo", "tasto", { k: "nota", "data-id": "nota" }, "Nota"), B("butta", "tasto elimina" + (S.sicuro === "butta" ? " sicuro" : ""), { k: "butta", "aria-label": "Elimina tutto l'ordine" }, S.sicuro === "butta" ? h("span", {}, "Tocca ancora") : l.modifica ? h("span", {}, "Lascia com'era") : [ico("cestino"), h("span", {}, "Elimina ordine")]),
@@ -1709,8 +1764,18 @@
     butta: function () { var l = attivo(); if (!l) return; if (!eVuoto(l) && !l.modifica && !forse(l) && S.sicuro !== "butta") return chiediSicuro("butta"); butta(l, true); vai("elenco"); },
     lato: function (d) { S.lato = d.id; if (S.panno.tipo !== "tasti") tuttiTasti(); S.lato = d.id; },
     riga: function (d) { if (S.panno.tipo === "riga" && S.panno.id === d.id) tuttiTasti(); else panno("riga", { id: d.id }); },
-    fatto: function () { tuttiTasti(); }, rimetti: function (d) { U.mano.rimetti(attivo(), d.id); },
-    quanti: function (d) { var l = attivo(), s = U.trova(l, S.panno.id); U.mano.qta(l, s.id, U.vista(l, s).qta + +d.id); if (s.tolta) tuttiTasti(); },
+    fatto: function () { tuttiTasti(); }, rimetti: function (d) { U.mano.rimetti(attivo(), d.id); if (S.avviso && S.avviso.fai === "rimetti") S.avviso = null; },
+    quanti: function (d) { var l = attivo(), s = U.trova(l, S.panno.id), r = U.vista(l, s); U.mano.qta(l, s.id, r.qta + +d.id); if (s.tolta) { tuttiTasti(); tolta(r, s.id); } },
+    // «Menù combo» e «Menù con bibita»: si parte contando i menù che ci sono già, e si chiede un pezzo alla volta finché ce n'è uno in più
+    menuMano: function (d) { var f = menuFatti(conto(attivo())); panno("menu", { gruppo: "burger", quale: d.id === "bibita" ? "bibita" : "", da: f.tutti, daBere: f.bere }); },
+    menuScelta: function (d) { var l = attivo(), p = S.panno; U.mano.aggiungi(l, { n: d.n, cat: d.cat, reparto: P.reparto[d.cat] }); if (!passoMenu(conto(l), p)) panno("tasti", { gruppo: "burger" }); },
+    // «Bianca» e «Rossa»: tolgono o mettono il pomodoro. Se la pizza è già così, tolgono la modifica (torna come da menù)
+    base: function (d) {
+      var l = attivo(), s = U.trova(l, S.panno.id), r = U.vista(l, s), ric = P.ricetta(r.n, r.cat) || [], pom = ric.indexOf("POMODORO") >= 0, ora_ = r.mod.filter(function (t) { return U.chiaveMod(t) === "POMODORO"; })[0] || "";
+      var nuovo = d.id === "ROSSA" ? (pom ? "" : "+ POMODORO") : pom || !ric.length ? "\u2212 POMODORO" : "";
+      if (!ric.length && ora_ === nuovo) nuovo = "";
+      U.mano.mod(l, s.id, nuovo, "POMODORO");
+    },
     dividi: function () { var x = U.mano.dividi(attivo(), S.panno.id); if (x) panno("riga", { id: x.id }); },
     sposta: function () { panno("sposta", { id: S.panno.id }); },
     spostaIn: function (d) {
@@ -1718,7 +1783,7 @@
       var r = U.vista(l, U.trova(l, S.panno.id)), n = r.qta + " " + nome(r); if (!U.mano.sposta(l, S.panno.id, dove)) return tuttiTasti();
       salvaAperto(l); salvaAperto(dove); tuttiTasti(); avvisa("bene", n + " \u00e8 passata " + (d.id === "nuovo" ? "in un ordine nuovo." : "nell'ordine " + chiE(dove) + "."));
     },
-    togli: function () { U.mano.togli(attivo(), S.panno.id); tuttiTasti(); }, cambia: function () { var l = attivo(), r = U.vista(l, U.trova(l, S.panno.id)), gr = P.tasti.filter(function (g) { return g.voci.some(function (v) { return v.n === r.n && v.cat === r.cat; }); })[0]; panno("tasti", { gruppo: gr ? gr.id : "classiche", cambia: S.panno.id }); },
+    togli: function () { var l = attivo(), id = S.panno.id, r = U.vista(l, U.trova(l, id)); U.mano.togli(l, id); tuttiTasti(); tolta(r, id); }, cambia: function () { var l = attivo(), r = U.vista(l, U.trova(l, S.panno.id)), gr = P.tasti.filter(function (g) { return g.voci.some(function (v) { return v.n === r.n && v.cat === r.cat; }); })[0]; panno("tasti", { gruppo: gr ? gr.id : "classiche", cambia: S.panno.id }); },
     gruppo: function (d) { panno("tasti", { gruppo: d.id, cambia: S.panno.cambia }); }, cerca: function () { panno("cerca", { testo: "", cambia: S.panno.cambia }); },
     prodotto: function (d) {
       var l = attivo(), v = { n: d.n, cat: d.cat, reparto: P.reparto[d.cat] }, p = S.panno; if (d.fascia) v.prezzi = { fascia: d.fascia };      // il mezzo metro nasce con la versione del suo tasto

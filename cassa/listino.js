@@ -21,7 +21,7 @@
    { "": 12 } (il prezzo del prodotto). */
 (function (root) {
   "use strict";
-  var VERSIONE = "listino-4";
+  var VERSIONE = "listino-5";
   var L = root.DodiLingua || (typeof require === "function" ? require("../voce/prova/lingua.js") : null);
 
   // ---------- i prezzi di oggi: [asporto, sala] ----------
@@ -395,8 +395,9 @@
   var TASTI = [
     { id: "classiche", nome: "Classiche", voci: voci("pizza", senzaBianche(CLASSICHE)) },
     { id: "bianche", nome: "Bianche", voci: voci("pizza", BIANCHE) },
-    { id: "speciali", nome: "Speciali", voci: voci("pizza", senzaBianche(SPECIALI)) },
-    { id: "mezzi", nome: "\u00bd metro", voci: FASCE.map(function (f) { return { n: "1/2 METRO", cat: "mezzometro", reparto: REPARTO.mezzometro, fascia: f.id }; }).concat(voci("calzone", ["CALZONE", "CALZONE FARCITO"])) },
+    // i calzoni stanno con le speciali: «i calzoni mettili nei speciali e tirali via dai mezzi metri, perché non c'entrano niente» (Dorjan, 31/12/2026, sera)
+    { id: "speciali", nome: "Speciali", voci: voci("pizza", senzaBianche(SPECIALI)).concat(voci("calzone", ["CALZONE", "CALZONE FARCITO"])) },
+    { id: "mezzi", nome: "\u00bd metro", voci: FASCE.map(function (f) { return { n: "1/2 METRO", cat: "mezzometro", reparto: REPARTO.mezzometro, fascia: f.id }; }) },
     { id: "burger", nome: "Burger", voci: voci("burger", Object.keys(OGGI.burger)) },
     { id: "fritti", nome: "Fritti", voci: voci("fritto", Object.keys(OGGI.fritto)) },
     { id: "piadine", nome: "Piadine", voci: voci("piadina", Object.keys(OGGI.piadina)) },
@@ -407,7 +408,7 @@
   // in che gruppo sta un prodotto: serve per il colore della riga e per riaprire il gruppo giusto
   function gruppoDi(n, cat) {
     for (var i = 0; i < TASTI.length; i++) if (TASTI[i].voci.some(function (v) { return v.n === n && v.cat === cat; })) return TASTI[i].id;
-    return cat === "pizza" ? "speciali" : cat === "mezzometro" || cat === "calzone" ? "mezzi" : cat === "burger" || cat === "menu" ? "burger" : cat === "fritto" ? "fritti" : cat === "piadina" ? "piadine" : cat === "panino" ? "panini" : cat === "insalatona" ? "insalate" : cat === "bevanda" ? "bere" : "";
+    return cat === "pizza" || cat === "calzone" ? "speciali" : cat === "mezzometro" ? "mezzi" : cat === "burger" || cat === "menu" ? "burger" : cat === "fritto" ? "fritti" : cat === "piadina" ? "piadine" : cat === "panino" ? "panini" : cat === "insalatona" ? "insalate" : cat === "bevanda" ? "bere" : "";
   }
   function pizze() { return TASTI.reduce(function (a, g) { return a.concat(g.voci.filter(function (v) { return v.cat === "pizza"; })); }, []).sort(function (a, b) { return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; }); }
   // Che cosa si può aggiungere, per reparto: gli elenchi dell'anteprima palmare, in testa quello che si aggiunge di più (report DISH gennaio-ottobre 2026)

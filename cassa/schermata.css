@@ -207,9 +207,9 @@ h2{font-size:1.5rem;font-weight:700}
 .g-insalate{--g:#2b7d42;--gt:#fff}.g-bere{--g:#2a70ba;--gt:#fff}
 .gruppi .tasto[class*="g-"]{background:var(--g);color:var(--gt);font-size:.88rem;font-weight:700;letter-spacing:-.02em;filter:brightness(.74) saturate(.9)}
 .gruppi .tasto.qui[class*="g-"]{background:var(--g);color:var(--gt);filter:none;box-shadow:inset 0 0 0 .2rem #fff}
-.voce[class*="g-"]{background:var(--g);color:var(--gt)}.voce[class*="g-"] small{color:inherit;opacity:.85}
+.voce[class*="g-"]{background:var(--k,var(--g));color:var(--gt)}.voce[class*="g-"] small{color:inherit;opacity:.85}
 .voce.finito[class*="g-"]{background:var(--riq2);color:var(--mu)}
-.voce.qui[class*="g-"]{background:var(--g);color:var(--gt);box-shadow:inset 0 0 0 .22rem #fff}
+.voce.qui[class*="g-"]{background:var(--k,var(--g));color:var(--gt);box-shadow:inset 0 0 0 .22rem #fff}
 .voce.elimina{background:none}
 
 /* ---------- la correzione di una riga: ogni cosa col suo colore ---------- */
@@ -239,3 +239,26 @@ h2{font-size:1.5rem;font-weight:700}
 .chips{flex:1 1 auto;display:flex;align-items:stretch;min-height:3rem}
 .chip{flex:0 1 auto;min-height:0;padding:0 1.1rem;margin-right:.45rem;font-size:1.2rem;font-weight:700;background:var(--g);color:var(--gt)}
 .avviso.proposte .sentito{padding:.1rem .4rem 0}
+
+/* ---------- secondo giro di Dorjan, 31/12/2026 sera ----------
+   I tasti dei prodotti prendono il colore da --k (lo calcola schermata.js: sfumano dal più acceso al meno acceso), se no quello del gruppo.
+   Nelle modifiche è rosso tutto quello che si toglie e verde tutto quello che si aggiunge, non solo il titolo: «così non fa confusione». */
+.col.togli .ing,.striscia.togli .ing{background:#3d1c1f;color:#ffd6d8}
+.col.aggiungi .ing{background:#18331f;color:#d3f3dc}
+.col.togli .ing.via,.striscia.togli .ing.via,.col.aggiungi .ing.via{background:#b3262b;color:#fff}
+.col.aggiungi .ing.qui,.col.togli .ing.qui,.striscia.togli .ing.qui{background:#2f8a49;color:#fff}
+/* bianca e rossa stanno con le cotture: accesa quella che la pizza è adesso, col colore che dice */
+.griglia.fitta.nove{grid-template-columns:repeat(9,minmax(0,1fr))}
+.stretto .griglia.fitta.nove{grid-template-columns:repeat(4,minmax(0,1fr))}
+.striscia.come .ing.base.bianca.qui{background:#efe6d2;color:#1c1612}
+.striscia.come .ing.base.rossa.qui{background:#c13a2c;color:#fff}
+/* «Fatto» si deve vedere subito: verde, con la spunta, in fondo a destra della testata. «Elimina» è il primo a sinistra, attaccato all'elenco */
+.dellaRiga .tasto.fattoRiga{display:flex;align-items:center;justify-content:center;background:var(--ve);color:var(--nero);font-weight:800;padding:0 1.1rem}
+.fattoRiga .ico{width:1.5rem;height:1.5rem;margin-right:.35rem}
+/* i due menù, sotto i burger: stesso marrone, ma solo sul bordo, perché non sono un panino */
+.menuTasto{background:var(--riq2);color:var(--tx);box-shadow:inset 0 0 0 .15rem #9a6234}
+.menuTasto small{color:var(--mu);margin-top:.15rem}
+/* «Tolta: 1 Capricciosa. Tocca qui per rimetterla»: scuro col bordo rosso, come «Elimina» */
+.avviso.tolta{background:var(--riq);box-shadow:inset 0 0 0 .12rem #7d3033}
+/* terzo giro (31/12/2026, 20:21): l'ordine della telefonata appena aperto si deve vedere subito, anche da chi è davanti alla cassa */
+.attesa.tel{color:var(--tx);font-size:1.5rem;font-weight:700}
