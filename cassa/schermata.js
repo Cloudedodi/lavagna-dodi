@@ -910,7 +910,7 @@
     var m = null; try { m = JSON.parse(root.localStorage.getItem(CHIAVE) || "null"); } catch (e) { m = null; }
     if (!m || m.giorno !== giorno()) return;
     S.aperti = m.aperti || []; S.attivo = m.attivo; S.vista = m.vista; S.ritiro = m.ritiro; S.subito = !!m.subito; daSalvare = m.daSalvare || {}; S.messaggi = m.messaggi || []; S.perse = m.perse || [];
-    S.aperti.forEach(function (l) { l.voce.viva = false; if (!daScritto(l)) l.voce.id = null; l.inCorso = false; });      // l'ascolto di prima non c'è più: le righe restano com'erano
+    S.aperti.forEach(function (l) { l.voce.viva = false; if (!daScritto(l)) l.voce.id = null; l.inCorso = false; l.inLinea = false; });      // l'ascolto di prima non c'è più: le righe restano com'erano
     Object.keys(daSalvare).forEach(function (id) { S.ordini[id] = daSalvare[id]; });
     if (S.vista === "ordine" && !attivo()) S.vista = "elenco";
     if (S.vista === "ritiro" && !S.ordini[S.ritiro]) S.vista = "elenco";
@@ -979,6 +979,34 @@
   }
 
   // ---------- gli ordini aperti ----------
+  // IL BANCO HA LA PRECEDENZA (01/01/2027). Dorjan: «Io sono a banco… il tasto ascolta premuto… mi suona il telefono… rispondo… dico al cliente Dodi buonasera e
+  // ti lascio in attesa un attimo… mi apri la facciata dell'ordine di fianco, della chiamata in arrivo, e mi lasci finire l'ordine che sto prendendo a banco».
+  // L'orecchio (dal 9) dice «attesa» quando, con un ordine del banco aperto col tasto, sul cavo c'è una telefonata (su: true) e quando tace (su: false: l'ha messa
+  // in attesa, o è finita). In alto compare l'ordine del telefono, vuoto, che aspetta («in linea», poi «in attesa»); quello del banco resta davanti e va avanti.
+  // Confermato il banco si passa lì da soli (daVedere); quando la telefonata riprende a scrivere, scrive lì (inizio).
+  // Un ordine in attesa vuoto non si butta da solo cambiando scheda; dopo ATTESA_TIENI senza che sia successo niente torna un ordine come gli altri.
+  var ATTESA_TIENI = 10 * 60000;
+  function inAttesa(l) { return !!l && !!l.attesa && !l.modifica && (!!l.inLinea || Date.now() - l.attesa < ATTESA_TIENI); }
+  function cheAspetta(l) { return inAttesa(l) && !l.voce.viva; }
+  function attesa(e) {
+    var att = S.aperti.filter(inAttesa)[0];
+    if (e && e.su) {
+      if (!att && S.aperti.some(function (x) { return x.canale === "telefono" && x.voce.viva; })) return;      // (coi due lati del microfono l'ordine del telefono c'è già, e ascolta)
+      if (!att) { att = apri({ canale: "telefono" }); att.daVedere = true; var c = S.chiamata; if (c && !c.usata && Date.now() - c.t < 90000) usaChiamata(att); }
+      att.attesa = Date.now(); att.inLinea = true;
+    } else if (att) { att.inLinea = false; att.attesa = Date.now(); }
+    ricordaAperti(); disegna();
+  }
+  function scadeAttesa() {
+    S.aperti.filter(function (l) { return l.attesa && !inAttesa(l); }).forEach(function (l) {
+      l.attesa = 0; l.inLinea = false;
+      if (eVuoto(l) && !l.voce.viva && !toccato(l) && !l.cliente.nome && !l.modifica && !(S.attivo === l.id && S.vista === "ordine")) butta(l);
+    });
+  }
+  // L'ordine del banco lascia il passo al telefono: quando è confermato, e quando lei tocca l'ordine del telefono che aspetta. Da lì la telefonata apre subito il suo
+  // (se no l'orecchio aspetta un quarto di minuto prima di credere che l'ordine lo stia prendendo al telefono)
+  function cedi(l, confermato) { var o = orecchio(); if (l && l.voce && l.voce.id && o && typeof o.cedi === "function") try { o.cedi(l.voce.id, !!confermato); } catch (e) { /* non è grave: vale la regola del quarto di minuto */ } }
+  function cediBanco() { S.aperti.forEach(function (x) { if (x.voce.viva && x.canale !== "telefono" && !inAttesa(x)) cedi(x, false); }); }
   function attivo() { for (var i = 0; i < S.aperti.length; i++) if (S.aperti[i].id === S.attivo) return S.aperti[i]; return null; }
   function perVoce(id) { return S.aperti.filter(function (l) { return l.voce.id === id; })[0] || S.vivi[id] || null; }
   function eVuoto(l) { return !l.pezzi.filter(U.siVede).length && !l.modifica; }
@@ -988,7 +1016,7 @@
     S.aperti.push(l); return l;
   }
   function mostra(l) {                               // porta un ordine sullo schermo; quello che c'era resta in alto, in sospeso
-    var prima = attivo(); if (prima && prima !== l && eVuoto(prima) && !prima.voce.viva) butta(prima);
+    var prima = attivo(); if (prima && prima !== l && eVuoto(prima) && !prima.voce.viva && !inAttesa(prima)) butta(prima);
     S.attivo = l.id; l.daVedere = false; l.nuovo = false; S.panno = { tipo: "tasti", gruppo: "classiche" }; S.lato = "foglio"; vai("ordine");
   }
   function butta(l, lei) {                           // lei = l'ha cancellato lei
@@ -1067,7 +1095,16 @@
       suo.voce.viva = true; suo.incerto = false; if (!S.vivi[e.id] && S.vista === "elenco") mostra(suo);
       disegna(); return;
     }
-    if (e.fonte === "tasto" && l) { U.attacca(l, e.id); if (e.cavo && !l.modifica && eVuoto(l)) { l.canale = "telefono"; if (!l.toc.ora && !l.ora) l.subito = false; } }      // il tasto «Ascolta» vale per l'ordine che si sta guardando
+    // il banco ha la precedenza: in alto c'è l'ordine del telefono che aspetta (vedi «attesa»). La telefonata che comincia a scrivere è la sua
+    var att = tel && e.fonte !== "tasto" ? S.aperti.filter(cheAspetta)[0] : null;
+    if (att) {
+      U.attacca(att, e.id); att.canale = "telefono"; att.attesa = 0; att.inLinea = false; if (!att.toc.ora && !att.ora) att.subito = false;
+      var occupata = S.vista === "ordine" && attivo() && attivo() !== att && (attivo().voce.viva || lavora());
+      if (S.vista !== "ritiro" && !occupata) mostra(att); else att.daVedere = true;
+      var ca = S.chiamata; if (ca && !ca.usata && !att.cliente.telefono && Date.now() - ca.t < 90000) usaChiamata(att);
+      disegna(); return;
+    }
+    if (e.fonte === "tasto" && l) { U.attacca(l, e.id); if (e.cavo && !l.modifica && eVuoto(l)) { l.canale = "telefono"; if (!l.toc.ora && !l.ora) l.subito = false; } if (inAttesa(l) || l.canale === "telefono") cedi(l, false); }      // il tasto «Ascolta» vale per l'ordine che si sta guardando
     // un ordine nuovo ancora vuoto prende la prima voce; se però lei ci ha già scritto un nome, quella del telefono è di un altro. Un ordine in sospeso
     // ripreso con un tocco continua solo al banco e solo se riprende subito: due clienti in un ordine sono peggio di due schede
     else if (l && !l.voce.viva && !l.modifica && !(l.cliente.telefono && tel) && (eVuoto(l) ? !tel || !toccato(l) : !tel && l.canale === "banco" && l.ripreso && Date.now() - l.ripreso < 25000)) { U.attacca(l, e.id); l.canale = tel ? "telefono" : "banco"; if (eVuoto(l)) l.subito = !tel; l.ripreso = 0; }
@@ -1142,7 +1179,7 @@
     var l = perVoce(e.id); if (!l) return; l.voce.viva = false; l.ripreso = 0;
     // «nessun ordine»: era una domanda o uno sbaglio di numero. Se lei ha toccato qualcosa resta; se qualche riga c'è, si chiede invece di farla sparire
     var niente = e.perche === "nessun ordine" && !toccato(l);
-    if (eVuoto(l) && !toccato(l) && !(S.attivo === l.id && lavora()) && (niente || (!l.cliente.nome && !l.cliente.telefono))) { butta(l); if (S.vista === "ordine" && !attivo()) vai("elenco"); }
+    if (eVuoto(l) && !inAttesa(l) && !toccato(l) && !(S.attivo === l.id && lavora()) && (niente || (!l.cliente.nome && !l.cliente.telefono))) { butta(l); if (S.vista === "ordine" && !attivo()) vai("elenco"); }
     else if (niente) l.incerto = true;
     salvaAperto(l); disegna();
   }
@@ -1248,7 +1285,7 @@
     o.fermo = true; o.daStampare = vecchio ? "modifica" : "nuovo"; S.ordini[o.id] = o; S.aperti = S.aperti.filter(function (x) { return x !== l; }); if (S.attivo === l.id) S.attivo = null;
     clearTimeout(orologioAperti[l.id]);
     // il cliente può parlare ancora, o ricominciare entro pochi secondi: quello che aggiunge si propone, non si perde e non apre un ordine doppio
-    if (l.voce.id && !daScritto(l)) { S.vivi[l.voce.id] = l; l.originale = null; l.modifica = false; l.salvato = false; l.firmata = firmaRighe(l); l.avvisiPrima = allergie(l); l.novita = null; if (!l.voce.viva) scorda(l.voce.id); }
+    if (l.voce.id && !daScritto(l)) { cedi(l, true); S.vivi[l.voce.id] = l; l.originale = null; l.modifica = false; l.salvato = false; l.firmata = firmaRighe(l); l.avvisiPrima = allergie(l); l.novita = null; if (!l.voce.viva) scorda(l.voce.id); }
     if (!vecchio && (o.modo === "sala" || o.canale === "banco") && S.imp.banco === "paga") { S.ritiro = o.id; S.subito = true; soldiDa = Date.now() + 900; vai("ritiro"); }
     else { var poi = S.aperti.filter(function (x) { return x.daVedere; })[0]; if (poi) { mostra(poi); cambioVista = Date.now(); } else vai("elenco"); }      // l'altro cliente che stava già parlando
     var salvato = salva(o); scriviAperti(); scriviOggi();      // subito, senza aspettare: se la pagina si chiude adesso, riaprendola la comanda esce lo stesso
@@ -1422,10 +1459,10 @@
       // chiesto da Dorjan il 31/12/2026: «voglio un tasto con scritto nuovo ordine» anche quando ce n'è già uno aperto. Sta sempre qui, non si sposta
       doc.documentElement.className === "stretto" ? null : B("nuovo", "scheda nuovoOrdine", { k: "nuovo", "aria-label": "Nuovo ordine" }, ico("piu"), h("b", {}, "Nuovo ordine")),
       h("div", { cl: "aperti", k: "aperti" }, S.aperti.map(function (l) {
-        var qui = S.vista === "ordine" && l.id === S.attivo, vis = l.pezzi.filter(U.siVede).length;
+        var qui = S.vista === "ordine" && l.id === S.attivo, vis = l.pezzi.filter(U.siVede).length, asp = cheAspetta(l);      // (asp: l'ordine del telefono che aspetta, vedi «attesa»)
         var w = l.canale === "scritto", min = w && l.messaggio && !l.modifica ? Math.floor((Date.now() - l.messaggio.quando) / 60000) : 0;      // chi ha scritto aspetta una risposta: dopo un po' si dicono i minuti, dopo otto in rosso
-        return B("aperto", "scheda aperta" + (qui ? " qui" : l.voce.viva ? " ascolta2" : w ? " chat" + (l.nuovo ? " nuovo" : "") + (min >= 8 ? " tardi" : "") : " sospeso"), { k: l.id, "data-id": l.id }, h("b", {}, l.cliente.nome || (l.canale === "telefono" ? "Al telefono" : w ? "Su WhatsApp" : "Al banco")),
-          h("span", { cl: "sotto" }, l.voce.viva ? h("i", { cl: "vivo" }) : null, qui ? (l.modifica ? "si cambia" : l.voce.viva ? "ascolto" : w ? "WhatsApp" : "aperto") : (l.voce.viva ? "ascolto" : w ? "WhatsApp" + (min >= 3 ? " \u00b7 " + min + " min" : "") : "in sospeso") + (vis && min < 3 ? " \u00b7 " + vis : "")));
+        return B("aperto", "scheda aperta" + (qui ? " qui" : l.voce.viva ? " ascolta2" : w ? " chat" + (l.nuovo ? " nuovo" : "") + (min >= 8 ? " tardi" : "") : " sospeso") + (asp ? " telAspetta" + (l.inLinea ? " linea" : "") : ""), { k: l.id, "data-id": l.id }, h("b", {}, l.cliente.nome || (l.canale === "telefono" ? "Al telefono" : w ? "Su WhatsApp" : "Al banco")),
+          h("span", { cl: "sotto" }, l.voce.viva ? h("i", { cl: "vivo" }) : asp ? h("i", { cl: "vivo tel" }) : null, asp ? (l.inLinea ? "in linea" : "in attesa") + (vis ? " \u00b7 " + vis : "") : qui ? (l.modifica ? "si cambia" : l.voce.viva ? "ascolto" : w ? "WhatsApp" : "aperto") : (l.voce.viva ? "ascolto" : w ? "WhatsApp" + (min >= 3 ? " \u00b7 " + min + " min" : "") : "in sospeso") + (vis && min < 3 ? " \u00b7 " + vis : "")));
       })),
       B("finiti", "scheda piccola" + (S.vista === "finiti" ? " qui" : ""), { k: "finiti" }, h("b", {}, "Finiti"), S.finiti.length ? h("span", { cl: "conta" }, String(S.finiti.length)) : null),
       B("sera", "scheda piccola" + (S.vista === "sera" ? " qui" : ""), { k: "sera" }, h("b", {}, "Fine serata")),
@@ -1500,7 +1537,7 @@
         orfani.length ? B("gruppo", "riga giallo", { k: "orfani", "data-id": "burger" }, h("span", { cl: "qta" }, String(orfani.length)), h("span", { cl: "cosa" }, h("b", {}, bello(orfani[0].nome).replace("Menu", "Men\u00f9")), h("span", { cl: "domanda" }, "Con che burger e che fritto?")), h("span", { cl: "euro" }, "")) : null,
         l.modo === "consegna" ? B("campo", "riga", { k: "consegna", "data-id": "consegna" }, h("span", { cl: "qta" }, ""), h("span", { cl: "cosa" }, h("b", {}, "Consegna"), h("span", { cl: "mods" }, "costo da scrivere a mano")), h("span", { cl: "euro" + (l.consegna === null ? " senza" : "") }, l.consegna === null ? "quanto?" : euro(l.consegna))) : null,
         l.nota ? B("campo", "riga nota", { k: "nota", "data-id": "nota" }, h("span", { cl: "qta" }, "!"), h("span", { cl: "cosa" }, h("b", {}, l.nota))) : null,
-        !righe.length && l.modo !== "consegna" ? h("p", { cl: "attesa" + (nonSiSente(l) ? " forte" : l.voce.viva && l.canale === "telefono" ? " tel" : ""), k: "attesa" }, nonSiSente(l) ? (l.canale === "telefono" ? "Non sento il cliente: metti il vivavoce, oppure ripeti tu l'ordine." : "Non sento il cliente: ripeti tu l'ordine.") : l.voce.viva ? (l.canale === "telefono" ? "Telefonata in corso. Ti ascolto\u2026" : "Ti ascolto\u2026") : "Tocca i prodotti, oppure \u00abAscolta\u00bb.") : null,
+        !righe.length && l.modo !== "consegna" ? h("p", { cl: "attesa" + (nonSiSente(l) ? " forte" : (l.voce.viva && l.canale === "telefono") || cheAspetta(l) ? " tel" : ""), k: "attesa" }, nonSiSente(l) ? (l.canale === "telefono" ? "Non sento il cliente: metti il vivavoce, oppure ripeti tu l'ordine." : "Non sento il cliente: ripeti tu l'ordine.") : l.voce.viva ? (l.canale === "telefono" ? "Telefonata in corso. Ti ascolto\u2026" : "Ti ascolto\u2026") : cheAspetta(l) ? (l.inLinea ? "Telefonata in linea\u2026" : "Telefonata in attesa. Quando la riprendi, scrivo qui.") : "Tocca i prodotti, oppure \u00abAscolta\u00bb.") : null,
         B("lato", "riga soloStretto", { k: "piu", "data-id": "banco" }, h("span", { cl: "qta" }, "+"), h("span", { cl: "cosa" }, h("b", {}, "Aggiungi a mano"))))),
       h("section", { cl: "banco", k: "banco" }, banco(l, c, g)));
   }
@@ -1801,10 +1838,10 @@
       var t = (S.panno.testo || "").trim(); if (!t || S.collego) return; S.collego = true; avvisa("bene", "Collego\u2026");
       chiediDati("collega", t).then(function () { S.collego = false; avvisa("bene", "Collegata: gli ordini vanno in archivio da soli."); vai("elenco"); }, function (e) { S.collego = false; avvisa("chiedi", e && e.tipo === "errore" && e.message ? e.message : "Senza internet non si pu\u00f2 collegare."); });
     },
-    elenco: function () { var l = attivo(); if (S.vista === "ordine" && l) { if ((eVuoto(l) && !l.voce.viva) || forse(l)) butta(l, forse(l)); else { l.ripreso = 0; if (l.modifica && firmaTutto(l) === l.firmata) butta(l); } } S.subito = false; S.ritiro = null; S.attivo = null; vai("elenco"); },
-    aperto: function (d) { var l = S.aperti.filter(function (x) { return x.id === d.id; })[0]; if (!l) return; if (S.attivo === l.id && S.vista === "ordine") return; l.ripreso = l.voce.viva ? 0 : Date.now(); mostra(l); },
+    elenco: function () { var l = attivo(); if (S.vista === "ordine" && l) { if (!inAttesa(l) && ((eVuoto(l) && !l.voce.viva) || forse(l))) butta(l, forse(l)); else { l.ripreso = 0; if (l.modifica && firmaTutto(l) === l.firmata) butta(l); } } S.subito = false; S.ritiro = null; S.attivo = null; vai("elenco"); },
+    aperto: function (d) { var l = S.aperti.filter(function (x) { return x.id === d.id; })[0]; if (!l) return; if (S.attivo === l.id && S.vista === "ordine") return; l.ripreso = l.voce.viva ? 0 : Date.now(); mostra(l); if (inAttesa(l)) cediBanco(); },
     // «Nuovo ordine» si scrive coi tasti e non ascolta (per dettarlo c'è «Ascolta»). Quello che c'era resta in alto, in sospeso; se era vuoto sparisce
-    nuovo: function () { var l = S.vista === "ordine" ? attivo() : null; if (l && eVuoto(l) && !l.voce.viva && !toccato(l)) return tuttiTasti(); mostra(apri({ canale: "banco" })); },
+    nuovo: function () { var l = S.vista === "ordine" ? attivo() : null; if (l && eVuoto(l) && !l.voce.viva && !toccato(l) && !inAttesa(l)) return tuttiTasti(); mostra(apri({ canale: "banco" })); },
     finiti: function () { if (S.vista === "finiti") return tornaA(); S.primaDi = S.vista === "ordine" ? "ordine" : "elenco"; vai("finiti"); }, sera: function () { vai("sera"); }, prova: function () { vai("prova"); },
     ascolta: function () {
       var l = S.vista === "ordine" ? attivo() : null, r; if (l ? l.voce.viva : S.ascolto) return zitto(l);
@@ -1979,7 +2016,7 @@
     if (l && S.aperti.indexOf(l) >= 0) { l.scelta = S.attivo === l.id ? inMano() : null; l.pezzi = l.pezzi.filter(function (s) { return !(s.svanita && !U.toccato(s) && l.scelta !== s.id); }); salvaAperto(l); }
     disegna();
   }
-  root.DodiSchermata.fai = esegui; root.DodiSchermata.disegna = disegna; root.DodiSchermata.conto = conto; root.DodiSchermata.attivo = attivo; root.DodiSchermata.primaLibera = primaLibera; root.DodiSchermata.nome = nome; root.DodiSchermata._perse = guardaPerse; root.DodiSchermata._squilla = squilla;
+  root.DodiSchermata.fai = esegui; root.DodiSchermata.disegna = disegna; root.DodiSchermata.conto = conto; root.DodiSchermata.attivo = attivo; root.DodiSchermata.primaLibera = primaLibera; root.DodiSchermata.nome = nome; root.DodiSchermata._perse = guardaPerse; root.DodiSchermata._scadeAttesa = scadeAttesa; root.DodiSchermata._squilla = squilla;
 
   // tastiera vera, per chi prova dal Mac
   doc.addEventListener("keydown", function (ev) {
@@ -2006,7 +2043,7 @@
     root.addEventListener("pagehide", function () { scriviAperti(); scriviOggi(); }); doc.addEventListener("visibilitychange", function () { if (doc.hidden) { scriviAperti(); scriviOggi(); } });
     [root.DodiOrecchio, F && F.orecchio].forEach(function (o, i, t) {
       if (!o || t.indexOf(o) !== i) return;
-      o.quando("inizio", inizio); o.quando("parole", parole); o.quando("fine", fine); o.quando("stato", function (e) { if (o !== orecchio()) return; S.orecchio = { ok: e.ok !== false, messaggio: e.messaggio || "", parte: e.buco === "si stava accendendo", da: e.ok === false ? (S.orecchio.ok ? Date.now() : S.orecchio.da) : 0 }; disegna(); });
+      o.quando("inizio", inizio); o.quando("parole", parole); o.quando("fine", fine); o.quando("attesa", attesa); o.quando("stato", function (e) { if (o !== orecchio()) return; S.orecchio = { ok: e.ok !== false, messaggio: e.messaggio || "", parte: e.buco === "si stava accendendo", da: e.ok === false ? (S.orecchio.ok ? Date.now() : S.orecchio.da) : 0 }; disegna(); });
       o.quando("lati", function (d) { if (o.inDue && d.diversi !== o.inDue()) latiCambiati = true; });
     });
     setInterval(rifaiAscolto, 3000); if (W()) W().quando("chat", arrivaScritto);
@@ -2017,7 +2054,7 @@
     conTempo(chiediDati("apri", { prova: PROVA }), 4000).then(function () { rileggiOrdini(); rileggiCarico(); rileggiFiniti(); });
     accendiOrecchio(); guardaApparecchio(); setTimeout(riprendiStampe, 1200);
     try { Promise.resolve(root.DodiPonte.stato()).then(function (s) { if (s && s.comande && s.comande.ok === false) avvisa("chiedi", s.comande.messaggio); }, function () { /* lo si vede alla prima comanda */ }); } catch (e) { /* idem */ }
-    setInterval(function () { guardaPerse(); disegna(); }, 10000);                     // i minuti di ritardo camminano da soli
+    setInterval(function () { guardaPerse(); scadeAttesa(); disegna(); }, 10000);                     // i minuti di ritardo camminano da soli
   }
   function riprendiStampe() { elencoOggi().forEach(function (o) { if (o.daStampare && !o.stampando && (o.stato === "confermato" || o.daStampare === "annullo")) stampa(o, o.daStampare); }); }
   function rileggiFiniti() { chiediDati("finiti").then(function (f) { S.finiti = f || []; disegna(); }, function () { /* si tengono quelli di qui */ }); }
