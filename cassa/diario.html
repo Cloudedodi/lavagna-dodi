@@ -71,15 +71,30 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   var O = window.DodiOrecchio, $ = function (i) { return document.getElementById(i); };
   var URL_API = "https://mwebwmxmtxsgeoktmhkc.supabase.co/rest/v1/rpc/", FUNZIONE = "cassa_filo";
   var CHIAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13ZWJ3bXhtdHhzZ2Vva3RtaGtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMjcxNjIsImV4cCI6MjEwNjYwMzE2Mn0.dpHkU74-N-_tFRhBT4PT54IAaiedBtCoCyfX_tGPQm8";
-  var GIORNI = 30, PREFISSO = "dodi-diario-", VIVO = "dodi-diario-vivo", APERTA = "dodi-diario-aperta";
-  var PAGINA = "diario-52";
+  var GIORNI = 2, PREFISSO = "dodi-diario-", VIVO = "dodi-diario-vivo", APERTA = "dodi-diario-aperta";
+  var PAGINA = "diario-53";
   /* Con le voci vere del locale l'orecchio è meno sicuro che con quelle finte: il 28/12, primo giorno, 3 ordini presi e nessuno segnato. Nel diario conviene
      segnare anche quelli dubbi («forse»): qui non stampa niente nessuno. La cassa usa i numeri di orecchio.js, più severi. */
   var LARGO = { sicura: 0.6, sicuraDentro: 0.65, sicuraSenza: 0.7, sicuraCliente: 0.7, fraseForte: 0.6, fraseDebole: 0.55, puntiDebole: 0.4, puntiCliente: 1, puntiSenzaFrase: 1.4, lontano: 18 };
   var param = function (n) { var m = new RegExp("[?&]" + n + "=([^&]*)").exec(location.search); return m ? decodeURIComponent(m[1]) : null; };
   var FINTA = param("finta") === "1";
   function leggi(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function metti(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function mettiGrezzo(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  /* LA MEMORIA DELL'APPARECCHIO È POCA E SI RIEMPIE (diario 53, 01/01/2027). Il browser dà a tutto il sito (cassa, diario, Presenze, HACCP) circa 5 milioni
+     di caratteri. Il diario teneva i quaderni di 30 giorni, con un battito al minuto da 2.400 caratteri: dal 30/12 sulla cassa non entrava più niente, nemmeno
+     i due segni «sono acceso» e «ero vivo alle…». Risultato, il 01/01 sera: la pagina ricaricata (o buttata da Android) non ripartiva da sola, e le righe
+     scritte a diario fermo finivano nel giorno 30/12. Adesso: sull'apparecchio restano oggi e ieri (GIORNI); i battiti già arrivati nel database si tolgono
+     (alleggerisci); quando non c'è posto si butta il giorno più vecchio (faiPosto); un segno piccolo entra sempre, a costo di rinunciare alla copia di oggi
+     (nel database c'è lo stesso); e «sono acceso» è scritto anche sulla scheda (sessionStorage), che non passa da questa memoria. */
+  function metti(k, v) {
+    if (mettiGrezzo(k, v)) return true;
+    while (faiPosto()) if (mettiGrezzo(k, v)) return true;
+    if (Q) { mettiGrezzo(chiave(Q.giorno), null); salvato = false; } if (S) mettiGrezzo("dodi-sentito-" + S.giorno, null);
+    return mettiGrezzo(k, v);
+  }
+  // il segno sulla scheda aperta: resta se la pagina si ricarica, sparisce se l'app viene chiusa
+  function scheda(k, v) { try { if (arguments.length < 2) return sessionStorage.getItem(k); if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; }
+  function vivo(t) { metti(VIVO, String(t)); scheda(VIVO, String(t)); }
   function due(n) { return (n < 10 ? "0" : "") + n; }
   function oraDi(t, secondi) { var d = new Date(t); return due(d.getHours()) + ":" + due(d.getMinutes()) + (secondi ? ":" + due(d.getSeconds()) : ""); }
   // il giorno di lavoro: prima delle 5 del mattino vale il giorno prima
@@ -89,9 +104,40 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
 
   // ---------- il quaderno: una riga per ogni cosa, salvata subito ----------
   var Q = null;           // { giorno, righe: [{ id, tipo, quando, dati, inviata }] }
+  var salvato = true;     // l'ultima volta il quaderno è entrato nella memoria dell'apparecchio? (va nel battito: da fuori si vede se non ci sta più)
   function chiave(g) { return PREFISSO + g; }
   function apriQuaderno(g) { var q = null; try { q = JSON.parse(leggi(chiave(g)) || "null"); } catch (e) {} return q && q.righe ? q : { v: 1, giorno: g, righe: [] }; }
-  function salvaQuaderno() { if (FINTA) return; if (!metti(chiave(Q.giorno), JSON.stringify(Q))) { Q.righe = Q.righe.filter(function (r, k) { return r.tipo !== "battito" || k > Q.righe.length - 60; }); metti(chiave(Q.giorno), JSON.stringify(Q)); } }
+  // i battiti (e i pezzi delle prove di notte) già arrivati nel database qui non servono più: restano gli ultimi 30 battiti. Sono loro a riempire la memoria.
+  function alleggerisci(q) {
+    var b = 0, tieni = [];
+    for (var k = q.righe.length - 1; k >= 0; k--) { var r = q.righe[k]; if (r.inviata && (r.tipo === "battito" ? ++b > 30 : r.tipo === "serata" && r.dati && r.dati.che === "pezzo")) continue; tieni.push(r); }
+    if (tieni.length !== q.righe.length) q.righe = tieni.reverse();
+  }
+  // fa posto: butta il quaderno, o le frasi, del giorno più vecchio (mai quello aperto, mai oggi). Prima i giorni che non hanno più niente da mandare:
+  // un quaderno con righe non ancora arrivate nel database si butta solo se non c'è altro. Dice se ha buttato qualcosa.
+  function faiPosto() {
+    var oggi = giornoDi(Date.now()), g = [], k;
+    try {
+      for (k = 0; k < localStorage.length; k++) { var c = localStorage.key(k), m = /^dodi-(diario|sentito)-(\d{4}-\d\d-\d\d)$/.exec(c || ""); if (m && m[2] !== oggi && !(Q && m[2] === Q.giorno)) g.push({ c: c, g: m[2], q: m[1] === "diario" }); }
+      g.sort(function (a, b) { return a.g < b.g ? -1 : a.g > b.g ? 1 : 0; });
+      var daMandare = function (x) { if (!x.q) return false; try { return (JSON.parse(localStorage.getItem(x.c)).righe || []).some(function (r) { return !r.inviata; }); } catch (e) { return false; } };
+      for (k = 0; k < g.length; k++) if (!daMandare(g[k])) { localStorage.removeItem(g[k].c); return true; }
+      if (g.length) { localStorage.removeItem(g[0].c); return true; }
+    } catch (e) {}
+    return false;
+  }
+  // quanti caratteri (in migliaia) occupa tutto il sito nella memoria dell'apparecchio: va nel battito
+  function spazio() { var n = 0; try { for (var k = 0; k < localStorage.length; k++) { var c = localStorage.key(k); n += c.length + (localStorage.getItem(c) || "").length; } } catch (e) { return null; } return Math.round(n / 1000); }
+  function salvaQuaderno() {
+    if (FINTA) return;
+    alleggerisci(Q);
+    var t = JSON.stringify(Q), k = chiave(Q.giorno);
+    if (mettiGrezzo(k, t)) { salvato = true; return; }
+    while (faiPosto()) if (mettiGrezzo(k, t)) { salvato = true; return; }
+    // ancora troppo grande (niente rete da un pezzo): restano gli ultimi battiti, mandati o no
+    Q.righe = Q.righe.filter(function (r, i) { return r.tipo !== "battito" || i > Q.righe.length - 60; });
+    salvato = mettiGrezzo(k, JSON.stringify(Q));
+  }
   function scrivi(tipo, quando, dati) { var r = { id: nuovoId(), tipo: tipo, quando: iso(quando), dati: dati }; Q.righe.push(r); salvaQuaderno(); return r; }
   function pulisciVecchi() {
     try { for (var k = localStorage.length - 1; k >= 0; k--) { var c = localStorage.key(k), m = /^dodi-(?:diario|sentito)-(\d{4}-\d\d-\d\d)$/.exec(c || ""); if (m && Date.now() - new Date(m[1] + "T12:00:00").getTime() > GIORNI * 86400000) localStorage.removeItem(c); } } catch (e) {}
@@ -113,7 +159,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   function comincia(ripresa) {
     if (accesa) return;
     accesa = true; Q = apriQuaderno(giornoDi(Date.now()));
-    metti(APERTA, FINTA ? null : "1");
+    metti(APERTA, FINTA ? null : "1"); scheda(APERTA, FINTA ? null : "1"); if (!FINTA) vivo(Date.now());
     scrivi("serata", Date.now(), { che: ripresa ? "ripresa" : "comincia", pagina: PAGINA + " " + O.VERSIONE, apparecchio: apparecchio(), schermo: innerWidth + "x" + innerHeight });
     disegna(); sveglia();
     if (FINTA) { finta(); return; }
@@ -128,7 +174,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     }).catch(function (e) {
       if (!accesa) return;
       var m = String((e && e.message) || e);
-      if (/^manca voce/.test(m)) { mostra("Anteprima", "Qui manca il motore della voce: c'è solo sul sito vero. Puoi vederla con dati inventati.", "attenzione"); segnaBuco(true, "manca il motore della voce", Date.now()); accesa = false; metti(APERTA, null); $("principale").textContent = "Vedi con dati inventati"; $("principale").className = ""; $("principale").onclick = function () { location.search = "?finta=1"; }; return; }
+      if (/^manca voce/.test(m)) { mostra("Anteprima", "Qui manca il motore della voce: c'è solo sul sito vero. Puoi vederla con dati inventati.", "attenzione"); segnaBuco(true, "manca il motore della voce", Date.now()); accesa = false; metti(APERTA, null); scheda(APERTA, null); $("principale").textContent = "Vedi con dati inventati"; $("principale").className = ""; $("principale").onclick = function () { location.search = "?finta=1"; }; return; }
       riprove++; mostra("Non parte", m + ". Riprovo tra mezzo minuto.", "guaio");
       setTimeout(function () { if (accesa) accendi(); }, 30000);
     });
@@ -136,7 +182,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   function ferma() {
     accesa = false; if (!FINTA) O.spegni();
     segnaBuco(false); segnaDietro(false);
-    scrivi("serata", Date.now(), { che: "ferma" }); metti(APERTA, null); metti(VIVO, null); riposa(); manda(true);
+    scrivi("serata", Date.now(), { che: "ferma" }); metti(APERTA, null); metti(VIVO, null); scheda(APERTA, null); scheda(VIVO, null); riposa(); manda(true);
     disegna(); mostra("Finito", "Il diario di stasera è salvato su questo apparecchio. Tocca «Copia il diario» e incollalo a Claude.", "");
     $("barra").firstChild.style.width = "0"; $("tutto").textContent = racconto(); $("tutto").style.display = "block";
   }
@@ -144,6 +190,13 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   // ---------- quello che sente anche quando non apre un ordine: serve a capire perché ----------
   // Le frasi col menù dentro si tengono (testo, senza nomi e numeri di telefono); le altre si vedono qui un attimo e basta.
   var sentite = [], frasi = { tutte: 0, bene: 0, menu: 0 }, S = null, sDaSalvare = false;
+  function salvaSentito() {
+    if (!S || FINTA) return;
+    var k = "dodi-sentito-" + S.giorno;
+    if (mettiGrezzo(k, JSON.stringify(S))) return;
+    while (faiPosto()) if (mettiGrezzo(k, JSON.stringify(S))) return;
+    S.righe.splice(0, 1000); S.mandati = Math.max(0, (S.mandati || 0) - 1000); mettiGrezzo(k, JSON.stringify(S));
+  }
   function apriSentito(g) { var x = null; try { x = JSON.parse(leggi("dodi-sentito-" + g) || "null"); } catch (e) {} return x && x.righe ? x : { giorno: g, righe: [] }; }
   function spia(f) {
     var t, m = false; try { t = O.prova.copriNomi(f.testo.replace(/\[unk\]/g, "…")); var c = window.DodiCervello.capisci(f.testo, {}); m = c.righe.length > 0 || !!c.ora; } catch (e) { return; }
@@ -157,7 +210,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     }
     disegnaSente();
   }
-  setInterval(function () { if (sDaSalvare && !FINTA) { sDaSalvare = false; if (!metti("dodi-sentito-" + S.giorno, JSON.stringify(S))) { S.righe.splice(0, 1000); metti("dodi-sentito-" + S.giorno, JSON.stringify(S)); } } }, 20000);
+  setInterval(function () { if (sDaSalvare && !FINTA) { sDaSalvare = false; salvaSentito(); } }, 20000);
   function testo(e, t) { e.textContent = t; return e; }
   function arrot(n) { return String(Math.round(n * 10) / 10).replace(".", ","); }
   function disegnaSente() {
@@ -180,7 +233,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     fetch("diario.html?nuova=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
       var n = /var PAGINA = "([^"]+)"/.exec(t); if (!n || n[1] === PAGINA || inOrdine || !accesa) return;
       if (leggi("dodi-diario-provata") === n[1]) return; metti("dodi-diario-provata", n[1]);      // una volta sola per ogni versione: se torna la vecchia non gira in tondo
-      if (S && sDaSalvare) metti("dodi-sentito-" + S.giorno, JSON.stringify(S)); metti(VIVO, String(Date.now())); ricarica();
+      if (S && sDaSalvare) salvaSentito(); vivo(Date.now()); ricarica();
     }).catch(function () { /* senza rete: fra un minuto */ });
   }, 60000);
 
@@ -236,7 +289,7 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     livelli.push(m.livello); if (livelli.length > 60) livelli.shift();
     if (dietro) { if (stato.ok) dietro.sente++; else { dietro.sorda++; if (!dietro.primaSorda) dietro.primaSorda = Math.round((ora - dietro.da) / 1000); } }
     $("barra").firstChild.style.width = (stato.ok ? Math.max(0, Math.min(100, (m.livello + 70) * 1.7)) : 0) + "%";
-    if (ora - ultimoVivo > 5000) { ultimoVivo = ora; if (!FINTA) metti(VIVO, String(ora)); }
+    if (ora - ultimoVivo > 5000) { ultimoVivo = ora; if (!FINTA) vivo(ora); }
     if (ora - ultimoBattito >= 60000) {
       ultimoBattito = ora;
       // la manopola del volume del microfono girata a zero per sbaglio (successo il 29/12/2026 alle 10:16): la stanza vuota di solito sta fra -58 e -65, così va a -83
@@ -248,9 +301,9 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
       }
       var rotti = (m.rotti || 0) + (m.altro && m.altro.rotti || 0); if (rotti > rottiDetti) scrivi("serata", ora, { che: "orecchio rotto, ne accendo un altro", quanti: rotti, orecchi: m.orecchi }); rottiDetti = rotti;
       var mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
-      scrivi("battito", ora, { ok: stato.ok, livello: Math.round(livelli.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, livelli.length)), rumore: m.rumore, ritardo: ritardoMax, ascoltati: m.ascoltati, lavoro: m.lavoro, buttati: m.buttati, rifatti: m.rifatti, rotti: (m.rotti || 0) + (m.altro && m.altro.rotti || 0), memoria: mem, pulizia: m.pulizia, velocita: m.velocita, orecchi: m.orecchi, errore: m.errore || "", suono: sal, lati: m.lati, due: m.inDue || undefined, divisi: m.divisi || undefined, insieme: m.insieme, altro: m.altro, frasi: [frasi.tutte, frasi.bene, frasi.menu], modo: nativo("modo"), cavo: (telefono && telefono.stato) || undefined, tel: (telefono && telefono.tel) || undefined, avviso: guardia.attiva ? Math.round((ora - guardia.dal) / 1000) : undefined, grande: window.DodiGrande || window.DodiLeggero ? O.grande() : undefined, foglio: nativo("foglio").slice(0, 3000) });
+      scrivi("battito", ora, { ok: stato.ok, livello: Math.round(livelli.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, livelli.length)), rumore: m.rumore, ritardo: ritardoMax, ascoltati: m.ascoltati, lavoro: m.lavoro, buttati: m.buttati, rifatti: m.rifatti, rotti: (m.rotti || 0) + (m.altro && m.altro.rotti || 0), memoria: mem, pulizia: m.pulizia, velocita: m.velocita, orecchi: m.orecchi, errore: m.errore || "", suono: sal, lati: m.lati, due: m.inDue || undefined, divisi: m.divisi || undefined, insieme: m.insieme, altro: m.altro, frasi: [frasi.tutte, frasi.bene, frasi.menu], modo: nativo("modo"), cavo: (telefono && telefono.stato) || undefined, tel: (telefono && telefono.tel) || undefined, avviso: guardia.attiva ? Math.round((ora - guardia.dal) / 1000) : undefined, grande: window.DodiGrande || window.DodiLeggero ? O.grande() : undefined, foglio: nativo("foglio").slice(0, 3000), salvato: salvato ? undefined : false, posto: spazio() });
       ritardoMax = 0; manda();
-      if (giornoDi(ora) !== Q.giorno && !inOrdine) { Q = apriQuaderno(giornoDi(ora)); scrivi("serata", ora, { che: "continua dal giorno prima" }); }
+      if (giornoDi(ora) !== Q.giorno && !inOrdine) { Q = apriQuaderno(giornoDi(ora)); scrivi("serata", ora, { che: "continua dal giorno prima" }); pulisciVecchi(); }
     }
   }, 1000);
   // se la pagina è rotta da un minuto e nessuno sta ordinando, si ricarica da sola (al massimo una volta ogni 10 minuti)
@@ -370,6 +423,9 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   var telefono = fabbricaTelefono({ fermo: 10000 / SVELTO });
   setInterval(function () {
     if (FINTA || !Q) return;
+    // a diario fermo il quaderno aperto può essere di un altro giorno (serve a mandare le righe rimaste indietro): finite quelle, si passa a oggi.
+    // Il 01/01/2027 cinque righe del cavo sono finite nel giorno 30/12.
+    if (!accesa && Q.giorno !== giornoDi(Date.now())) { if (Q.righe.some(function (r) { return !r.inviata; })) return; Q = apriQuaderno(giornoDi(Date.now())); }
     var t = nativo("telefono"); if (!t) return;
     var j = null; try { j = JSON.parse(t); } catch (e) { return; }
     var ora = Date.now(), f = telefono.passo(ora, j);
@@ -387,9 +443,9 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
     if (m && stato.ok && m.inDue && m.altro && (!m.altro.orecchi || m.orecchi <= m.altro.orecchi)) {
       if (!sordoDa) sordoDa = ora;
       if (!sordoDetto && ora - sordoDa > 8000) { sordoDetto = true; scrivi("serata", sordoDa, { che: "un lato non sente", orecchi: m.orecchi, errore: String(m.altro.errore || m.errore || "").slice(0, 60) }); }
-      var ur = Number(leggi("dodi-diario-ricarica") || 0); if (ora - sordoDa > 30000 && ora - ur > 300000 && (!inOrdine || m.orecchi <= m.altro.orecchi || m.divisi)) { metti("dodi-diario-ricarica", String(ora)); metti(VIVO, String(ora)); ricarica(); return; }
+      var ur = Number(leggi("dodi-diario-ricarica") || 0); if (ora - sordoDa > 30000 && ora - ur > 300000 && (!inOrdine || m.orecchi <= m.altro.orecchi || m.divisi)) { metti("dodi-diario-ricarica", String(ora)); vivo(ora); ricarica(); return; }
     } else { sordoDa = 0; sordoDetto = false; }
-    if (daRiaprire && accesa && !inOrdine) { var u = Number(leggi("dodi-diario-lati") || 0), qv = Number(leggi("dodi-lati-prove") || 0); if (Date.now() - u > (qv >= 3 ? 1800000 : 120000)) { metti("dodi-diario-lati", String(Date.now())); metti("dodi-lati-prove", String(qv + 1)); if (S && sDaSalvare) metti("dodi-sentito-" + S.giorno, JSON.stringify(S)); metti(VIVO, String(Date.now())); ricarica(); } }
+    if (daRiaprire && accesa && !inOrdine) { var u = Number(leggi("dodi-diario-lati") || 0), qv = Number(leggi("dodi-lati-prove") || 0); if (Date.now() - u > (qv >= 3 ? 1800000 : 120000)) { metti("dodi-diario-lati", String(Date.now())); metti("dodi-lati-prove", String(qv + 1)); if (S && sDaSalvare) salvaSentito(); vivo(Date.now()); ricarica(); } }
   }, 1000);
 
   // ---------- in rete, sul nostro database ----------
@@ -489,18 +545,28 @@ footer button{min-height:76px;border-radius:16px;font-weight:800;font-size:clamp
   // ---------- si apre la pagina ----------
   pulisciVecchi();
   if (FINTA) comincia(false);
-  else if (leggi(APERTA) === "1") {
-    // la serata non era stata fermata: la pagina è caduta, o l'hanno chiusa. Riparte da sola e lo scrive.
-    var prima = Number(leggi(VIVO) || 0), ora = Date.now(), vecchioBuco = null; try { vecchioBuco = JSON.parse(leggi(VIVO + "-buco") || "null"); } catch (e) {}
-    if (prima && ora - prima < 6 * 3600000) {
+  else {
+    // La serata non era stata fermata: la pagina è caduta, o l'hanno chiusa, o si è ricaricata. Riparte da sola e lo scrive. Tre modi di saperlo:
+    //  - i due segni in memoria (valgono anche dopo che Android ha buttato l'app);
+    //  - gli stessi due segni sulla scheda (la pagina si è ricaricata da sola: non dipende dalla memoria, che può essere piena);
+    //  - è la prima volta di questa versione ed è arrivata con la ricarica chiesta dalla versione di prima, che si ricarica solo da accesa:
+    //    serve per il passaggio dalla 52, che sulla cassa i segni non riusciva più a scriverli.
+    var ora = Date.now(), prima = Number(leggi(VIVO) || 0), primaS = Number(scheda(VIVO) || 0), vecchioBuco = null, ricaricata = false;
+    try { vecchioBuco = JSON.parse(leggi(VIVO + "-buco") || "null"); } catch (e) {}
+    try { var nav = performance.getEntriesByType("navigation")[0]; ricaricata = !!nav && nav.type === "reload"; } catch (e) {}
+    var primaVolta = leggi("dodi-diario-passata") !== PAGINA; if (primaVolta) metti("dodi-diario-passata", PAGINA);
+    var fresco = function (t) { return t > 0 && ora - t < 6 * 3600000; };
+    var daMemoria = leggi(APERTA) === "1" && fresco(prima), daScheda = scheda(APERTA) === "1" && fresco(primaS), daVersione = ricaricata && primaVolta && leggi("dodi-diario-provata") === PAGINA;
+    if (daMemoria || daScheda || daVersione) {
+      var ultima = Math.max(fresco(prima) ? prima : 0, fresco(primaS) ? primaS : 0);
       Q = apriQuaderno(giornoDi(ora));
-      if (vecchioBuco) scrivi("buco", vecchioBuco.da, { a: iso(prima), secondi: Math.round((prima - vecchioBuco.da) / 1000), perche: vecchioBuco.perche });
-      if (ora - prima > 3000) scrivi("buco", prima, { a: iso(ora), secondi: Math.round((ora - prima) / 1000), perche: "la pagina era chiusa" });
+      if (vecchioBuco && ultima) scrivi("buco", vecchioBuco.da, { a: iso(ultima), secondi: Math.round((ultima - vecchioBuco.da) / 1000), perche: vecchioBuco.perche });
+      if (ultima && ora - ultima > 3000) scrivi("buco", ultima, { a: iso(ora), secondi: Math.round((ora - ultima) / 1000), perche: "la pagina era chiusa" });
       comincia(true);
-    } else { metti(APERTA, null); disegna(); }
-  } else disegna();
-  window.addEventListener("pagehide", function () { if (accesa && !FINTA) metti(VIVO, String(Date.now())); });
-  window.__diario = { quaderno: function () { return Q; }, racconto: racconto, perCopia: perCopia, stato: function () { return stato; }, rete: rete, guardia: guardia };
+    } else { metti(APERTA, null); scheda(APERTA, null); disegna(); }
+  }
+  window.addEventListener("pagehide", function () { if (accesa && !FINTA) vivo(Date.now()); });
+  window.__diario = { quaderno: function () { return Q; }, racconto: racconto, perCopia: perCopia, stato: function () { return stato; }, rete: rete, guardia: guardia, memoria: { spazio: spazio, faiPosto: faiPosto, alleggerisci: alleggerisci, salva: function () { salvaQuaderno(); return salvato; }, pulisci: pulisciVecchi } };
 })();
 </script>
 </body>
