@@ -748,6 +748,18 @@
     var davanti9 = function (x) { var m9 = RIEMPE.exec(x + " "); return m9 ? m9[0].replace(viaSi9, " ").replace(/ +/g, " ").trim() : ""; };
     for (k = 1; k < p.length; k++) { var liscia = function (x) { return netto(x).replace(/((?!calzon|un[aoe]?$)\S{4,}) (?:normal[ei]|semplic[ei]|classic(?:a|he))$/, "$1"); }, j9 = k - 1; while (j9 > 0 && soloSi9.test(p[j9])) j9--; var a1 = liscia(p[j9]), b1 = liscia(p[k]), d9 = davanti9(p[k]); if (b1 && a1 === b1 && !altra.test(p[k]) && !/^(?:(?:e|ok|si|allora) )*(?:poi|aggiung\S*) /.test(p[k]) && numeri(b1.split(" ")) && vociIn(b1.split(" ")).length && (!d9 || d9 === davanti9(p[j9]))) { via.push(k); k++; } }
     if (via.length) { for (k = 1; k < p.length; k++) { if (via.indexOf(k) >= 0 || via.indexOf(k - 1) >= 0 || altra.test(p[k])) continue; var wa1 = netto(p[k - 1]).split(" "), wb1 = netto(p[k]).split(" "), na1 = numeri(wa1); if (na1 && na1 === numeri(wb1) && wb1.length >= 2 && wb1.length < wa1.length && vociIn(wb1).length && vociIn(wb1).length === vociIn(wa1).length && corta(wa1, wb1)) via.push(k); } via.forEach(function (x) { var wx9 = netto(p[x]).split(" "), vx9 = vociIn(wx9); ecoUguale.quante += Math.max(1, vx9.length); vx9.forEach(function (z) { var nz9 = NUM[wx9[z.i - 1]] || 1; z.nomi.forEach(function (n9) { ecoUguale.tolti[z.cat + "|" + n9] = (ecoUguale.tolti[z.cat + "|" + n9] || 0) + nz9; }); }); p[x] = "ok"; }); tocca = true; }
+    // «una margherita | sì una margherita ben cotta»: col «sì» davanti è lei che ripete, e la modifica detta subito dopo va sulla pizza di prima. È la regola di
+    // ecoFiato («una margherita sì una margherita ben cotta», senza pausa) anche quando la pausa c'è: sulla cassa la pausa arriva dopo le parole, e la riga in più
+    // nasceva in ritardo (01/01/2027, cervello 39). Senza il «sì» restano due, come prima: può essere uno che ne ordina due diverse
+    for (k = 1; k < p.length; k++) {
+      var j10 = k - 1; while (j10 > 0 && soloSi9.test(p[j10])) j10--;
+      var a10 = netto(p[j10]), m10 = new RegExp("^((?:" + SI9 + " )+)(.+)$").exec(p[k]) || (j10 < k - 1 ? [p[k], "", p[k]] : null);      // (il «sì» può stare da solo nel pezzo in mezzo)
+      if (!a10 || !m10 || altra.test(p[k]) || m10[2].slice(0, a10.length + 1) !== a10 + " ") continue;
+      var c10 = m10[2].slice(a10.length + 1), w10 = a10.split(" "), v10 = vociIn(w10);
+      if (!MODSI9.test(c10 + " ") || v10.length !== 1 || !numeri(w10) || v10[0].f !== w10.length) continue;
+      v10.forEach(function (z) { var nz10 = NUM[w10[z.i - 1]] || 1; z.nomi.forEach(function (n10) { ecoUguale.tolti[z.cat + "|" + n10] = (ecoUguale.tolti[z.cat + "|" + n10] || 0) + nz10; }); });
+      ecoUguale.quante++; p[k] = m10[1] + c10; tocca = true;
+    }
     // più corta, con gli stessi numeri: «due margherite baby e due margherite normali | due baby e due normali», «due margherite una normale e una senza mozzarella | una normale e una senza mozzarella»
     for (k = 1; k < p.length; k++) {
       var a = netto(p[k - 1]), b = netto(p[k]); if (!b || a === b || altra.test(p[k])) continue; var wa = a.split(" "), wb = b.split(" "), nb = numeri(wb); if (nb.split(",").length < 2 || wb.length < 4) continue;

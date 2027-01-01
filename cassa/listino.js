@@ -423,6 +423,13 @@
     insalatona: ["BUFALA", "CROSTINI", "INSALATA", "OLIVE", "PANCETTA", "POMODORI SECCHI", "POMODORINI", "RUCOLA", "SALMONE", "GRANA SCAGLIE", "TONNO", "MOZZARELLA"]
   };
   AGGIUNGIBILI.mezzometro = AGGIUNGIBILI.calzone = AGGIUNGIBILI.pizza;
+  // Le aggiunte più battute sulle pizze: la schermata le mette in una riga sola, la prima, e sotto tutte le altre dalla A alla Z
+  // (Dorjan, 01/01/2027: «le aggiunte non sono in ordine alfabetico… tieni solo una riga sopra con i 5 prodotti più usati», e dopo aver visto i numeri:
+  // «mettili tutti e 8 come primi, anzi fai 7, tira via i pomodorini, mettili nella prima riga, e il resto… in ordine alfabetico»).
+  // L'ordine è quello delle volte che sono state battute su DISH in tutto il 2026 (report fatturato per articolo, letto il 01/01/2027); ottavi i pomodorini,
+  // che Dorjan ha tolto. I numeri stanno nel cantiere (dev/giro5-01-01.txt), non qui.
+  var PIU_USATE = { pizza: ["PATATINE", "FUNGHI", "CIPOLLA", "ZOLA", "RUCOLA", "SALSICCIA", "GRANA SCAGLIE"] };
+  PIU_USATE.mezzometro = PIU_USATE.calzone = PIU_USATE.pizza;
   var COTTURE = {
     pizza: ["TIRATA", "ALTA", "BEN COTTA", "POCO COTTA", "SOTTILE", "TAGLIATA", "BABY"],
     burger: ["BEN COTTO", "COTTURA MEDIA", "AL SANGUE", "POCO COTTO"]
@@ -436,7 +443,7 @@
   D.prezzoFascia = function (id, modo) { return daCoppia(lista().mezzometro[id], modo); };
   D.prezzoTasto = function (n, cat, modo) { return cat === "mezzometro" ? daCoppia(lista().mezzometro["0"], modo) : daCoppia((lista()[cat] || {})[n], modo); };
   D.prezzoMenu = function (nome, burger, modo) { return prezzoMenu(nome, burger, modo).prezzo; };
-  D.tasti = TASTI; D.aggiungibili = AGGIUNGIBILI; D.cotture = COTTURE; D.reparto = REPARTO;
+  D.tasti = TASTI; D.aggiungibili = AGGIUNGIBILI; D.piuUsate = PIU_USATE; D.cotture = COTTURE; D.reparto = REPARTO;
   D.daChiedere = DA_CHIEDERE; D._listini = { oggi: OGGI, nuovo: NUOVO };
   root.DodiListino = D;
   if (typeof module !== "undefined" && module.exports) module.exports = D;

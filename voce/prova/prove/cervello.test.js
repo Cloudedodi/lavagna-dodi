@@ -1335,6 +1335,21 @@ var CASI = [
   ["una salsiccia una salsiccia e cipolla e una salsiccia e funghi","1 SALSICCIA; 1 SALSICCIA [+ CIPOLLA]; 1 SALSICCIA [+ FUNGHI] | - | -"],
   ["due margherite | due margherite | allora quattro margherite giusto","4 MARGHERITA | - | -"],
   ["una margherita | una margherita | allora una margherita giusto","1 MARGHERITA | - | -"],
+  // 01/01/2027, cervello 39: col «sì» davanti è lei che ripete anche quando la pausa c'è, e la modifica va sulla pizza di prima (col 38 restavano due righe,
+  // mentre senza pausa era già una: sulla cassa la pausa arriva dopo le parole, e la riga in più nasceva in ritardo)
+  ["una margherita | sì una margherita ben cotta","1 MARGHERITA [BEN COTTA] | - | -"],
+  ["buonasera volevo ordinare una margherita | sì una margherita ben cotta | per le otto","1 MARGHERITA [BEN COTTA] | 20:00 | -"],
+  ["una margherita | ok una margherita senza mozzarella","1 MARGHERITA [− MOZZARELLA] | - | -"],
+  ["una margherita | sì | una margherita ben cotta","1 MARGHERITA [BEN COTTA] | - | -"],
+  ["due margherite | sì due margherite ben cotte","2 MARGHERITA [BEN COTTA] | - | -"],
+  ["una margherita | sì una margherita ben cotta e una diavola","1 MARGHERITA [BEN COTTA]; 1 DIAVOLA | - | -"],
+  ["una margherita | sì una margherita alta | e una coca","1 MARGHERITA [ALTA]; 1 COCA COLA | - | -"],
+  ["una margherita | allora una margherita tirata | per le otto","1 MARGHERITA [TIRATA] | 20:00 | -"],
+  // senza il «sì» restano due, come prima; «un'altra» è un'altra; un prodotto diverso è un altro prodotto; con due pizze in ballo non si sa di quale parla
+  ["una margherita | una margherita ben cotta","1 MARGHERITA; 1 MARGHERITA [BEN COTTA] | - | -"],
+  ["una margherita | sì un'altra margherita ben cotta","1 MARGHERITA; 1 MARGHERITA [BEN COTTA] | - | -"],
+  ["una coca cola | sì una coca zero","1 COCA COLA; 1 COCA ZERO | - | -"],
+  ["una margherita e una diavola | sì una margherita ben cotta","1 MARGHERITA; 1 DIAVOLA; 1 MARGHERITA [BEN COTTA] | - | -"],
 ];
 
 var giuste = 0, sbagliate = [];

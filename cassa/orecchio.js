@@ -259,7 +259,7 @@
     return pulitore;
   }
   function creaAscolto(secondo) {
-  var VERSIONE = "orecchio-7";
+  var VERSIONE = "orecchio-8";
 
   // =====================================================================================================================
   // 1. LE FRASI — si cambiano qui. Ogni parola deve essere conosciuta dal modello: lo controlla cassa/prove/orecchio-lingua.test.js
@@ -540,7 +540,7 @@
     }
     se(!opz.senzaMicrofono && !w.DodiMic, "voce/microfono.js?v=8");
     se(!w.DodiLingua, "voce/prova/lingua.js?v=18");
-    se(!w.DodiCervello, "voce/prova/cervello.js?v=38");
+    se(!w.DodiCervello, "voce/prova/cervello.js?v=39");
     // l'orecchio grande c'è solo nell'app nuova; se questi due non arrivano si va avanti col piccolo
     if ((w.DodiGrande || opz.leggero) && !w.DodiVicino) c = c.then(function () { return caricaPezzo("voce/prova/comuni.js?v=2").then(function () { return caricaPezzo("voce/prova/vicino.js?v=14"); }).catch(function () {}); });
     if (opz.leggero && !w.DodiLeggero) c = c.then(function () { return caricaPezzo("voce/prova/leggero.js?v=4").catch(function () {}); });
@@ -1850,15 +1850,19 @@
     // La telefonata dura da N.cavoApre secondi e nessun ordine si è aperto: lo apre il cavo, dall'inizio della telefonata. Una volta sola per telefonata: se poi l'ordine
     // viene chiuso o cancellato non si riapre da solo. (cavoApre: false lo spegne)
     // Si aspetta che l'orecchio abbia sentito davvero quei 4 secondi (fronte): se è in ritardo, la frase può ancora arrivare.
-    var finC = cavo.su ? adesso() : cavo.giu != null ? cavo.giu : cavo.fine;
-    // Alla cassa (accendi({ cavoSubito: 0.4 })) non si aspetta né la frase né i 4 secondi: l'ordine si apre appena il cavo dice che la telefonata c'è.
-    // Dorjan, 31/12/2026, sera: «appena entra la chiamata e c'è la risposta "Dodi, buonasera", si apre subito la schermata»; aspettando di capire la frase la cassa
-    // ci metteva qualche secondo, e chi era davanti non capiva se la telefonata era stata sentita. La frase arriva dopo, dentro l'ordine già aperto.
-    var subito = typeof opz.cavoSubito === "number";
-    if (opz.cavoApre !== false && !ord && cavo.aperta !== cavo.da && finC != null && (subito ? cavo.su && finC - cavo.da >= opz.cavoSubito : finC - cavo.da >= N.cavoApre && fronte() - cavo.da >= N.cavoApre)) { cavo.aperta = cavo.da; apri({ fonte: "telefono", sicurezza: 0.9, frase: null, da: Math.max(0, cavo.da - 0.2), inizio: cavo.da, come: "cavo" }); }
+    apriDalCavo();
     if (opz.diario) diarioTic();
     // nessun ordine, nessuno che parla, niente in coda: è il momento di rifare gli orecchi nati da più di 45 minuti
     if (!ord && !attesa && !nastro.aperto && !nastro.chiusure.length && !nastro.scaldo) orecchi.forEach(function (o) { if (!o.coda.length && nastro.arrivati - o.natoA > N.ricrea * HZ) ricrea(o); });
+  }
+  // Alla cassa (accendi({ cavoSubito: 0 })) non si aspetta né la frase né i 4 secondi: l'ordine si apre appena il cavo dice che la telefonata c'è.
+  // Dorjan, 31/12/2026, sera: «appena entra la chiamata e c'è la risposta "Dodi, buonasera", si apre subito la schermata»; aspettando di capire la frase la cassa
+  // ci metteva qualche secondo, e chi era davanti non capiva se la telefonata era stata sentita. La frase arriva dopo, dentro l'ordine già aperto.
+  // Si guarda a ogni blocco di suono (tic) e, con cavoSubito, anche nel momento stesso in cui il cavo lo dice (telefonata): 01/01/2027, «c'è una differenza di un
+  // secondo da quando schiaccio rispondi a quando si apre l'ordine… se riesci a migliorare meglio». Prima erano quattro decimi più l'attesa del blocco (un quarto di secondo)
+  function apriDalCavo() {
+    var finC = cavo.su ? adesso() : cavo.giu != null ? cavo.giu : cavo.fine, subito = typeof opz.cavoSubito === "number";
+    if (opz.cavoApre !== false && !ord && cavo.aperta !== cavo.da && finC != null && (subito ? cavo.su && finC - cavo.da >= opz.cavoSubito : finC - cavo.da >= N.cavoApre && fronte() - cavo.da >= N.cavoApre)) { cavo.aperta = cavo.da; apri({ fonte: "telefono", sicurezza: 0.9, frase: null, da: Math.max(0, cavo.da - 0.2), inizio: cavo.da, come: "cavo" }); }
   }
   // al telefono ci si saluta sempre: finché non ci si è salutati, e all'ordine manca qualcosa, la telefonata non è finita
   function quantiSaluti(pp) { var t = " " + pp.map(function (q) { return q.p; }).join(" ") + " "; return (t.match(/ (?:ciao|arrivederci|arrivederla)(?= )/g) || []).length + (/ a dopo /.test(t) ? 1 : 0) + (/ buona (?:serata|giornata) /.test(t) ? 1 : 0); }
@@ -2303,7 +2307,7 @@
   // (il telefono ogni tanto si ferma un attimo) non chiude niente. Senza cavo non cambia niente: nessuno chiama questa funzione.
   function telefonata(inCorso) {
     if (!acceso || !nastro) return;
-    if (inCorso) { if (!cavo.su && cavo.giu == null) { cavo.da = adesso(); cavo.fine = null; } cavo.su = true; cavo.giu = null; return; }      // se riprende entro N.cavoFermo è sempre la stessa telefonata
+    if (inCorso) { if (!cavo.su && cavo.giu == null) { cavo.da = adesso(); cavo.fine = null; } cavo.su = true; cavo.giu = null; if (typeof opz.cavoSubito === "number") apriDalCavo(); return; }      // se riprende entro N.cavoFermo è sempre la stessa telefonata
     if (cavo.su) { cavo.su = false; cavo.giu = Math.max(0, adesso() - 0.3); }
   }
   // L'ordine è di questa telefonata: è nato mentre c'era (o un attimo prima: la frase della ragazza), e la telefonata è durata abbastanza da non essere uno squillo.

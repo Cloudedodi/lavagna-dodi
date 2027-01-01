@@ -424,6 +424,11 @@
         // una riga scritta a mano che la voce non aveva sentito: è quella, non un'altra
         if (!s) s = l.pezzi.filter(function (x) { if (!siVede(x) || x.v) return false; var r = vista(l, x); return r.n === b.n && r.cat === b.cat; })[0];
         if (s) { s.v = b; s.pos = j; s.svanita = false; if (b.gusti) gustiDaVoce(s, b.gusti); return; }
+        // SCRIVERE SUBITO GIUSTO: mentre il testo arriva (inArrivo) la riga nuova di un prodotto che sull'ordine si vede già non si scrive ancora. Può essere lei che
+        // ripete, o una frase a metà: il cervello lo capisce qualche parola dopo, e la riga scritta spariva. Si scrive quando il testo sta fermo, se c'è ancora.
+        // «Un'altra», «anche per me», «ancora» (altra, inPiu) si scrivono subito; mezzi metri e menù hanno dentro cose diverse: subito anche loro.
+        // (Provato e scartato il 01/01/2027: tenerla solo se ha anche lo stesso numero. «Due margherite… una margherita ben cotta» tornava a scrivere 3 pizze e poi 2)
+        if (l.voce.inArrivo && !b.inPiu && !b.gusti && b.cat !== "menu" && l.pezzi.some(function (x) { if (!siVede(x)) return false; var r = vista(l, x); return r.n === b.n && r.cat === b.cat && !r.gusti; })) { l.voce.tenute = (l.voce.tenute || 0) + 1; (l.voce.inAttesa = l.voce.inAttesa || {})[b.n + "#" + b.cat] = 1; return; }
         // un prodotto corretto a mano, e la voce che adesso lo dice giusto ma come riga nuova: si chiede
         s = l.pezzi.filter(function (x) { return siVede(x) && x.v && x.m.n === b.n && x.m.cat === b.cat && x.v.n !== b.n && !l.pezzi.some(function (e) { return e.eco === x.id; }); })[0];
         if (!s && /^ripetuta/.test(b.dubbio || "")) s = l.pezzi.filter(function (x) { return siVede(x) && x.v && x.m.n === b.n && x.m.cat === b.cat && !l.pezzi.some(function (e) { return e.eco === x.id; }); })[0];
@@ -603,14 +608,27 @@
 
   // ---------- arrivano parole ----------
   // testo = tutto l'ordine fin qui, come lo manda l'orecchio. adesso = millisecondi, ora = Date (per «fra mezz'ora»)
+  // SCRIVERE SUBITO GIUSTO (Dorjan, 01/01/2027: «prima scrive Margherita, poi Margherita ben cotta, poi ne elimina una perché si rende conto che poteva essere un
+  // errore. Questo mi manda un po' in confusione la ragazza… non deve aggiustarlo dopo, deve scriverlo subito giusto»). L'orecchio manda il testo una parola alla
+  // volta e il cervello lo rilegge tutto ogni volta: a metà frase può vedere una seconda pizza che due parole dopo non c'è più. Con opz.inArrivo (il testo sta
+  // ancora arrivando) qui non si legge la parola lasciata a metà in fondo, e unisci() non scrive ancora la riga nuova di un prodotto che sull'ordine c'è già.
+  // Senza inArrivo (testo fermo o definitivo: lo decide la schermata) si scrive tutto com'è.
+  // La coda: «…ben», «…senza», «…con la», «…in più», «…doppia»: il cervello la indovina («ben cotta?») o mette un «?» sulla riga, e la parola dopo lo smentisce
+  var CODA = /(?: (?:ben|senza|con|col|coi|doppi[ao]|(?:in )?pi[u\u00f9])(?: (?:il|lo|la|i|gli|le|l'|un|una|uno|di|del|dello|della|dei|degli|delle))?)$/;
+  function senzaCoda(tok) {
+    var t = " " + tok.join(" "), n = 0;
+    while (n++ < 3 && CODA.test(t)) t = t.replace(CODA, "");
+    return t.trim() ? t.trim().split(" ") : [];
+  }
   function senti(l, testo, opz) {
     opz = opz || {};
     var V = l.voce, tok = senzaSaluto(parole(testo), opz.tasto), adesso = opz.adesso || Date.now(), ora = opz.ora || new Date(adesso), p;
+    V.inArrivo = !!opz.inArrivo; if (V.inArrivo) tok = senzaCoda(tok);
     if (V.base !== null && tok.slice(0, V.taglio).join(" ") !== V.testa) togliBase(l);
     if (V.rifare && l.pezzi.length) {                                                 // dopo un tocco: alla prima pausa si riparte dall'ordine corretto
       p = V.toccoA ? tok.lastIndexOf("|") : -1;
       if (p >= V.toccoA - 1) {
-        if (p >= 0) leggi(l, tok.slice(0, p + 1), adesso, ora);
+        if (p >= 0) { V.inArrivo = false; leggi(l, tok.slice(0, p + 1), adesso, ora); V.inArrivo = !!opz.inArrivo; }      // (fin qui si scrive tutto: una riga tenuta in sospeso andrebbe persa)
         V.rifare = false;
         if (!rifaiBase(l, tok, p + 1) && V.base !== null) { togliBase(l); V.rifare = false; }
       }
@@ -624,12 +642,20 @@
     var altra = /(^| )(altr[aoei]|un'altr[ao]|ancora|in pi[u\u00f9])( |$)/.test(tok.slice(i).join(" "));
     l.chiesti = s.chiesti.length ? s.chiesti : conBase && V.chiesti ? V.chiesti : [];
     righe.forEach(function (b, k) { b.ord = k; });
+    var eranoTenute = V.inAttesa || {}; V.tenute = 0; V.inAttesa = {};
     unisci(l, righe.filter(function (b) { return b.cat !== "bevanda"; }), false, altra, adesso);
     unisci(l, righe.filter(function (b) { return b.cat === "bevanda"; }), true, altra, adesso);
     // le righe nate adesso, cibo e bibite insieme, stanno nell'ordine in cui sono state dette
     var nate = l.pezzi.filter(function (x) { return +x.id.slice(1) > prima; });
     if (nate.length > 1 && l.pezzi.slice(-nate.length).every(function (x) { return nate.indexOf(x) >= 0; })) l.pezzi = l.pezzi.slice(0, -nate.length).concat(nate.sort(function (a, b) { return a.v.ord - b.v.ord; }));
     nate.forEach(function (x) { x.altra = altra; });
+    // una riga che aspettava (vedi senti) e si scrive adesso va al suo posto, dove è stata detta, non in fondo all'elenco
+    nate.forEach(function (x) {
+      if (!x.v || x.eco || !eranoTenute[x.v.n + "#" + x.v.cat]) return;
+      var qui = l.pezzi.indexOf(x), prima_ = -1, i;
+      for (i = 0; i < qui && prima_ < 0; i++) if (l.pezzi[i].v && l.pezzi[i].v.ord > x.v.ord) prima_ = i;
+      if (prima_ >= 0) { l.pezzi.splice(qui, 1); l.pezzi.splice(prima_, 0, x); }
+    });
     ripassi(l);
     // ora e nome
     var oraV = v.oraTesto ? { ora: v.ora || "", t: v.oraTesto } : conBase && V.ora ? V.ora : { ora: "", t: "" }, nomeV = v.nome && v.nome !== "?" ? v.nome : conBase && V.nome ? V.nome : "";
@@ -1019,8 +1045,10 @@
   function accendiOrecchio() {
     function no() { S.orecchio = { ok: false, messaggio: S.orecchio.ok ? "Il microfono non parte." : S.orecchio.messaggio }; disegna(); }
     // lo stesso orecchio del diario (quello nuovo, dal 30/12): senza «leggero» ascolterebbe con quello vecchio.
-    // cavoSubito: col cavo l'ordine si apre quattro decimi dopo che è cominciata la telefonata, senza aspettare di capire «Dodi, buonasera» (Dorjan, 31/12/2026, sera)
-    try { Promise.resolve(orecchio().accendi({ lati: true, banco: "tasto", cavoSubito: 0.4, leggero: { peso: 1.6, larghezza: 6, spinta: 1.6, letture: 1 } })).catch(no); } catch (e) { no(); }
+    // cavoSubito: col cavo l'ordine si apre appena comincia la telefonata, senza aspettare di capire «Dodi, buonasera» (Dorjan, 31/12/2026, sera). Erano quattro
+    // decimi; da quando ha contato «un secondo da quando schiaccio rispondi a quando si apre l'ordine… se riesci a migliorare meglio» (01/01/2027) è zero:
+    // si apre nello stesso momento in cui il cavo dice che la telefonata c'è (orecchio 8)
+    try { Promise.resolve(orecchio().accendi({ lati: true, banco: "tasto", cavoSubito: 0, leggero: { peso: 1.6, larghezza: 6, spinta: 1.6, letture: 1 } })).catch(no); } catch (e) { no(); }
   }
   var latiCambiati = false;
   function rifaiAscolto() { if (!latiCambiati || S.aperti.some(function (l) { return l.voce.viva; })) return; latiCambiati = false; try { orecchio().spegni(); } catch (e) { /* era già spento */ } accendiOrecchio(); }
@@ -1077,10 +1105,24 @@
   function ritrovato(n) { S.perse = S.perse.filter(function (x) { return !stessoNumero(x.telefono, n); }); }      // ha richiamato, o ha già il suo ordine
   function guardaPerse() { var c = S.chiamata, ora_ = Date.now(); if (c && !c.usata && !c.persa && ora_ - c.t > RISPOSTA) persa(c); S.perse = S.perse.filter(function (x) { return ora_ - x.t < PERSA_TIENI && !elencoOggi().some(function (o) { return o.stato === "confermato" && stessoNumero(o.cliente.telefono, x.telefono) && Date.parse(o.creato) > x.t - 60000; }); }); }
   function usaChiamata(l) { var c = S.chiamata; c.usata = true; ritrovato(c.telefono); l.cliente.telefono = c.telefono; if (c.cliente) mettiCliente(l, c.cliente); }
-  function parole(e) {
+  // SCRIVERE SUBITO GIUSTO (vedi U.senti): finché l'orecchio manda parole il testo è «in arrivo» e le righe dubbie aspettano. Quando non cambia più da FERMO_MS,
+  // e l'orecchio grande ha finito di rileggere (al massimo FERMO_MAX), lo stesso testo si rilegge per intero e si scrive quello che aspettava. Anche prima di
+  // «Conferma», e quando l'ordine finisce: niente resta in sospeso
+  var FERMO_MS = 1500, FERMO_MAX = 6000, fermi = {};
+  function fermaOra(id) { var f = fermi[id]; if (!f) return; clearTimeout(f.t); delete fermi[id]; parole(f.e, true); }
+  function aspettaFermo(e) {
+    var da = Date.now();
+    (function giro(tra) {
+      fermi[e.id] = { e: e, t: setTimeout(function () { var l = perVoce(e.id); if (l && rilegge(l) && Date.now() - da < FERMO_MAX) giro(300); else fermaOra(e.id); }, tra) };
+    })(FERMO_MS);
+  }
+  function parole(e, fermo) {
     var l = perVoce(e.id); if (!l) return;
+    if (fermi[e.id]) { clearTimeout(fermi[e.id].t); delete fermi[e.id]; }
+    var inArrivo = !e.definitivo && !fermo;
     if (!S.vivi[e.id]) { canaleDa(l, e.fonte); if (e.cavo && l.canale !== "telefono" && !l.modifica) { l.canale = "telefono"; if (!l.toc.ora && !l.ora) l.subito = false; } }
-    U.senti(l, e.testo, { adesso: Date.now(), ora: adesso(), tasto: !!e.fonte || /^tasto/.test(String(e.id)) });      // (quello vero il saluto l'ha già tolto)
+    U.senti(l, e.testo, { adesso: Date.now(), ora: adesso(), tasto: !!e.fonte || /^tasto/.test(String(e.id)), inArrivo: inArrivo });      // (quello vero il saluto l'ha già tolto)
+    if (inArrivo) aspettaFermo(e);
     if (e.nomiIncerti) l.nomiIncerti = e.nomiIncerti;
     l.ripetuto = !!e.ripetuto;
     l.scelta = S.attivo === l.id ? inMano() : null;
@@ -1089,11 +1131,12 @@
       avvisa("chiedi", "Nell'ordine " + (d ? chiE(d) : "di " + chiSono(o)) + " \u00e8 cambiata la riga spostata: " + x.riga.qta + " " + nome(x.riga) + x.riga.mod.map(function (t) { return " " + U.belloMod(t); }).join("") + "."); });
     if (S.vivi[e.id]) { dopoConferma(l); return; }
     // coi due lati del microfono la frase della ragazza apre tutti e due gli ordini: si va da soli su quello dove il cliente sta parlando
-    var c = S.vista === "ordine" ? attivo() : null;
+    var c = !fermo && S.vista === "ordine" ? attivo() : null;                 // (rileggendo un testo fermo non si salta da un ordine all'altro)
     if (c && c !== l && l.daVedere && c.voce.viva && eVuoto(c) && !toccato(c) && !eVuoto(l) && !lavora()) { l.daVedere = false; c.daVedere = true; mostra(l); cambioVista = Date.now() + 250; }
     cercaPerNome(l); salvaAperto(l); disegna();
   }
   function fine(e) {
+    fermaOra(e.id);
     smette(e.id);
     if (S.vivi[e.id]) { var v = S.vivi[e.id]; v.voce.viva = false; scorda(e.id); disegna(); return; }
     var l = perVoce(e.id); if (!l) return; l.voce.viva = false; l.ripreso = 0;
@@ -1188,6 +1231,7 @@
   // L'orecchio grande ci mette un paio di secondi a rileggere una frase: se la ragazza conferma proprio in quel momento si aspetta lui, non più di tre secondi. Una comanda giusta vale l'attesa
   function rilegge(l) { try { var o = orecchio(); return !!(l.voce && l.voce.id && l.voce.viva && o && o.rilegge && o.rilegge(l.voce.id)); } catch (e) { return false; } }
   function conferma(l) {
+    if (l.voce && l.voce.id) fermaOra(l.voce.id);                             // quello che la voce teneva in sospeso si scrive prima di confermare
     if (l.inCorso || (eVuoto(l) && !l.modifica)) return;
     if (l.rilegge && Date.now() < l.rilegge) return;                          // sta già aspettando: un secondo tocco non cambia niente
     if (l.rilegge !== 0 && rilegge(l)) {
@@ -1555,10 +1599,10 @@
     var ric = P.ricetta(gu ? gu.n : r.n, gu ? "pizza" : cat) || [], mm = gu ? gu.mod : r.mod, per = {}, corpo = [];
     mm.forEach(function (t) { per[U.chiaveMod(t)] = t; });
     var sal = cat === "burger" ? SALSE[r.n] : null;
-    function ing(n, dentro) {
+    function ing(n, dentro, riga) {
       var t = per[n], via = t && t.charAt(0) === "\u2212", si = t && !via, scritta = si ? t : n;
       if (sal) scritta = scritta.replace(SALSA_SOLA, sal);
-      return B("ingr", "tasto ing" + (via ? " via" : si ? " qui" : ""), { k: (dentro ? "d" : "a") + n, "data-id": n, "aria-pressed": String(!!t) }, h("b", {}, acapo((via ? "\u2212 " : "") + scritta.toLowerCase())));
+      return B("ingr", "tasto ing" + (via ? " via" : si ? " qui" : ""), { k: (riga || (dentro ? "d" : "a")) + n, "data-id": n, "aria-pressed": String(!!t) }, h("b", {}, acapo((via ? "\u2212 " : "") + scritta.toLowerCase())));
     }
     var sopra = [testaRiga(l, r)];
     var dom = guai.filter(function (x) { return x.tipo !== "fascia"; }), dubF = guai.filter(function (x) { return x.tipo === "fascia"; })[0];
@@ -1586,15 +1630,22 @@
       basi = [["BIANCA", "bianca", biancaOra], ["ROSSA", "rossa", rossaOra]].map(function (x) { return B("base", "tasto ing base " + x[1] + (x[2] ? " qui" : ""), { k: x[0], "data-id": x[0], "aria-pressed": String(x[2]) }, h("b", {}, x[1])); });
     }
     if (cot) corpo.push(h("div", { cl: "striscia come", k: "cot" }, h("span", { cl: "eti" }, basi.length ? "Come" : "Cottura"),
-      h("div", { cl: "griglia fitta" + (basi.length ? " nove" : "") }, basi.concat(cot.map(function (t) { return B("cottura", "tasto ing" + (r.note.indexOf(t) >= 0 ? " qui" : ""), { k: t, "data-id": t, "aria-pressed": String(r.note.indexOf(t) >= 0) }, h("b", {}, t.toLowerCase())); })))));
+      h("div", { cl: "griglia fitta" + (basi.length ? " nove" : "") }, basi.concat(cot.map(function (t) { return B("cottura", "tasto ing modo-" + t.toLowerCase().replace(/ /g, "-") + (r.note.indexOf(t) >= 0 ? " qui" : ""), { k: t, "data-id": t, "aria-pressed": String(r.note.indexOf(t) >= 0) }, h("b", {}, t.toLowerCase())); })))));
     var agg = P.aggiungibili[cat];
     if (agg) {
-      var altri = Object.keys(per).filter(function (n) { return ric.indexOf(n) < 0 && agg.indexOf(n) < 0; }), lista = altri.concat(agg.filter(function (n) { return ric.indexOf(n) < 0; }));
+      // Dorjan, 01/01/2027: «le aggiunte non sono in ordine alfabetico. Mettile in ordine alfabetico per facilità. Tieni magari solo una riga sopra con i…
+      // prodotti più usati come aggiunte… mettili nella prima riga, e il resto della roba sotto… in ordine alfabetico». Nella prima riga le più battute su
+      // DISH che questa pizza non ha già (P.piuUsate), sotto tutte le altre dalla A alla Z, col nome che si legge sul tasto (la salsa del burger ha il suo).
+      // Davanti alle altre resta quello che è già stato aggiunto e non sta nell'elenco
+      var usate = ((P.piuUsate || {})[cat] || []).filter(function (n) { return ric.indexOf(n) < 0 && agg.indexOf(n) >= 0; });
+      var scritto = function (n) { return sal ? n.replace(SALSA_SOLA, sal) : n; };
+      var altri = Object.keys(per).filter(function (n) { return ric.indexOf(n) < 0 && agg.indexOf(n) < 0; }), lista = altri.concat(agg.filter(function (n) { return ric.indexOf(n) < 0 && usate.indexOf(n) < 0; }).sort(function (a, b) { return scritto(a).localeCompare(scritto(b), "it"); }));
       corpo.push(h("div", { cl: "dueCol" + (ric.length ? "" : " sola"), k: "ta" + (gi >= 0 ? gi : "") },
         ric.length ? h("div", { cl: "col togli", k: "togli" }, h("div", { cl: "eti" }, "\u2212 Togli"), h("div", { cl: "griglia" }, ric.map(function (n) { return ing(n, true); }))) : null,
         h("div", { cl: "col aggiungi", k: "agg" }, h("div", { cl: "eti" }, h("span", {}, "+ Aggiungi"),
           [["doppia", "doppia"], ["poca", "poca"], ["parte", "a parte"]].map(function (x) { return B("come", "scelta piccola2" + ((p.come || "") === x[0] ? " qui" : ""), { k: "c" + x[0], "data-id": x[0], "aria-pressed": String((p.come || "") === x[0]) }, x[1]); })),
-          h("div", { cl: "griglia" }, lista.map(function (n) { return ing(n, false); })))));
+          usate.length ? h("div", { cl: "griglia usate", k: "usate" }, usate.map(function (n) { return ing(n, false, "u"); })) : null,
+          h("div", { cl: "griglia", k: "tutte" }, lista.map(function (n) { return ing(n, false); })))));
     } else {
       if (ric.length) corpo.push(h("div", { cl: "striscia togli", k: "den" }, h("span", { cl: "eti" }, "\u2212 Togli"), h("div", { cl: "griglia fitta" }, ric.map(function (n) { return ing(n, true); }))));
       vicini("Cambia in");                           // bibite, fritti: i vicini di tasto, per cambiare con un tocco solo
@@ -1919,6 +1970,9 @@
     if (S.sicuro === fai && Date.now() - sicuroDa < ATTESA.sicuro) return;                     // «Tocca ancora» si deve poter leggere: un doppio tocco non basta
     var l = S.vista === "ordine" ? attivo() : null, o = S.vista === "ritiro" ? S.ordini[S.ritiro] : fai === "ritiro" ? S.ordini[d.id] : null, tasti = S.panno.tipo, chi = S.attivo; if (l && fai !== "conferma" && fai !== "elenco") l.toccoDa = Date.now();
     if (l) l.tocchi++; else if (o && o.voce) o.voce.tocchi = (o.voce.tocchi || 0) + 1;
+    // SCRIVERE SUBITO GIUSTO: appena lei tocca l'ordine, la riga che la voce teneva in sospeso si scrive. Prima di correggere a mano deve vedere tutto quello che la
+    // cassa ha sentito: nelle serate a caso, non vedendola, aggiungeva a mano la cosa che mancava e poi la riga arrivava lo stesso (una in più)
+    if (l && l.voce && l.voce.id && l.voce.tenute) fermaOra(l.voce.id);
     if (S.sicuro && fai !== S.sicuro) S.sicuro = null;
     FAI[fai](d);
     if (S.attivo !== chi && Date.now() > cambioVista) cambioVista = Date.now(); if (S.panno.tipo !== tasti) cambioTasti = Date.now();      // è cambiato quello che c'è sotto il dito
