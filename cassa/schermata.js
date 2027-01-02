@@ -1020,6 +1020,7 @@
     S.attivo = l.id; l.daVedere = false; l.nuovo = false; S.panno = { tipo: "tasti", gruppo: "classiche" }; S.lato = "foglio"; vai("ordine");
   }
   function butta(l, lei) {                           // lei = l'ha cancellato lei
+    if (lei && !eVuoto(l)) filoOrdine("cassa: eliminato", l, null, false);
     S.aperti = S.aperti.filter(function (x) { return x !== l; }); if (S.attivo === l.id) S.attivo = null;
     if (l.voce.id && lei) buttati[l.voce.id] = 1;
     if (l.voce.viva && ascolti[l.voce.id]) zitto(l);
@@ -1069,6 +1070,60 @@
     });
   }
 
+  // ---------- il filo con casa (filo.js, ottavo giro) ----------
+  // A schermata aperta il diario è spento (l'app mostra una pagina alla volta): quello che la cassa sente e quello che lei conferma arriva a casa da qui.
+  // Mai nomi, numeri di telefono, testo delle note, prezzi. Solo sulla cassa vera con l'orecchio vero: nelle prove col browser, coi dati finti, non parte niente.
+  var PAGINA = "cassa-8";
+  function filo() { var f = root.DodiFilo; return f && typeof f.scrivi === "function" && usaVero() ? f : null; }
+  function filoRighe(righe) {
+    return (righe || []).filter(function (r) { return r.cat !== "menu" && r.cat !== "consegna"; }).map(function (r) {
+      var y = { q: r.qta, n: r.cat === "altro" ? "A MANO" : r.n, c: r.cat };            // una voce scritta coi tasti delle lettere può essere qualsiasi cosa: il suo nome resta fuori
+      if (r.mod && r.mod.length) y.m = r.mod.slice(0, 14); if (r.note && r.note.length) y.t = r.note.slice(0, 8); if (r.gusti) y.g = r.gusti.map(function (g) { return g.n; }); if (r.dubbio) y.d = 1;
+      return y;
+    });
+  }
+  function filoComanda(righe) { return righe.map(function (y) { var e = (y.t || []).concat(y.m || []); return y.q + " " + y.n + (y.g ? " (" + y.g.join(" / ") + ")" : "") + (e.length ? " [" + e.join(", ") + "]" : ""); }).join("; "); }
+  // l'ordine come l'ha confermato (o buttato) lei: insieme all'episodio dello stesso ascolto dice se la cassa l'aveva scritto giusto da sola
+  function filoOrdine(che, l, o, modifica) {
+    var f = filo(); if (!f) return;
+    try {
+      o = o || ordineDa(l, "annullato");
+      var righe = filoRighe(o.righe), c = o.cliente || {};
+      f.scrivi("serata", Date.now(), { che: che, da: "cassa", pagina: PAGINA, ordine: o.id, voce: l.voce.id || null, passate: (l.passate || []).slice(-6), canale: o.canale, modo: o.modo, ora: o.ora || "", subito: !!l.subito,
+        righe: righe, comanda: filoComanda(righe).slice(0, 900), tocchi: l.tocchi || 0, corrette: l.corrette || 0, modifica: !!modifica, nome: c.nome ? "NOME" : "", telefono: !!c.telefono, nota: !!o.nota,
+        dubbi: o.righe.filter(function (r) { return r.dubbio; }).length, parole: String(l.voce.testo || "").split(/\s+/).filter(Boolean).length });
+    } catch (e) { /* il filo non deve mai fermare la cassa */ }
+  }
+  // l'ordine come l'ha capito da sola la cassa: lo dice l'orecchio quando l'ordine non può più riprendere (opzione «episodi»). Scritto come nel diario
+  function filoEpisodio(e) {
+    var f = filo(); if (!f || !e) return;
+    try {
+      var O = orecchio(), haOra = !!(e.vera || O.oraVera), vera = function (sec) { return e.vera ? e.vera(sec) : O.oraVera(sec); }, secondi = Math.max(0, (e.fine || 0) - (e.inizio || 0));
+      var a = haOra ? vera(e.inizio) : Date.now() - secondi * 1000, b = haOra ? vera(e.fine) : a + secondi * 1000;      // (i tempi dell'orecchio sono secondi di suono: li porta all'ora vera lui)
+      f.scrivi("episodio", a, { da: "cassa", pagina: PAGINA, voce: e.id, a: f.iso(b), durata: Math.max(1, Math.round((b - a) / 1000)), tipo: e.tipo, lato: e.lato || undefined, testo: e.testo, c: e.c, sicurezza: e.sicurezza, aperto: e.aperto, frase: e.frase,
+        comanda: e.comanda, righe: e.righe, conta: e.conta, ora: e.ora, nome: e.nome || "", dubbi: e.dubbi, domande: e.domande, chiuso: e.motivo, ripreso: e.riaperto, ritardo: e.ritardo, rumore: e.rumore, livello: e.livello == null ? null : e.livello,
+        lei: e.lei == null ? undefined : e.lei, ripetuto: e.ripetuto || undefined, fr: e.frasi || undefined, gr: e.grande && e.grande.length ? e.grande : undefined, telefono: e.telefono == null ? null : e.telefono });
+    } catch (x) { /* idem */ }
+  }
+  function filoCavo() { try { var t = JSON.parse(root.DodiNativo.telefono()); return t.stato || (t.telefonata ? "telefonata" : "libero"); } catch (e) { return undefined; } }
+  function filoBattito() {
+    var f = filo(); if (!f) return;
+    try {
+      var O = orecchio(), st = (O.stato && O.stato()) || {}, m = (O.misure && O.misure()) || {};
+      f.scrivi("battito", Date.now(), { da: "cassa", pagina: PAGINA, ok: !!S.orecchio.ok, messaggio: String(S.orecchio.messaggio || "").slice(0, 90) || undefined, buco: st.buco ? String(st.buco).slice(0, 60) : undefined, ritardo: m.ritardo, rumore: m.rumore, livello: m.livello,
+        ascoltati: m.ascoltati, rotti: m.rotti, orecchi: m.orecchi, errore: m.errore || undefined, vista: S.vista, aperti: S.aperti.length, vivi: S.aperti.filter(function (l) { return l.voce.viva; }).length, oggi: Object.keys(S.ordini).length,
+        cavo: filoCavo(), coda: f.stato().inCoda, stampante: !!(root.DodiPonte && root.DodiPonte.modo === "app") });
+    } catch (e) { /* idem */ }
+  }
+  function filoParti() {
+    var f = filo(); if (!f) return;
+    try {
+      f.accendi({ pagina: PAGINA + " " + (orecchio().VERSIONE || "") });
+      f.scrivi("serata", Date.now(), { che: "cassa aperta", da: "cassa", pagina: PAGINA + " " + (orecchio().VERSIONE || ""), schermo: root.innerWidth + "x" + root.innerHeight, prova: PROVA });
+      root.setTimeout(filoBattito, 8000); root.setInterval(filoBattito, 60000);
+    } catch (e) { /* idem */ }
+  }
+
   // ---------- l'orecchio ----------
   function accendiOrecchio() {
     function no() { S.orecchio = { ok: false, messaggio: S.orecchio.ok ? "Il microfono non parte." : S.orecchio.messaggio }; disegna(); }
@@ -1076,7 +1131,7 @@
     // cavoSubito: col cavo l'ordine si apre appena comincia la telefonata, senza aspettare di capire «Dodi, buonasera» (Dorjan, 31/12/2026, sera). Erano quattro
     // decimi; da quando ha contato «un secondo da quando schiaccio rispondi a quando si apre l'ordine… se riesci a migliorare meglio» (01/01/2027) è zero:
     // si apre nello stesso momento in cui il cavo dice che la telefonata c'è (orecchio 8)
-    try { Promise.resolve(orecchio().accendi({ lati: true, banco: "tasto", cavoSubito: 0, leggero: { peso: 1.6, larghezza: 6, spinta: 1.6, letture: 1 } })).catch(no); } catch (e) { no(); }
+    try { Promise.resolve(orecchio().accendi({ lati: true, banco: "tasto", cavoSubito: 0, episodi: true, leggero: { peso: 1.6, larghezza: 6, spinta: 1.6, letture: 1 } })).catch(no); } catch (e) { no(); }
   }
   var latiCambiati = false;
   function rifaiAscolto() { if (!latiCambiati || S.aperti.some(function (l) { return l.voce.viva; })) return; latiCambiati = false; try { orecchio().spegni(); } catch (e) { /* era già spento */ } accendiOrecchio(); }
@@ -1280,6 +1335,7 @@
     if (l.modifica && adesso_ && (adesso_.pagamento || adesso_.pagando)) return avvisa("chiedi", "\u00c8 gi\u00e0 pagato: per aggiungere fai un ordine nuovo.");
     l.inCorso = true;
     var vecchio = l.modifica && adesso_ ? adesso_ : l.originale || null, o = ordineDa(l, "confermato");
+    filoOrdine("cassa: confermato", l, o, !!vecchio);
     if (o.scritto) rispondiScritto(o, l.oraChiesta, vecchio);
     if (vecchio) { o.numero = vecchio.numero; o.comande = vecchio.comande || []; o.uscito = vecchio.uscito; o.voce.tocchi += (vecchio.voce || {}).tocchi || 0; }
     o.fermo = true; o.daStampare = vecchio ? "modifica" : "nuovo"; S.ordini[o.id] = o; S.aperti = S.aperti.filter(function (x) { return x !== l; }); if (S.attivo === l.id) S.attivo = null;
@@ -2045,6 +2101,7 @@
       if (!o || t.indexOf(o) !== i) return;
       o.quando("inizio", inizio); o.quando("parole", parole); o.quando("fine", fine); o.quando("attesa", attesa); o.quando("stato", function (e) { if (o !== orecchio()) return; S.orecchio = { ok: e.ok !== false, messaggio: e.messaggio || "", parte: e.buco === "si stava accendendo", da: e.ok === false ? (S.orecchio.ok ? Date.now() : S.orecchio.da) : 0 }; disegna(); });
       o.quando("lati", function (d) { if (o.inDue && d.diversi !== o.inDue()) latiCambiati = true; });
+      o.quando("episodio", function (e) { if (o === orecchio()) filoEpisodio(e); });
     });
     setInterval(rifaiAscolto, 3000); if (W()) W().quando("chat", arrivaScritto);
     chiediDati("quando", "ordini", function () { rileggiOrdini(); rileggiCarico(); }); chiediDati("quando", "finiti", function (f) { if (Array.isArray(f)) S.finiti = f; else rileggiFiniti(); disegna(); });
@@ -2052,7 +2109,7 @@
     chiediDati("quando", "chiamata", squilla);
     S.aperti.forEach(scheda);
     conTempo(chiediDati("apri", { prova: PROVA }), 4000).then(function () { rileggiOrdini(); rileggiCarico(); rileggiFiniti(); });
-    accendiOrecchio(); guardaApparecchio(); setTimeout(riprendiStampe, 1200);
+    accendiOrecchio(); guardaApparecchio(); setTimeout(riprendiStampe, 1200); filoParti();
     try { Promise.resolve(root.DodiPonte.stato()).then(function (s) { if (s && s.comande && s.comande.ok === false) avvisa("chiedi", s.comande.messaggio); }, function () { /* lo si vede alla prima comanda */ }); } catch (e) { /* idem */ }
     setInterval(function () { guardaPerse(); scadeAttesa(); disegna(); }, 10000);                     // i minuti di ritardo camminano da soli
   }

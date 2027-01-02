@@ -1350,6 +1350,48 @@ var CASI = [
   ["una margherita | sì un'altra margherita ben cotta","1 MARGHERITA; 1 MARGHERITA [BEN COTTA] | - | -"],
   ["una coca cola | sì una coca zero","1 COCA COLA; 1 COCA ZERO | - | -"],
   ["una margherita e una diavola | sì una margherita ben cotta","1 MARGHERITA; 1 DIAVOLA; 1 MARGHERITA [BEN COTTA] | - | -"],
+  // --- cervello 40: le telefonate vere del 01/01/2027 (vere0101) ---
+  // l'orecchio scrive storto «al posto della pancetta la salsiccia» e «gli anelli»
+  ["una gagliarda con il posto della pancetta alla salsiccia", "1 GAGLIARDA [− PANCETTA, + SALSICCIA] | - | -"],
+  ["una capricciosa al posto del cotto il salamino", "1 CAPRICCIOSA [− COTTO, + SALAME PICCANTE] | - | -"],
+  ["un burgerredolo con gli alici | un'altra porzione anelli cipolla | e una napoli ben cotta", "1 BURGERREDOLO; 1 ANELLI DI CIPOLLA; 1 ANELLI DI CIPOLLA; 1 NAPOLI [BEN COTTA]; 1 MENU COMBO [BURGERREDOLO + ANELLI DI CIPOLLA] | - | -"],
+  ["una napoli con le alici", "1 NAPOLI [+ ACCIUGHE] ? | - | -"],
+  // lei ricontrolla: non sono pizze in più
+  ["volevo prenotare due pizze | allora | una toni | e una cotto salsiccia bianca alta | quattro salsiccia | giusto | sì | bianca | per le otto e quaranta", "1 TONI; 1 COTTO [+ SALSICCIA, − POMODORO, ALTA] | 20:40 | -"],
+  ["una margherita bianca | per le otto | bianca", "1 MARGHERITA [− POMODORO] | 20:00 | -"],
+  ["una bianca | e una rossa", "1 BIANCA; 1 ROSSA | - | -"],
+  ["due margherite | una bianca", "2 MARGHERITA; 1 BIANCA | - | -"],
+  ["una margherita | due margherite | giusto", "1 MARGHERITA; 2 MARGHERITA ? | - | -"],
+  // la frase cominciata e poi detta intera
+  ["una crudo col crudo a parte | poi | con la salsiccia | due con la salsiccia | poi una rossa", "1 CRUDO [CRUDO A PARTE]; 2 SALSICCIA; 1 ROSSA | - | -"],
+  ["una margherita | con la salsiccia", "1 SALSICCIA | - | -"],
+  // le domande di lei non sono ordini, se il cliente non dice di sì
+  ["un classic burger con le patatine | dei nuggets | sei proprio con le patatine o no | dei nuggets ok", "1 CLASSIC BURGER; 1 PATATE FRITTE; 1 NUGGETS; 1 MENU COMBO [CLASSIC BURGER + PATATE FRITTE] | - | -"],
+  ["una margherita | vuoi anche le patatine | no", "1 MARGHERITA | - | -"],
+  ["una margherita | vuoi anche le patatine | sì", "1 MARGHERITA; 1 PATATE FRITTE | - | -"],
+  ["una margherita | vuoi da bere | una coca cola", "1 MARGHERITA; 1 COCA COLA | - | -"],
+  ["una margherita | la vuoi tagliata | sì", "1 MARGHERITA [TAGLIATA] | - | -"],
+  ["una margherita | la vuoi tagliata | no grazie", "1 MARGHERITA | - | -"],
+  ["un dodi burger | con patatine o solo panino | solo panino", "1 DODI BURGER | - | -"],
+  // lei dice che cosa si fa oggi: non è un ordine, e la cosa chiesta subito prima, di un altro tipo, non si fa
+  ["io volevo una piadina paci | stasera purtroppo facciamo solo pizze e burger | ok | allora | due margherite", "2 MARGHERITA | - | -"],
+  ["una margherita e una piadina crudo | purtroppo facciamo solo pizze e burger", "1 MARGHERITA; 1 PIADINA CRUDO | - | -"],
+  ["allora facciamo solo una margherita", "1 MARGHERITA | - | -"],
+  ["facciamo solo due pizze | una margherita e una diavola", "1 MARGHERITA; 1 DIAVOLA | - | -"],
+  ["una piadina crudo | facciamo solo pizze e burger allora fammi una diavola", "1 DIAVOLA | - | -"],
+  // la lista che va avanti dopo la pausa: «con… | e…»
+  ["due pizze bianche | con prosciutto cotto | e verdure grigliate", "2 VERDURE GRIGLIATE [− POMODORO, + COTTO] | - | -"],
+  ["una margherita | con salsiccia | e funghi", "1 SALSICCIA [+ FUNGHI] | - | -"],
+  ["una margherita | con la salsiccia | e la rucola", "1 SALSICCIA [+ RUCOLA] | - | -"],
+  ["una margherita | con la salsiccia | e una coca cola", "1 SALSICCIA; 1 COCA COLA | - | -"],
+  ["una margherita | con salsiccia | e per le otto", "1 SALSICCIA | 20:00 | -"],
+  ["un dodi burger | con patatine | e coca cola", "1 DODI BURGER; 1 PATATE FRITTE; 1 MENU COMPLETO BIBITA [DODI BURGER + PATATE FRITTE + COCA COLA] | - | -"],
+  // «con patatine o solo panino?»: risponde con un altro fritto, anche dopo un'altra domanda di lei
+  ["un dodi burger senza cipolla | con patatine o solo panino | cos'è che vuoi | ti | con le mozzarelline | mozzarelline", "1 DODI BURGER [− CIPOLLA SOTTO ACETO]; 1 MOZZARELLINE FRITTE; 1 MENU COMBO [DODI BURGER + MOZZARELLINE FRITTE] | - | -"],
+  ["un dodi burger | con patatine o solo panino | con gli anelli", "1 DODI BURGER; 1 ANELLI DI CIPOLLA; 1 MENU COMBO [DODI BURGER + ANELLI DI CIPOLLA] | - | -"],
+  ["un dodi burger | con patatine o solo panino | per le otto", "1 DODI BURGER ? | 20:00 | -"],
+  // la telefonata del 19:36, come arriva adesso che il cavo la tiene in un ordine solo («e un dodi burger» sentito «dodi dimmi»)
+  ["volevo ordinare | sì | dimmi | allora | io volevo una piadina paci | stasera purtroppo facciamo solo pizze e burger | ok | allora | due pizze bianche | con prosciutto cotto | e verdure grigliate | bianca ha detto giusto | ok | e un | dodi dimmi | senza cipolla | con patatine o solo panino | cos'è che vuoi | ti | con le mozzarelline | mozzarelline | e poi una porzione crocchette di patate e una di nuggets | altro | no | a posto così | per le otto e | mezza | va bene | perfetto | a dopo", "2 VERDURE GRIGLIATE [− POMODORO, + COTTO]; 1 DODI BURGER [− CIPOLLA SOTTO ACETO]; 1 MOZZARELLINE FRITTE; 1 CROCCHETTE DI PATATE; 1 NUGGETS; 1 MENU COMBO [DODI BURGER + MOZZARELLINE FRITTE] | 20:30 | -"],
 ];
 
 var giuste = 0, sbagliate = [];

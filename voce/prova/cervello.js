@@ -767,8 +767,106 @@
     }
     return tocca ? p.join(" | ").split(" ").filter(Boolean) : t;
   }
+  // ---------- LE TELEFONATE VERE DEL 01/01/2027 (cervello 40) ----------
+  // Prima sera col cavo: cinque ordini confrontati con quelli battuti su DISH, nessuno scritto giusto. Qui, sul testo e un pezzo alla volta (i pezzi li dividono
+  // le pause «|»), si toglie quello che dice LEI e non è un ordine e si raddrizzano tre modi di dire che l'orecchio scrive storti. Accanto a ogni regola la telefonata.
+  var SI_0101 = /^(si|esatto|certo|giusto|ok|okay)$/, VUOI_0101 = /^(vuoi|vuole|volete|vorresti|volevi|desidera|desideri)$/;
+  var TIPI_0101 = { pizza: "pizza", pizze: "pizza", burger: "burger", hamburger: "burger", piadina: "piadina", piadine: "piadina", panino: "panino", panini: "panino", fritto: "fritto", fritti: "fritto",
+    insalata: "insalata", insalate: "insalata", insalatona: "insalata", insalatone: "insalata", calzone: "calzone", calzoni: "calzone" };
+  var VUOTE_0101 = insieme("il lo la i gli le l' un uno una un' di dei delle degli del della dello con col coi e ed o poi allora anche ok si no giusto per a da in che ne me mi ti te ci");
+  function vere0101(tok) {
+    var p = [[]], k, j, n, cambiato = false;
+    tok.forEach(function (w) { if (w === "|") p.push([]); else p[p.length - 1].push(w); });
+    function dopo(i) { for (var x = i + 1; x < p.length; x++) if (p[x].length) return x; return -1; }      // il primo pezzo non vuoto dopo
+    function prima(i) { for (var x = i - 1; x >= 0; x--) if (p[x].length) return x; return -1; }
+    function piene(a) { return a.filter(function (w) { return !VUOTE_0101[w] && NUM[w] == null; }); }       // le parole che dicono qualcosa
+    function dentro(a, b) { return a.length > 0 && a.every(function (w) { return b.indexOf(w) >= 0; }); }
+    function via(i) { p[i] = []; cambiato = true; }
+    // 1. «un burgerredolo con gli alici» (19:18): le alici sono femminili; dopo «gli» l'orecchio ha sentito male «anelli», il fritto del menù
+    for (k = 0; k < p.length; k++) for (j = 1; j < p[k].length; j++) if (p[k][j] === "alici" && p[k][j - 1] === "gli") { p[k][j] = "anelli"; cambiato = true; }
+    // 2. «una gagliarda con il posto della pancetta alla salsiccia» (18:03): è «al posto della pancetta la salsiccia», che si capisce già
+    for (k = 0; k < p.length; k++) for (j = 0; j + 3 < p[k].length; j++) {
+      var a = p[k];
+      if (a[j + 1] !== "posto" || !/^(il|al)$/.test(a[j]) || !/^(del|della|dello|dei|degli|delle|dell'|di)$/.test(a[j + 2])) continue;
+      if (a[j] === "al" && a[j - 1] !== "con") continue;                                   // detto bene: non si tocca
+      a[j] = "al"; if (a[j - 1] === "con") { a.splice(j - 1, 1); j--; }
+      for (n = j + 3; n < Math.min(a.length, j + 7); n++) if (/^(alla|allo|alle|agli|ai)$/.test(a[n])) { a[n] = { alla: "la", allo: "lo", alle: "le", agli: "gli", ai: "i" }[a[n]]; break; }
+      cambiato = true;
+    }
+    // 3. «poi | con la salsiccia | due con la salsiccia» (19:13): la prima volta ha cominciato la frase, la seconda l'ha detta intera
+    for (k = 0; k < p.length; k++) {
+      j = dopo(k); if (j < 0 || p[k].length < 2 || !/^(con|col)$/.test(p[k][0])) continue;
+      if (NUM[p[j][0]] != null && p[j].slice(1).join(" ") === p[k].join(" ")) via(k);
+    }
+    // 4. Le domande di lei non sono ordini: «vuoi due patatine» (19:13), «sei proprio con le patatine o no» (20:27), «vuole aggiunta di pomodoro» (19:26).
+    //    Con un «sì» subito dopo (o un «ok» in fondo alla domanda stessa, quando l'orecchio attacca la risposta) la domanda resta com'era e vale come ordine;
+    //    se no si toglie: la risposta del cliente arriva nel pezzo dopo. Prima «vuoi anche le patatine | no» scriveva le patatine.
+    //    («con patatine o solo panino» resta com'è: ci pensa soloPanino, più sotto.)
+    for (k = 0; k < p.length; k++) {
+      var f = p[k]; if (!f.length) continue;
+      var v = VUOI_0101.test(f[0]) ? 1 : /^(la|le|lo|li|ne|ci)$/.test(f[0]) && VUOI_0101.test(f[1] || "") ? 2 : 0;
+      var ono = f.length >= 3 && f[f.length - 2] === "o" && f[f.length - 1] === "no";
+      if ((!v && !ono) || f.some(function (w, i) { return i > 0 && w === "o" && f[i + 1] === "solo"; })) continue;
+      j = dopo(k);
+      if ((j >= 0 && SI_0101.test(p[j][0])) || (!ono && f.length > 2 && SI_0101.test(f[f.length - 1]))) continue;      // ha detto di sì: resta com'era
+      via(k);
+    }
+    // 5. Lei ricontrolla: «dei nuggets | … | dei nuggets ok» (20:27), «e una cotto salsiccia bianca alta | quattro salsiccia | giusto» (19:52). Un pezzo che non
+    //    dice niente di nuovo rispetto a uno dei due pezzi pieni prima, seguito da «giusto» (o che finisce con «ok» o «giusto»), è un controllo e non una riga in più.
+    //    Se dentro c'è un numero da due in su NON si tocca: la quantità ridetta da lei serve più sotto a capire se erano due ordini («due margherite | due
+    //    margherite | allora quattro margherite giusto» sono quattro). Un caso solo: «quattro» davanti alla parola che prima veniva dopo «cotto» è «cotto» risentito.
+    for (k = 1; k < p.length; k++) {
+      var g = p[k]; if (!g.length) continue;
+      var coda = g.length > 1 && /^(ok|giusto)$/.test(g[g.length - 1]); j = dopo(k);
+      if (!coda && !(j >= 0 && p[j].length <= 2 && p[j][0] === "giusto")) continue;
+      var corpo = coda ? g.slice(0, -1) : g, mie = piene(corpo), a1 = prima(k), a2 = a1 >= 0 ? prima(a1) : -1;
+      var numeri5 = corpo.filter(function (w) { return NUM[w] >= 2; });
+      if (numeri5.length) {
+        var q5 = corpo.indexOf("quattro"), dopoQ = q5 >= 0 ? corpo[q5 + 1] : "";
+        if (numeri5.length !== 1 || numeri5[0] !== "quattro" || !dopoQ || a1 < 0 || !p[a1].some(function (w, i) { return w === "cotto" && p[a1][i + 1] === dopoQ; })) continue;
+      }
+      if ((a1 >= 0 && dentro(mie, p[a1])) || (a2 >= 0 && dentro(mie, p[a2]))) via(k);
+    }
+    // 6. «… una cotto salsiccia bianca alta | … | giusto | sì | bianca» (19:52): «bianca» da sola, poco dopo che è stata detta di una pizza, è ancora il controllo
+    //    di lei, non una pizza bianca in più. Dopo una domanda con due scelte («bianca o rossa», «col pomodoro o bianca») invece è la risposta del cliente: resta.
+    for (k = 1; k < p.length; k++) {
+      if (p[k].length !== 1 || !/^(bianca|rossa|bianche|rosse)$/.test(p[k][0])) continue;
+      for (j = k - 1, n = 0; j >= 0 && n < 4; j--) {
+        if (!p[j].length) continue; n++;
+        if (p[j].length > 1 && p[j].indexOf(p[k][0]) >= 0) { if (p[j].indexOf("o") < 0) via(k); break; }
+      }
+    }
+    // 7. «io volevo una piadina paci | stasera purtroppo facciamo solo pizze e burger» (19:36; il 30/12 a pranzo «facciamo solo piadine e burger»): è lei che dice
+    //    che cosa si fa oggi. La frase non è un ordine, e la cosa chiesta subito prima, se è di un altro tipo (lo dice la parola: piadina, pizza, panino…), non si fa.
+    //    Solo se in quel pezzo c'è una cosa sola: se ce ne sono due resta tutto e la toglie lei a mano.
+    for (k = 0; k < p.length; k++) {
+      var h = p[k], q7 = -1;
+      for (j = 0; j + 2 < h.length; j++) if (/^(facciamo|abbiamo|sono)$/.test(h[j]) && /^(solo|soltanto)$/.test(h[j + 1]) && TIPI_0101[h[j + 2]] && /[ei]$|^burger$|^hamburger$/.test(h[j + 2])) { q7 = j; break; }
+      if (q7 < 0) continue;
+      var fatte = {}, fin = q7 + 2;
+      while (fin < h.length && (TIPI_0101[h[fin]] || /^(e|ed|o)$/.test(h[fin]))) { if (TIPI_0101[h[fin]]) fatte[TIPI_0101[h[fin]]] = 1; fin++; }
+      if (h.length - fin > 2) { p[k] = h.slice(fin); cambiato = true; } else via(k);
+      for (j = prima(k), n = 0; j >= 0 && n < 4; j = prima(j), n++) {
+        var tipi = p[j].filter(function (w) { return TIPI_0101[w]; }); if (!tipi.length) continue;
+        var cose = p[j].filter(function (w) { return NUM[w] != null || /^(un|uno|una|un')$/.test(w); }).length;
+        if (cose <= 1 && tipi.every(function (w) { return !fatte[TIPI_0101[w]]; })) via(j);
+        break;
+      }
+    }
+    // 8. «due pizze bianche | con prosciutto cotto | e verdure grigliate» (19:36): dopo un pezzo che comincia con «con», «e» più un ingrediente e nient'altro
+    //    è la stessa lista che va avanti, non un'altra pizza. (Con un numero o «una» davanti resta un'altra: «con la salsiccia | e una coca».)
+    for (k = 1; k < p.length; k++) {
+      var e8 = p[k], c8 = prima(k); if (c8 < 0 || e8.length < 2 || e8.length > 5 || !/^(e|ed)$/.test(e8[0]) || !/^(con|col|coi)$/.test(p[c8][0])) continue;
+      var r8 = e8.slice(/^(il|lo|la|i|gli|le|l')$/.test(e8[1]) ? 2 : 1);
+      if (!r8.length || !trova(r8, 0).some(function (z) { return z.v && z.v.ing && z.len === r8.length; })) continue;
+      p[c8] = p[c8].concat(e8); via(k);
+    }
+    if (!cambiato) return tok;
+    var fuori = []; p.forEach(function (x) { if (!x.length) return; if (fuori.length) fuori.push("|"); fuori = fuori.concat(x); });
+    return fuori;
+  }
   function formeStorte(t) {
-    t = ecoUguale(t);
+    t = ecoUguale(vere0101(t));
     // «siamo in due, guardiamo la partita»: sono le persone. «fattura | media»: era «cottura». «quanto ci vuole per due burger? | venti minuti»: chiede solo il tempo
     var s1 = " " + t.join(" ") + " ", s2 = s1.replace(/ (?:se |che |perche |noi |tanto )*siamo in (?:due|tre|quattro|cinque|sei|sette|otto|dieci)(?= (?!pizze|\|))/g, " siamo qui").replace(/ \| (?:fattura|fatture|coltura|cultura|pottura|dottura) (?=(?:\| )?(?:media|medio|al sangue|ben cott|tutt[ei] (?:e due )?(?:media|al sangue|ben)|quell[oa] col|il (?:dodi|classic)|i (?:dodi|classic)))/g, " | cottura ")
       .replace(/ (?:quanto|quanti minuti|che tempi|quanto tempo)(?: c' ?e'?| ci)? (?:vuole|vogliono|mettete|metti|da aspettare|di attesa|aspetto|si aspetta) (?:(?:per|a fare|da aspettare per|di attesa per) )(?:due|tre|quattro|cinque|sei|un po di|qualche) (?:burger|hamburger|pizze|piadine|panini|pizza)(?: (?!\||e |con |una |due )\S+){0,3} (?=\| (?:(?:guarda|circa|ci vogliono|ci vuole|sono|sui|un|una|eh|adesso|minimo|almeno) )*(?:dieci|quindici|venti|venticinque|trenta|quaranta|mezz|ora |tre quarti))/g, " ok ");
@@ -1140,7 +1238,11 @@
       if (m && /(?:^| )senza(?: le)?$/.test(prima)) x = (prima + " patatine " + x.slice(m.index + m[0].length).trim()).trim();      // «e un altro senza patatine, solo panino»: lo dice lui, non è la domanda
       else if (m && (visto || haPanino(prima))) {
         var q = k + 1; while (/^(?:(?:si|ok|allora|eh|ah) ?)+$/.test(pz[q] || "")) q++;
+        // «con patatine o solo panino | cos'è che vuoi | ti | con le mozzarelline» (cassa, 01/01/2027 19:37): risponde con un altro fritto, dopo un'altra domanda
+        // di lei. Il fritto entra nel menù da solo e non c'è più niente da chiedere (cervello 40)
+        var q9 = q; while (q9 < q + 3 && /^(?:cos' e che (?:vuoi|vuole|volete)|(?:che )?cosa (?:vuoi|vuole|volete)|con (?:che )?cosa|ti|te|dimmi|cioe|eh|ah)$/.test(pz[q9] || "")) q9++;
         if (PAN_RIS.test(pz[q] || "")) pz[q] = "ok";
+        else if (new RegExp("^(?:(?:no|si|ok|allora|anche|facciamo|fai|fammi) )*(?:con|col|coi) (?:(?:le|la|gli|i|l'|delle|degli|dei) )?" + FRITTI9 + "(?: (?:si|ok|grazie|va bene))*$").test(pz[q9] || "")) { /* ha risposto */ }
         else if (!new RegExp("^(?:(?:no|si|ok|allora|va bene|anche|facciamo|fai|fammi) )*(?:senza (?:le )?)?" + PAN_MENU).test(pz[q] || "")) chiedi = true;
         x = (prima.replace(/(?:^| )tutt[ei](?: e (?:due|tre|quattro|cinque|sei))?$/, "") + " " + x.slice(m.index + m[0].length).trim()).trim() || "ok";      // «tutti solo panino e tre patatine»: non sono «tutti e tre»
       } else if (visto && PAN_RIS.test(x)) { x = "ok"; if (/^(?:(?:ok|e|li|le|lo|si|allora|vuoi|vuole|volete|fai|facciamo|in|con|al|il|tutti|tutte|entrambi|due|tre|quattro|cinque) )*menu$/.test(out[out.length - 1] || "")) out[out.length - 1] = "ok"; }      // «menù? | no, solo il panino»
